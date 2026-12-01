@@ -1,13 +1,13 @@
 ---
 title: Authentication
-description: One credential per request, sent as a bearer token or key-pair headers.
+description: Authenticate each request with a bearer token or key-pair headers.
 ---
 
-New to Sendblue? [Set up your account](/quickstart/setup) first to enable your company and get a server-side key.
+New to Sendblue? [Set up your account](/quickstart/setup) first to enable your company and get a server-side API key.
 
 ## Key pairs
 
-Send your credential ID and secret joined by a period in the `Authorization` header, or send the same pair in two `sb-api-*` headers:
+Pass your credential ID and secret separated by a period in the `Authorization` header, or send the same pair in two `sb-api-*` headers:
 
 <CodeGroup>
 
@@ -24,21 +24,21 @@ curl https://omni-api.sendblue.com/me \
 
 </CodeGroup>
 
-The credential ID is either an API key ID (`SK…`) paired with the key's secret, or an account ID (`AC…`) paired with the account's token.
+The credential ID can be either an API key ID (`SK…`) paired with its key secret, or an account ID (`AC…`) paired with its account token.
 
 <Note>
-  If a request includes an `Authorization` header, that header decides authentication alone. Any `sb-api-key-id` and `sb-api-secret-key` headers on the same request are ignored.
+  If a request includes an `Authorization` header, Sendblue authenticates using that header alone and ignores any `sb-api-key-id` and `sb-api-secret-key` headers on the same request.
 </Note>
 
 ## Existing Sendblue API keys
 
-The `sb-api-key-id` and `sb-api-secret-key` your integration already sends to the earlier Sendblue API work here too, either as two headers or as `Authorization: Bearer <key id>.<secret>`.
+The `sb-api-key-id` and `sb-api-secret-key` credentials you already use with the earlier Sendblue API work here too—either as two headers or as `Authorization: Bearer <key_id>.<secret>`.
 
-The key acts as an API key of your company's root account: it can use the non-administrative operations and read the balance, and is refused on other `/admin` routes. If your company has no Sendblue API account yet, the request answers `401 unauthenticated`, the same as a wrong secret.
+Existing keys act on your company's root account with standard operational permissions plus balance reads; other `/admin` endpoints are rejected with `403`. If your company doesn't have an active Sendblue API account yet, requests return `401 unauthenticated` (the same as an invalid secret).
 
 ## Scoped keys
 
-An administrator session, the account token, or an API key with `keys:manage` can create keys with `POST /admin/keys`.
+An administrator session, an account token, or an API key with `keys:manage` can create scoped keys via `POST /admin/keys`:
 
 ```bash
 curl https://omni-api.sendblue.com/admin/keys \
@@ -53,37 +53,37 @@ curl https://omni-api.sendblue.com/admin/keys \
 ```
 
 <Warning>
-  The key's `secret` is returned **once**, in the `201` response to the first successful request. Store it immediately. An identical retry returns `200` without the secret.
+  The key's `secret` is returned **once**, in the initial `201` response. Save it right away—retrying with the same idempotency key returns `200` without the secret.
 </Warning>
 
-Give a key a preset with `role`, an explicit list with `permissions`, or neither for a `standard` key:
+You can assign permissions using a `role` preset, an explicit `permissions` list, or omit both to create a `standard` key:
 
-| Preset | Grants |
+| Preset | Permissions |
 | --- | --- |
-| `standard` *(default)* | Non-administrative operations and the balance read |
-| `read_only` | Read permissions of the `standard` preset |
-| `messaging` | Identity (`me:read`), reading messages, and sending messages |
-| `billing_read` | Identity (`me:read`) and reading the balance |
+| `standard` *(default)* | All non-administrative operations plus balance reads |
+| `read_only` | All read permissions from the `standard` preset |
+| `messaging` | Account identity (`me:read`), reading messages, and sending messages |
+| `billing_read` | Account identity (`me:read`) and balance reads |
 
 Key rules:
 
-- An explicit `permissions` list is exact; an empty list grants nothing. Include `me:read` if the key should call `GET /me`.
-- When both `role` and `permissions` are given, `permissions` must be a subset of the preset.
-- A key can only grant permissions it holds itself, and an expiring key cannot issue one that outlives it.
-- To change a key's grants, create a new key and revoke the old one with `DELETE /admin/keys/{key_id}`. Revoked and expired keys stop authenticating immediately.
+- An explicit `permissions` list is exact—an empty list grants no permissions. Include `me:read` if the key needs to call `GET /me`.
+- If you pass both `role` and `permissions`, every permission must belong to that preset.
+- A key can only grant permissions it already holds, and an expiring key can't issue a key that outlives it.
+- To change a key's permissions, create a new key and revoke the old one with `DELETE /admin/keys/{key_id}`. Revoked and expired keys stop working immediately.
 
-When a credential lacks permission for an endpoint, the API answers `403 permission_denied` with `error.details.required_permission` naming the missing grant. Every endpoint in the API reference states its required permission.
+If a credential lacks permission for an endpoint, the API returns `403 permission_denied` with the missing permission in `error.details.required_permission`. Every endpoint in the API reference lists its required permission.
 
 ## Sessions
 
-The Sendblue web app signs people in and sends their ID token as `Authorization: Bearer <ID token>`. A person acts in their company's root account with the role of their seat (`admin`, `manager`, or `member`), and may act in one of its active subaccounts by sending `Sendblue-Account: <account id>`. Server integrations should use API keys.
+The Sendblue web dashboard signs users in and passes their ID token as `Authorization: Bearer <ID token>`. Signed-in users act on their company's root account with their seat role (`admin`, `manager`, or `member`), and can target an active subaccount by passing `Sendblue-Account: <account_id>`. Server-side integrations should use API keys instead of user sessions.
 
 ## Account scoping
 
-Every request acts in the account its credential belongs to — no path, query, or body field selects the account. A key or token issued for a subaccount acts in that subaccount. Accessing a resource belonging to another account returns `404 not_found`, identical to a missing resource.
+Every request is scoped to the account that owns the credential—there is no path, query, or body parameter to switch accounts. A key or token issued for a subaccount applies only to that subaccount. Requesting a resource owned by another account returns `404 not_found`, matching a nonexistent resource.
 
-The balance, as well as company contacts, tags, variables, and workflows, belong to the root account. Callers acting in a subaccount are refused on those routes.
+Wallet balance, company contacts, tags, variables, and workflows belong to the root account and are unavailable to subaccount credentials.
 
 ## Failed authentication
 
-A missing or invalid credential returns `401 unauthenticated`. Repeated failures for the same credential ID are throttled.
+Missing or invalid credentials return `401 unauthenticated`. Repeated authentication failures for the same credential ID or IP address are rate-limited.

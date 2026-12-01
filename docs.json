@@ -163,6 +163,7 @@
             "group": "A2P SMS",
             "pages": [
               "a2p-sms",
+              "quickstart/register-10dlc",
               "quickstart/send-sms",
               "quickstart/receive-sms",
               "quickstart/media"

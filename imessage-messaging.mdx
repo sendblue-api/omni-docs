@@ -1,10 +1,10 @@
 ---
 title: Send and receive on iMessage lines
 sidebarTitle: Send and receive
-description: Send your first iMessage, receive replies, and choose a guide for advanced features.
+description: Send your first iMessage, receive replies, and explore advanced iMessage guides.
 ---
 
-Send a one-to-one message and receive replies on a Sendblue-managed iMessage line. First [request a line](/quickstart/imessage-numbers) and wait for it to appear on your account. You need `messages:send` to send, `messages:read` to read, and enough balance for the message hold.
+Send one-to-one messages and receive replies on a Sendblue-managed iMessage line. First [request a line](/quickstart/imessage-numbers) and wait for it to appear on your account. You'll need `messages:send` to send, `messages:read` to read, and enough available balance to cover the message hold.
 
 ## Send a message
 
@@ -20,53 +20,50 @@ curl https://omni-api.sendblue.com/messages \
   }'
 ```
 
-- `from` is one of your iMessage lines. `to` is a US number in E.164.
-- `body` is text: up to 18,996 characters and 49,152 bytes as a JSON string on an iMessage-only route. A route that may fall back to SMS allows 1,600 characters and ten SMS segments. A capable device can accept longer one-to-one text without attachments as iMessage or fail. See [iMessage and SMS fallback](/imessage/delivery-and-billing#imessage-and-sms-fallback).
-- The price is held from your balance when the message is accepted. See [Billing](/imessage/delivery-and-billing#billing).
-- Send an `Idempotency-Key` with every request. See [Idempotency](/idempotency).
+- `from` must be one of your assigned iMessage lines, and `to` must be a US number in E.164 format.
+- `body` accepts up to 18,996 characters (49,152 JSON-string bytes) on an iMessage-only route. On a route that can fall back to SMS, the limit is 1,600 characters and 10 SMS segments—though capable devices can send longer text-only messages as iMessage-or-fail. See [iMessage and SMS fallback](/imessage/delivery-and-billing#imessage-and-sms-fallback).
+- Funds are held from your balance when the message is accepted. See [Billing](/imessage/delivery-and-billing#billing).
+- Always include an `Idempotency-Key` header. See [Idempotency](/idempotency).
 
-A `201` response means the message was accepted. Save its `id`, then read `GET /messages/{message_id}` or follow webhook events to learn the outcome. Acceptance does not mean delivery. See [message states](/imessage/delivery-and-billing#message-states).
+A `201` response confirms the message was queued. Save its `id`, then poll `GET /messages/{message_id}` or subscribe to webhooks to track delivery—acceptance does not guarantee delivery. See [Message states](/imessage/delivery-and-billing#message-states).
 
 ## Receive messages
 
-Subscribe a [webhook](/webhooks) to `message.received`, or list messages with `GET /messages`.
+Subscribe a [webhook](/webhooks) to `message.received`, or list inbound messages with `GET /messages`.
 
-What arrives as a Message:
+Inbound messages published as `Message` records include:
 
-- One-to-one messages from US numbers, sent to your line as iMessage or SMS.
+- One-to-one messages from US numbers received on your line as iMessage or SMS.
 - Text up to 1,600 characters.
-- Attachments, listed in order in `media_urls`. See [Attachments you receive](/imessage/attachments#attachments-you-receive).
+- Attachments, listed in order in `media_urls` (see [Attachments you receive](/imessage/attachments#attachments-you-receive)).
 
-A received message has a `channel`, `imessage` or `sms`: the service the line's device reported the message arrived by. It is in the Message you read and in the `message.received` event.
+Every received message includes `channel` (`imessage` or `sms`) indicating how the device received it, both in API reads and `message.received` webhooks. A photo or file without a caption arrives with an empty `body`.
 
-A photo or file with no caption has an empty `body`. The text is exactly what the sender typed.
+Some inbound items are stored separately and aren't immediately published as standard `Message` records or webhook events:
 
-Some inbound items are retained separately and are not immediately published as a Message or event:
-
-- Group messages and group changes outside an enabled delivery cohort. See [Group chats](/imessage/group-chats).
-- Messages from numbers outside the US.
+- Group messages and group updates outside an enabled group cohort (see [Group chats](/imessage/group-chats)).
+- Messages from non-US phone numbers.
 - RCS messages.
 - One-to-one messages longer than 1,600 characters.
-- Tapback reactions and shared locations.
-- Other items that are not ordinary messages.
-- A message with no text whose attachment could not be read from the line's device within an hour, or whose attachment could not be placed in the message.
+- Tapback reactions, shared locations, and other non-standard message types.
+- Media-only messages whose attachments couldn't be retrieved from the device within an hour or attached to the message.
 
-These retained items have a 90-day retention period; unsupported items have no customer retrieval API. Messages from before the line's assignment or its history cutoff are ignored.
+Retained items are kept for 90 days (unsupported items don't have a retrieval API). Messages received before a line was assigned or before its history cutoff are ignored.
 
 ## Webhooks
 
-Register an endpoint and verify signatures as described in [Webhooks](/webhooks). Message events for iMessage lines use the same envelope as every other message. They also carry `channel`, and `failure` on a failed message. They do not carry `delivery_evidence` or `billing_status`: read the message with `GET /messages/{message_id}` for those.
+Register an endpoint and verify signatures as covered in [Webhooks](/webhooks). iMessage events use the same JSON envelope as SMS and also include `channel` (plus `failure` on failed messages). They don't include `delivery_evidence` or `billing_status`—call `GET /messages/{message_id}` when you need those fields.
 
-| Event | When |
+| Event | Triggered when |
 | --- | --- |
 | `message.sent` | The device reports the message sent |
-| `message.delivered` | The device reports it delivered |
-| `message.read` | The device reports the recipient read it. Sent once. |
+| `message.delivered` | The device reports delivery |
+| `message.read` | The device reports the recipient read the message (sent once) |
 | `message.failed` | The message failed |
 | `message.received` | An inbound message arrived |
 | `message.updated` | Any other status change |
 
-A delivered iMessage:
+Example `message.delivered` event:
 
 ```json
 {
@@ -94,9 +91,9 @@ A delivered iMessage:
 }
 ```
 
-The price shown is illustrative. `data` is a snapshot taken at the transition. On a fallback line the charge is made after `sent`, so `price` can be `null` in a `message.sent` event; read the message for its settled price.
+*(The price above is illustrative.)* Because `data` is a snapshot taken at the transition, `price` can be `null` on a `message.sent` event for fallback lines (where billing settles after `sent`); fetch the message directly to read the settled price.
 
-An inbound message:
+Example `message.received` event:
 
 ```json
 {
@@ -124,17 +121,16 @@ An inbound message:
 }
 ```
 
-A `message.read` event carries the same Message with `read_at` set and `status` still `delivered`.
+A `message.read` event carries the same `Message` payload with `read_at` populated and `status` still `"delivered"`.
 
-## Erase a message
+## Erase or delete a message
 
-Both work on any message of your account, sent or received, once it is no longer in flight. Neither can be undone.
+Once a sent or received message is no longer in flight, you can permanently redact or delete it (neither action can be undone):
 
-- `PATCH /messages/{message_id}` with `{"body": ""}` erases the text. A received message's attachments stay.
-- `DELETE /messages/{message_id}` removes the whole record, including a received message's attachments. If the line's device reports the same message again, it is not restored.
+- `PATCH /messages/{message_id}` with `{"body": ""}` redacts the text while leaving any received attachments intact.
+- `DELETE /messages/{message_id}` deletes the entire record, including any received attachments. Even if the device reports the same message again later, it won't be restored.
 
-Erasing or deleting a message also removes its stored webhook event snapshots from future delivery and replay.
-
+Redacting or deleting a message also removes its stored webhook snapshots from future deliveries and replays.
 
 ## More iMessage guides
 

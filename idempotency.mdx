@@ -1,9 +1,9 @@
 ---
 title: Idempotency
-description: Repeat a write safely with the Idempotency-Key header.
+description: Retry write requests safely using the Idempotency-Key header.
 ---
 
-Writes that cost money, create durable resources, or reach a carrier require an `Idempotency-Key` header: a unique string of 1 to 128 visible ASCII characters for the write you intend.
+Write operations that cost money, create durable resources, or call a carrier require an `Idempotency-Key` header—a unique string of 1 to 128 visible ASCII characters representing your logical request.
 
 ```bash
 curl https://omni-api.sendblue.com/messages \
@@ -13,35 +13,35 @@ curl https://omni-api.sendblue.com/messages \
   -d '{"to":"+14155550101","from":"+14155550100","body":"Your code is 482913"}'
 ```
 
-If a network timeout or `503` leaves you unsure whether the request succeeded, send the exact same request again with the same `Idempotency-Key`:
+If a network timeout or `503` leaves you unsure whether your request went through, resend the exact same request with the same `Idempotency-Key`:
 
-- **Same key, same request** — normally reuses the original operation. Resource-specific exceptions and one-time secrets are listed below.
-- **Same key, different request** — returns `409 idempotency_conflict`.
+- **Same key, same request:** Returns the original operation instead of creating a duplicate (see resource-specific notes below).
+- **Same key, different request:** Returns `409 idempotency_conflict`.
 
 <Tip>
-  Generate a fresh UUIDv4 for each new logical write, persist it alongside your local intent before calling the API, and reuse that exact key on retries.
+  Generate a fresh UUIDv4 for every new write, save it alongside your local intent before calling the API, and reuse that exact key on retries.
 </Tip>
 
 ## Operations that require `Idempotency-Key`
 
-Each endpoint in the [API reference](/api-reference/messages/send-a-message) marks `Idempotency-Key` as required when it needs one. Check the endpoint you are calling: some `PATCH` and `DELETE` operations require it too.
+Each endpoint in the [API reference](/api-reference/messages/send-a-message) indicates whether `Idempotency-Key` is required—check the specific endpoint, as some `PATCH` and `DELETE` operations require it too.
 
-Examples include sending messages and reactions, creating or changing groups, buying numbers, submitting registrations and corrections, starting calls, creating keys and webhook endpoints, replaying deliveries, and creating WhatsApp signup links, messages, and templates. This guide explains replay behavior; the endpoint reference is the source of truth for the required header.
+Common examples include sending messages and reactions, creating or modifying groups, buying numbers, submitting 10DLC registrations and corrections, placing calls, creating API keys and webhooks, replaying deliveries, and creating WhatsApp signup links, messages, and templates.
 
-## Resource-specific behaviour
+## Resource-specific behavior
 
-| Resource | Replay behaviour |
+| Resource | Replay behavior |
 | --- | --- |
-| **Messages & calls** | Repeating a key produces one message or one call. |
-| **Conference participants** | Repeating a key returns the same participant and places one call. A key that was used for another conference or another body answers `409 idempotency_conflict`. |
-| **Recordings & media sessions** | Repeating a key on a recording, media stream, SIPREC session, or live transcription start returns the one the first request started. A key that was used with other options, or for a recording of another call, answers `409 conflict`. |
-| **Queues** | Repeating a key returns the same queue. The key with another `name` or `max_size` answers `409 idempotency_conflict`; a key whose queue was since renamed or resized is refused the same way, and one whose queue was deleted creates a new queue. |
-| **Brands & campaigns** | Replaying returns the original registration and charges once. A different payload under the same key answers `409 idempotency_conflict`. |
-| **Number purchases** | Purchases are keyed by account and phone number. Repeating a purchase for the same number — under any key — joins the first order and never places a second. |
-| **Top-ups** | Repeating a key with the same amount returns the original checkout. |
-| **API keys** | First success returns `201` with `secret`. An identical retry returns `200` without `secret`. After revocation, a retry returns `404`. |
-| **Webhook endpoints** | First success returns `201` with the signing `secret`. An identical retry returns `200` without `secret`. |
-| **Media uploads** | Repeating the same key with the same MIME type and bytes returns the same upload while live. A different file returns `409`, and an expired or deleted upload returns `404`. |
-| **Contacts, tags & variables** | Repeating the same key and body returns the original created record, even if it was later edited or deleted. |
-| **WhatsApp signup links** | First success returns the link URL once. Replays and reads return `url: null`; save the original URL before continuing. |
-| **Reactions, typing & read receipts** | Repeating a key returns the original command without handing it to the device again. |
+| **Messages & calls** | Reusing a key creates only one message or call and returns it on retries. |
+| **Conference participants** | Reusing a key returns the same participant without dialing twice. Reusing the key for a different conference or request body returns `409 idempotency_conflict`. |
+| **Recordings & media sessions** | Reusing a key when starting a recording, media stream, SIPREC session, or live transcription returns the original session. Using different options or another call returns `409 conflict`. |
+| **Queues** | Reusing a key returns the same queue. Changing `name` or `max_size`—or retrying after the queue was renamed or resized—returns `409 idempotency_conflict`. If the original queue was deleted, reusing the key creates a new queue. |
+| **Brands & campaigns** | Replaying returns the original registration and charges once. A different payload under the same key returns `409 idempotency_conflict`. |
+| **Number purchases** | Purchases are deduplicated by account and phone number: repeating a purchase for the same number (even with a different key) joins the existing order and never buys it twice. |
+| **Top-ups** | Reusing a key with the same amount returns the original checkout. |
+| **API keys** | The initial `201` response includes `secret`; an identical retry returns `200` without `secret`. Retrying after revocation returns `404`. |
+| **Webhook endpoints** | The initial `201` response includes the signing `secret`; an identical retry returns `200` without `secret`. |
+| **Media uploads** | Reusing a key with the same MIME type and bytes returns the existing upload while active. A different file returns `409`, and an expired or deleted upload returns `404`. |
+| **Contacts, tags & variables** | Reusing the same key and body returns the original created record, even if it was later updated or deleted. |
+| **WhatsApp signup links** | The initial `201` response returns the signup `url` once. Retries and reads return `url: null`, so save the URL immediately. |
+| **Reactions, typing & read receipts** | Reusing a key returns the original command without re-sending it to the device. |

@@ -1,0 +1,218 @@
+---
+title: Register a brand and campaign
+description: Complete US 10DLC brand and campaign registration and assign a local number before sending SMS.
+---
+
+US carriers require 10DLC registration before a local phone number can send or receive application-to-person (A2P) SMS and MMS. Every step—brand verification, campaign creation, number purchase, and carrier assignment—runs through this API.
+
+## Prerequisites
+
+- An active Sendblue account with available balance (see [Set up your account](/quickstart/setup)).
+- A US business with an Employer Identification Number (EIN). Sole proprietors are not currently supported.
+- An API key or credential with `brands:write`, `campaigns:write`, `numbers:purchase`, `numbers:write`, and `prices:read`.
+- A public HTTPS website, privacy policy URL, and terms of service URL for your business.
+
+<Tip>
+  Subscribe a [webhook endpoint](/webhooks) to `brand.updated`, `campaign.updated`, and `number.updated` so you get notified as each review completes instead of polling.
+</Tip>
+
+## Step-by-step walkthrough
+
+<Steps>
+  <Step title="Review pricing">
+    Call `GET /prices` to check your account's fees for brand registration, campaign registration, recurring campaign renewals, and US numbers:
+
+    ```bash
+    curl https://omni-api.sendblue.com/prices \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
+    ```
+
+    Look for `brand.registration`, `campaign.registration` (listed per supported `use_case`), `campaign.monthly`, `number.purchase`, and `number.monthly`. Registration fees are held when you submit and charged once the carrier accepts the submission. If a use case isn't listed for your account, contact Sendblue to have a rate assigned.
+  </Step>
+
+  <Step title="Register your brand">
+    Submit your business details exactly as they appear on your IRS tax records. Sendblue submits them directly to the carrier registry without manual review.
+
+    ```bash
+    curl https://omni-api.sendblue.com/brands \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+      -H "Idempotency-Key: brand-acme-0001" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "legal_name": "Acme Works LLC",
+        "display_name": "Acme Works",
+        "entity_type": "PRIVATE_PROFIT",
+        "tax_id": "12-3456789",
+        "tax_id_country": "US",
+        "vertical": "TECHNOLOGY",
+        "website": "https://example.com",
+        "address": {
+          "street": "1 Example Street",
+          "city": "San Francisco",
+          "region": "CA",
+          "postal_code": "94105",
+          "country": "US"
+        },
+        "contact": {
+          "first_name": "Ada",
+          "last_name": "Example",
+          "email": "ada@example.com",
+          "phone_number": "+14155550100"
+        }
+      }'
+    ```
+
+    - `entity_type` accepts `PRIVATE_PROFIT`, `PUBLIC_PROFIT` (also requires `stock_symbol` and `stock_exchange`), `NON_PROFIT`, or `GOVERNMENT`.
+    - `tax_id` is write-only—responses only show `tax_id_last4`.
+    - A `201` response returns your brand `id` (`BN…`) with `status: "pending"` and an `operation_id`.
+
+    Wait for verification by watching `brand.updated` webhooks or polling `GET /brands/{brand_id}` until `status` is `verified` (usually minutes, occasionally up to a few business days):
+
+    ```bash
+    curl https://omni-api.sendblue.com/brands/BN0123456789abcdef0123456789abcdef \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
+    ```
+
+    If the brand returns `unverified` or `failed`, inspect `failure_reasons` to see what needs to be fixed. (Once verified, you can update `display_name` or `website` with `PATCH /brands/{brand_id}`.)
+  </Step>
+
+  <Step title="Create a campaign">
+    Once your brand is `verified`, register a 10DLC campaign describing how you collect opt-ins and what messages you send. You don't need to own a phone number yet to create a campaign.
+
+    ```bash
+    curl https://omni-api.sendblue.com/campaigns \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+      -H "Idempotency-Key: campaign-acme-alerts-0001" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "brand_id": "BN0123456789abcdef0123456789abcdef",
+        "name": "Account and order alerts",
+        "use_case": "LOW_VOLUME",
+        "sub_use_cases": ["ACCOUNT_NOTIFICATION", "CUSTOMER_CARE"],
+        "description": "Transactional account notifications, login alerts, and customer support replies for Acme Works customers.",
+        "message_flow": "Customers opt in during account signup at https://example.com/signup by checking an unchecked SMS consent box that discloses message frequency, data rates, and STOP/HELP instructions.",
+        "sample_messages": [
+          "Acme Works: Your order #4829 has shipped. Reply HELP for help or STOP to opt out.",
+          "Acme Works: Your verification code is 482913. It expires in 10 minutes. Reply STOP to unsubscribe."
+        ],
+        "privacy_policy_url": "https://example.com/privacy",
+        "terms_url": "https://example.com/terms",
+        "opt_out_message": "Acme Works: You have been unsubscribed and will receive no further messages.",
+        "help_message": "Acme Works support: Visit https://example.com/help or email support@example.com. Reply STOP to opt out.",
+        "has_embedded_links": true,
+        "has_embedded_phone": false,
+        "subscriber_opt_in": true,
+        "terms_accepted": true
+      }'
+    ```
+
+    Key requirements for `POST /campaigns`:
+    - **`use_case`:** One of the 12 standard use cases (`2FA`, `ACCOUNT_NOTIFICATION`, `CUSTOMER_CARE`, `DELIVERY_NOTIFICATION`, `FRAUD_ALERT`, `HIGHER_EDUCATION`, `LOW_VOLUME`, `MARKETING`, `MIXED`, `POLLING_VOTING`, `PUBLIC_SERVICE_ANNOUNCEMENT`, `SECURITY_ALERT`). If you choose `LOW_VOLUME` or `MIXED`, also include 1–5 other use cases in `sub_use_cases`.
+    - **`description` & `message_flow`:** At least 40 characters each. Make `message_flow` specific enough for a human carrier reviewer to verify how recipients consent.
+    - **`sample_messages`:** Between 2 and 5 real-world examples (at least 20 characters each) that match your `use_case` and `has_embedded_links` / `has_embedded_phone` flags.
+    - **`opt_out_message` & `help_message`:** At least 20 characters each. Standard keywords (`STOP`, `STOPALL`, `UNSUBSCRIBE`, `CANCEL`, `END`, `QUIT`, and `HELP`) are registered automatically.
+    - **`auto_renewal`:** Defaults to `true` when your account has a `campaign.monthly` price. Pass `"auto_renewal": false` to register for the initial term only. You can change renewal preference later with `PATCH /campaigns/{campaign_id}`.
+
+    A `201` response returns your campaign `id` (`MG…`) with `status: "pending"`. Wait for `campaign.updated` webhooks or poll `GET /campaigns/{campaign_id}` until `status` is `approved` (registry and carrier review typically takes 3–7 business days):
+
+    ```bash
+    curl https://omni-api.sendblue.com/campaigns/MG0123456789abcdef0123456789abcdef \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
+    ```
+
+    <Note>
+      Submission fees are non-refundable if the registry rejects a campaign during review. If a campaign is rejected, check whether you can fix and appeal it first instead of paying for a new one—see [Correct a rejected campaign](#correct-a-rejected-campaign).
+    </Note>
+  </Step>
+
+  <Step title="Buy a US local number">
+    You can buy a number before or after campaign approval (voice works immediately without 10DLC registration). Search for an available number, then purchase it:
+
+    ```bash
+    # 1. Search available US local numbers
+    curl "https://omni-api.sendblue.com/numbers/available?area_code=415&limit=5" \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
+
+    # 2. Purchase a specific number from the search results
+    curl https://omni-api.sendblue.com/numbers \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+      -H "Idempotency-Key: number-buy-4155550100" \
+      -H "Content-Type: application/json" \
+      -d '{"phone_number": "+14155550100"}'
+    ```
+
+    If `POST /numbers` returns `202` (carrier confirmation still in progress), retry the same request with the same `Idempotency-Key` until it returns `201`.
+  </Step>
+
+  <Step title="Assign the number and verify SMS readiness">
+    Once your campaign is `approved`, link your purchased number to it (percent-encode `+` as `%2B` in the URL):
+
+    ```bash
+    curl -X PUT https://omni-api.sendblue.com/numbers/%2B14155550100/campaign \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+      -H "Content-Type: application/json" \
+      -d '{"campaign_id": "MG0123456789abcdef0123456789abcdef"}'
+    ```
+
+    Assignment is free, and carrier confirmation usually completes within minutes. Poll `GET /numbers/{phone_number}/campaign` (or watch `number.updated` webhooks) until `sms.enabled` is `true`:
+
+    ```bash
+    curl https://omni-api.sendblue.com/numbers/%2B14155550100/campaign \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
+    ```
+
+    ```json
+    {
+      "phone_number": "+14155550100",
+      "campaign_id": "MG0123456789abcdef0123456789abcdef",
+      "sms": { "enabled": true, "blocked_reason": null },
+      "assigned_at": "2026-11-23T18:04:05.123456Z",
+      "activated_at": "2026-11-23T18:10:41.000000Z"
+    }
+    ```
+
+    <Note>
+      Once a number is assigned to a campaign, it cannot be moved to a different campaign. Releasing the number removes the assignment.
+    </Note>
+
+    As soon as `sms.enabled` is `true`, you're ready to [Send an SMS](/quickstart/send-sms) or [Receive an SMS](/quickstart/receive-sms).
+  </Step>
+</Steps>
+
+## Correct a rejected campaign
+
+If a campaign is rejected during review, don't immediately pay to submit a new one. First check whether it's eligible for correction and manual appeal under the existing campaign ID:
+
+```bash
+curl https://omni-api.sendblue.com/campaigns/MG0123456789abcdef0123456789abcdef/correction \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
+```
+
+If eligible, submit a correction with `POST /campaigns/{campaign_id}/correction` and a fresh `Idempotency-Key`:
+
+```bash
+curl https://omni-api.sendblue.com/campaigns/MG0123456789abcdef0123456789abcdef/correction \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+  -H "Idempotency-Key: campaign-correction-0001" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "message_flow": "Customers opt in at https://example.com/signup via an unchecked checkbox stating message frequency, data rates, and STOP/HELP opt-out details.",
+    "sample_messages": [
+      "Acme Works: Your order #4829 has shipped. Reply HELP for help or STOP to opt out.",
+      "Acme Works: Your verification code is 482913. Reply STOP to unsubscribe."
+    ],
+    "appeal_reason": "Updated message_flow to include the exact signup URL and added brand name and STOP instructions to all sample messages."
+  }'
+```
+
+Include `previous_id` if you are submitting a follow-up to an earlier correction request. The `202` response returns the correction `id` and `status`; continue checking both `GET /campaigns/{campaign_id}/correction` and `GET /campaigns/{campaign_id}` until the campaign is `approved`. If the campaign isn't eligible for correction, contact Sendblue support.
+
+## Common errors
+
+| Response | Cause |
+| --- | --- |
+| `402 insufficient_funds` | Your balance cannot cover the brand, campaign, or number fee. |
+| `422 unprocessable` (`registration_not_enabled`) | Your account doesn't have a carrier messaging profile configured yet. Contact Sendblue support. |
+| `422 unprocessable` (`not_offered`) | Your account doesn't have a price configured for brand registration or that campaign `use_case`. |
+| `422 unprocessable` (`campaign_not_approved`) | You tried to assign a number to a campaign that isn't `approved` yet. |
+| `409 conflict` | The number is already assigned to another campaign, or the brand has reached its active campaign limit (5 non-rejected campaigns per brand). |

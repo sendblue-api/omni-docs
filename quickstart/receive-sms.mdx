@@ -4,12 +4,12 @@ description: Get a signed webhook event at your HTTPS URL whenever someone texts
 ---
 
 <Note>
-  A local US number receives SMS only after its 10DLC campaign is approved and carrier assignment completes. Check `GET /numbers/{phone_number}/campaign` — the number is ready when `sms.enabled` is `true`. See [Register a number for SMS](/quickstart/send-sms#register-a-number-for-sms).
+  A local US number receives SMS only after its 10DLC campaign is approved and carrier assignment completes. Check `GET /numbers/{phone_number}/campaign`—the number is ready when `sms.enabled` is `true`. See [Register a brand and campaign](/quickstart/register-10dlc).
 </Note>
 
 <Steps>
   <Step title="Register a webhook endpoint">
-    Use an administrator session, the account token, or an API key with `webhooks:manage`:
+    Use an administrator session, your account token, or an API key with `webhooks:manage`:
 
     ```bash
     curl https://omni-api.sendblue.com/admin/webhooks \
@@ -22,7 +22,7 @@ description: Get a signed webhook event at your HTTPS URL whenever someone texts
       }'
     ```
 
-    Store the signing `secret` from the `201` response immediately — it is shown once.
+    Save the signing `secret` from the `201` response right away—it is only shown once.
   </Step>
 
   <Step title="Receive and verify the event">
@@ -53,7 +53,7 @@ description: Get a signed webhook event at your HTTPS URL whenever someone texts
     }
     ```
 
-    [Verify the signature](/webhooks#verify-the-signature) on the raw request body before trusting the payload, then return any `2xx` status:
+    [Verify the signature](/webhooks#verify-the-signature) against the raw request body before trusting the payload, then respond with any `2xx` status:
 
     ```python
     from flask import Flask, request, abort
@@ -79,15 +79,15 @@ description: Get a signed webhook event at your HTTPS URL whenever someone texts
         return "", 204
     ```
 
-    The same event can be delivered more than once. Deduplicate on the event `id`.
+    The same event can be delivered more than once, so deduplicate on the event `id`.
   </Step>
 </Steps>
 
 ## Pictures and other MMS attachments
 
-Inbound MMS messages list their attachments in `media_urls`. Each URL is `GET /messages/{message_id}/media/{media_id}` on this API (never the carrier's raw URL) and is served only to the account that owns the message. `MediaUrl{n}` in a number's inbound-message callback is the same address.
+Inbound MMS messages include their attachments in `media_urls`. Each URL points to `GET /messages/{message_id}/media/{media_id}` on this API (never the raw carrier URL) and is only accessible to the account that owns the message. `MediaUrl{n}` in a number's inbound callback uses the same URL.
 
-Request it with the same bearer credentials as any other route (the credential needs `messages:read`). The API answers `302` with a `Location` header holding a short-lived download link, so a client that follows redirects reads the file in one call:
+Fetch it with your normal bearer credentials (`messages:read` required). The API returns a `302` redirect to a short-lived download URL, so any HTTP client that follows redirects downloads the file in a single call:
 
 ```bash
 curl -L \
@@ -97,16 +97,16 @@ curl -L \
 ```
 
 <Note>
-  The download link in `Location` is valid for four hours and serves the file, with its content type, without further credentials. Treat it as a secret, and request the media URL again when you need a fresh one. A deleted attachment answers `404 not_found`.
+  The redirected download URL is valid for 4 hours and serves the file without extra auth headers. Treat it as a secret, and call the media endpoint again whenever you need a fresh link. Deleted attachments return `404 not_found`.
 </Note>
 
 ## Read inbound messages without a webhook
 
-You can also list inbound messages directly with `GET /messages`:
+You can also poll inbound messages directly with `GET /messages`:
 
 ```bash
 curl "https://omni-api.sendblue.com/messages?direction=inbound&to=%2B14155550100" \
   -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
 ```
 
-Results are returned newest first and follow standard [cursor pagination](/pagination).
+Results come back newest first using standard [cursor pagination](/pagination).

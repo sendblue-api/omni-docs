@@ -3,7 +3,7 @@ title: Place and receive a call
 description: Run outbound and inbound US phone calls with inline or URL-hosted TwiML documents.
 ---
 
-Calls are US phone calls. A number you purchase can place and receive calls as soon as the purchase completes — voice requires no 10DLC campaign registration. Check `capabilities.calls` on `GET /numbers/{phone_number}`.
+Calls are US phone calls. Any US number you purchase can place and receive calls right away—voice requires no 10DLC campaign registration. Confirm `capabilities.calls` on `GET /numbers/{phone_number}`.
 
 Every call executes a TwiML document. Supported verbs include `<Say>`, `<Play>`, `<Pause>`, `<Gather>` (keypad input), `<Dial>` (to a phone number), `<Record>`, `<Redirect>`, `<Reject>`, and `<Hangup>`.
 
@@ -11,7 +11,7 @@ Every call executes a TwiML document. Supported verbs include `<Say>`, `<Play>`,
 
 <Steps>
   <Step title="Place a call">
-    Provide instructions either inline in `twiml` or via a `url` fetched when the call is answered (exactly one is required):
+    Supply instructions either inline with `twiml` or via a `url` fetched when the call is answered (pass exactly one):
 
     ```bash
     curl https://omni-api.sendblue.com/calls \
@@ -25,16 +25,16 @@ Every call executes a TwiML document. Supported verbs include `<Say>`, `<Play>`,
       }'
     ```
 
-    A `201` response returns the call with its `id` and initial `status`.
+    A `201` response returns the call `id` and its initial `status`.
 
     - `from` must be a number owned by your account.
-    - `timeout_seconds` sets ring duration (`5`–`120`, default `60`).
-    - `time_limit_seconds` sets maximum answered duration (`30`–`14400`, default `14400`).
-    - The maximum possible call cost is held from your balance at acceptance, and settled for actual usage when the call ends.
+    - `timeout_seconds` sets how long to ring (`5`–`120`, default `60`).
+    - `time_limit_seconds` sets the maximum answered duration (`30`–`14400`, default `14400`).
+    - Sendblue holds the maximum possible call cost at acceptance and settles the actual charge once the call ends.
   </Step>
 
-  <Step title="Follow the call">
-    Subscribe a [webhook](/webhooks) to `call.updated` and `call.completed`, or poll the call:
+  <Step title="Track the call">
+    Subscribe a [webhook](/webhooks) to `call.updated` and `call.completed`, or poll the call directly:
 
     ```bash
     curl https://omni-api.sendblue.com/calls/CA0123456789abcdef0123456789abcdef \
@@ -44,8 +44,8 @@ Every call executes a TwiML document. Supported verbs include `<Say>`, `<Play>`,
     `status` progresses through `queued` → `ringing` → `in_progress` → `completed`, or ends as `busy`, `no_answer`, `failed`, or `canceled`. Finished calls populate `duration_seconds` and, once settled, `price`.
   </Step>
 
-  <Step title="Redirect or end a call in progress">
-    Send a `PATCH` request with exactly one change per request:
+  <Step title="Redirect or end an active call">
+    Send a `PATCH` request with one action at a time:
 
     ```bash
     curl -X PATCH https://omni-api.sendblue.com/calls/CA0123456789abcdef0123456789abcdef \
@@ -54,15 +54,15 @@ Every call executes a TwiML document. Supported verbs include `<Say>`, `<Play>`,
       -d '{"status":"completed"}'
     ```
 
-    - `{"status": "canceled"}` cancels a call that has not been answered yet.
+    - `{"status": "canceled"}` cancels an unanswered call.
     - `{"status": "completed"}` hangs up a call in any state.
-    - `{"twiml": "..."}` or `{"url": "https://..."}` replaces the instructions of an active call.
+    - `{"twiml": "..."}` or `{"url": "https://..."}` redirects a live call to new TwiML instructions.
   </Step>
 </Steps>
 
 ## Receive a call
 
-Configure `voice_url` on a number you own. Whenever someone calls that number, Sendblue requests your URL and executes the TwiML document it returns:
+Set `voice_url` on a number you own. Whenever someone calls that number, Sendblue requests your URL and executes the TwiML you return:
 
 ```bash
 curl -X PATCH https://omni-api.sendblue.com/numbers/%2B14155550100 \
@@ -85,10 +85,10 @@ Respond from your `voice_url` with TwiML:
 </Response>
 ```
 
-- Set `voice_fallback_url` to handle failures reaching `voice_url`.
+- Set `voice_fallback_url` as a backup if `voice_url` fails or times out.
 - Set `status_callback` on the number to receive status updates for incoming calls.
-- Incoming calls appear in `GET /calls` with `direction: "inbound"`. Any leg spawned by `<Dial>` has `direction: "outbound_dial"` and links back to its parent via `parent_call_id`.
+- Incoming calls appear in `GET /calls` with `direction: "inbound"`. Child legs created by `<Dial>` have `direction: "outbound_dial"` and link back via `parent_call_id`.
 
 <Info title="TwiML & callback request format">
-  Requests sent to your `voice_url`, `voice_fallback_url`, `url`, and `status_callback` endpoints use Twilio's form-encoded parameters (`CallSid`, `From`, `To`, `CallStatus`) and carry an `X-Twilio-Signature` header — not the signed JSON described in [Webhooks](/webhooks).
+  Requests sent to your `voice_url`, `voice_fallback_url`, `url`, and `status_callback` endpoints use Twilio's form-encoded parameters (`CallSid`, `From`, `To`, `CallStatus`) signed with `X-Twilio-Signature`—not the signed JSON format described in [Webhooks](/webhooks).
 </Info>

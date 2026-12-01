@@ -1,63 +1,63 @@
 ---
 title: Set up your account
-description: Get a Sendblue API account and API key, verify access, and prepare for your first message or call.
+description: Enable your Sendblue API account, get an API key, verify access, and prepare for your first message or call.
 ---
 
-Start here if you have not made a successful Sendblue request. You will need an existing Sendblue company, an administrator who can enable its Sendblue API account, and a server-side API key.
+Start here if you haven't made a Sendblue API request yet. You'll need an existing Sendblue company, an administrator who can enable API access, and a server-side API key.
 
 ## 1. Enable your company account
 
-Sign in to the [Sendblue dashboard](https://dashboard.sendblue.com) with your company administrator account. Sendblue's account-creation API works for an existing Sendblue company; it does not sign up a new company. Contact Sendblue if your company has not been onboarded or API access is not enabled for it.
+Sign in to the [Sendblue dashboard](https://dashboard.sendblue.com) as a company administrator. The account-creation API enables API access for an existing Sendblue company—it does not register a brand-new company. Contact Sendblue if your company hasn't been onboarded or doesn't have API access enabled yet.
 
-For a custom onboarding integration, a signed-in administrator can call `POST /accounts` with their session ID token, an `Idempotency-Key`, and an empty JSON object. The company comes from the session. First creation returns `201`; an existing account returns `200`. API keys cannot create this first account, and no account token is returned. A `company_not_enabled` refusal means Sendblue must enable enrollment for the company.
+If you're building a custom onboarding flow, a signed-in administrator can call `POST /accounts` with their session ID token, an `Idempotency-Key`, and an empty JSON body (`{}`). The company is resolved from the session. The first call returns `201`, and subsequent calls return `200`. API keys cannot create the initial account, and no account token is returned. If you receive `company_not_enabled`, contact Sendblue to enable enrollment for your company.
 
 ## 2. Get a server-side API key
 
-Your company's existing Sendblue key ID and secret can authenticate once its Sendblue API account exists. An administrator can also create a scoped key with `POST /admin/keys`; see [Authentication](/authentication#scoped-keys) for the complete request and permission rules.
+Once your Sendblue API account is enabled, your company's existing Sendblue key ID and secret work automatically. An administrator can also create scoped keys with `POST /admin/keys`—see [Authentication](/authentication#scoped-keys) for presets and permission rules.
 
-Save a newly created secret immediately: it is returned only once. Store the key ID and secret in your application's server environment, and keep them out of browser code and source control. The examples below read these variables:
+Save any newly created secret right away, since it's only returned once. Keep your key ID and secret in your server environment and out of client-side code or source control. The examples across these docs use:
 
 ```bash
 export SENDBLUE_KEY_ID="YOUR_KEY_ID"
 export SENDBLUE_KEY_SECRET="YOUR_KEY_SECRET"
 ```
 
-## 3. Verify your credential
+## 3. Verify your credentials
 
 ```bash
 curl https://omni-api.sendblue.com/me \
   -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
 ```
 
-A `200` response identifies the account and lists your credential's `permissions` and the available `capabilities`. Confirm the account `id` and `name` are the ones you intend to use. A key needs `me:read` for this check.
+A `200` response returns your account details, `permissions`, and available `capabilities` (requires `me:read`). Double-check that the account `id` and `name` match the account you intend to use.
 
 | Result | Next step |
 | --- | --- |
-| `200` | Continue with pricing and channel setup |
-| `401 unauthenticated` | Check the ID/secret pair and confirm the company has a Sendblue API account |
-| `403 permission_denied` | Read `error.details.required_permission` and ask an administrator for the required grant |
+| `200` | Continue to pricing and channel setup |
+| `401 unauthenticated` | Check your key ID/secret pair and confirm your company has an active Sendblue API account |
+| `403 permission_denied` | Check `error.details.required_permission` and ask an administrator to grant that permission |
 
 ## 4. Check pricing and balance
 
-Read `GET /prices` with `prices:read`, then `GET /admin/billing/balance` with `billing:read`. The balance response distinguishes the total balance, held funds, and available funds. A missing product rate can prevent use of that product; contact Sendblue when the rate you need is absent.
+Call `GET /prices` (requires `prices:read`) and `GET /admin/billing/balance` (requires `billing:read`). Your balance breaks down into total balance, held funds, and available funds. If a product rate is missing from `GET /prices`, contact Sendblue to have it enabled for your account.
 
-To fund the root account through the API, a credential with `billing:top_up` can call `POST /admin/billing/top_ups` with `{"amount": "25.00"}` and a fresh `Idempotency-Key`. Read `GET /admin/billing/top_ups/{top_up_id}` until it supplies a `checkout_url`, then complete the hosted checkout. Read the top-up again to confirm `status: succeeded`; returning from checkout alone does not prove payment succeeded.
+To add funds to your root account via the API, use a credential with `billing:top_up` to call `POST /admin/billing/top_ups` with `{"amount": "25.00"}` and a fresh `Idempotency-Key`. Poll `GET /admin/billing/top_ups/{top_up_id}` until `checkout_url` appears, complete the hosted checkout, and check the top-up again to confirm `status: "succeeded"` (returning from checkout alone doesn't confirm settlement).
 
 ## 5. Set up a channel
 
 <CardGroup cols={2}>
-  <Card title="SMS and MMS" href="/quickstart/send-sms">
-    Register a brand and campaign, assign a number, and wait for SMS readiness before sending.
+  <Card title="SMS and MMS (10DLC)" href="/quickstart/register-10dlc">
+    Register a brand and campaign, assign a US number, and confirm SMS readiness before sending.
   </Card>
   <Card title="iMessage" href="/quickstart/imessage-numbers">
-    Request a managed line, wait for fulfillment, then send from its assigned number.
+    Request a managed line, wait for fulfillment, and send from your assigned number.
   </Card>
   <Card title="WhatsApp" href="/quickstart/whatsapp-connect">
-    Connect a Meta business and wait for a number to become ready.
+    Connect a Meta business and wait for a sending number to become ready.
   </Card>
   <Card title="Calling" href="/quickstart/calls">
-    Use a voice-capable number to place a call with TwiML.
+    Place and receive US calls with TwiML on any voice-capable number.
   </Card>
 </CardGroup>
 
-Use a fresh [idempotency key](/idempotency) for each intended write and reuse it on retries. Set up [webhooks](/webhooks) to receive results: an accepted send or call is not proof of delivery or completion.
+Always send a fresh [idempotency key](/idempotency) for every new write and reuse it on retries. Set up [webhooks](/webhooks) to track delivery and call outcomes—an accepted request only confirms the job was queued, not delivered.

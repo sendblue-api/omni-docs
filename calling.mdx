@@ -4,7 +4,7 @@ sidebarTitle: Overview
 description: Place, receive, control, and record US phone calls with TwiML, plus conferences, queues, and live media.
 ---
 
-Place and receive US phone calls on numbers you own in Sendblue. Purchased US numbers support voice immediately with no 10DLC campaign registration. Calls execute TwiML documents (inline or hosted at your URL), support live redirection, recording, conferences, queues, and live media sessions, and emit signed `call.updated` and `call.completed` webhooks.
+Place and receive US phone calls on numbers you own in Sendblue. Purchased US numbers support voice immediately—no 10DLC campaign registration required. Calls execute TwiML documents (inline or hosted at your URL), support live redirection, recording, conferences, queues, and live media streams, and emit signed `call.updated` and `call.completed` webhooks.
 
 ## Guides
 
@@ -23,17 +23,17 @@ Place and receive US phone calls on numbers you own in Sendblue. Purchased US nu
   </Card>
 </CardGroup>
 
-## How Calling works on Omni
+## How it works
 
 <Steps>
   <Step title="Buy a US number">
-    Search with `GET /numbers/available` and buy with `POST /numbers`. Voice works as soon as the purchase completes — check `capabilities.calls` on `GET /numbers/{phone_number}`.
+    Search with `GET /numbers/available` and buy with `POST /numbers`. Voice works right away—verify `capabilities.calls` on `GET /numbers/{phone_number}`.
   </Step>
-  <Step title="Place an outbound call or configure inbound routing">
-    Call `POST /calls` with an `Idempotency-Key` and either inline `twiml` or a `url` returning TwiML. For inbound calls, set `voice_url` on the number via `PATCH /numbers/{phone_number}`.
+  <Step title="Place an outbound call or set up inbound routing">
+    Call `POST /calls` with an `Idempotency-Key` and either inline `twiml` or a `url` returning TwiML. For inbound calls, set `voice_url` on the number with `PATCH /numbers/{phone_number}`.
   </Step>
-  <Step title="Control, record, and follow calls">
-    Redirect or end active calls with `PATCH /calls/{call_id}`, start and control recordings, download completed audio from `GET /recordings/{recording_id}/audio`, and subscribe a [webhook](/webhooks) to `call.updated` and `call.completed`.
+  <Step title="Control, record, and track calls">
+    Redirect or end active calls with `PATCH /calls/{call_id}`, start and control recordings, download audio from `GET /recordings/{recording_id}/audio`, and subscribe a [webhook](/webhooks) to `call.updated` and `call.completed`.
   </Step>
 </Steps>
 
@@ -41,16 +41,16 @@ Place and receive US phone calls on numbers you own in Sendblue. Purchased US nu
 
 | Capability | Details |
 | --- | --- |
-| **Voice readiness** | Active immediately after number purchase — no 10DLC registration required. |
+| **Voice readiness** | Active immediately after number purchase—no 10DLC registration needed. |
 | **Supported TwiML** | `<Say>`, `<Play>`, `<Pause>`, `<Gather>` (keypad), `<Dial>`, `<Record>`, `<Redirect>`, `<Reject>`, and `<Hangup>`; `<Dial><Conference>`, `<Enqueue>`, `<Dial><Queue>`, and `<Leave>` for conferences and queues; `<Start>` with `<Stream>`, `<Siprec>`, or `<Transcription>` for live media. |
-| **Call limits** | Ring timeout `5`–`120`s (default `60`s); max answered duration `30`–`14,400`s (default `14,400`s). |
-| **Recordings** | `mono` or `dual` channels; `inbound`, `outbound`, or `both` tracks; start on a live call with `POST /calls/{call_id}/recordings`; pause, resume, or stop with `PATCH /recordings/{recording_id}`; authenticated `wav` or `mp3` downloads. |
-| **Conferences & handoffs** | Invite participants by phone number with `POST /conferences/{conference_id}/participants` (a conference name works too); hold, mute, or coach with `PATCH /conferences/{conference_id}/participants/{participant}`; end the room with `PATCH /conferences/{conference_id}`. Every participant is an ordinary call with a `CA…` ID. See [Warm handoff](/quickstart/warm-handoff). |
-| **Queues** | Create and manage call queues with `POST /queues` and `PATCH /queues/{queue_id}`. Calls enter a queue through TwiML `<Enqueue>` and are connected through `<Dial><Queue>`; list waiting calls with `GET /queues/{queue_id}/members` and dequeue one to a new TwiML URL with `PATCH /queues/{queue_id}/members/{member}`. |
-| **Media streams** | `POST /calls/{call_id}/streams` sends a live call's audio to your `wss://` WebSocket server; stop it with `PATCH /calls/{call_id}/streams/{stream}`. |
-| **SIPREC** | `POST /calls/{call_id}/siprec` sends a live call's audio to the SIPREC recorder of a connector configured for your account; stop it with `PATCH /calls/{call_id}/siprec/{session}`. |
-| **Live transcription** | `POST /calls/{call_id}/transcriptions` transcribes a live call as it is spoken and sends each utterance to your `status_callback`; stop it with `PATCH /calls/{call_id}/transcriptions/{session}`. |
-| **Call events** | `GET /calls/{call_id}/events` lists the TwiML requests and status callbacks a call made to your servers, with what your server answered. Readable 15 minutes after the call ends and kept for 30 days. |
-| **Call records** | `DELETE /calls/{call_id}` removes a finished call's record and its event history. Charges and recordings are not changed. |
-| **Callback format** | TwiML requests and per-request callbacks (call, conference, recording, stream, SIPREC, and transcription status) use Twilio's form-encoded parameters, and media stream WebSocket messages keep Twilio's format. Requests are signed with `X-Twilio-Signature`. |
-| **Pricing** | `GET /prices` lists `call.outbound` and `call.conference.participant`. Call recording, answering-machine detection, media streams, SIPREC, and live transcription are priced on your account separately; a media stream, SIPREC session, or live transcription is billed per second and answers `503 unavailable` when your account has no rate for it. |
+| **Call limits** | Ring timeout `5`–`120` s (default `60` s); max answered duration `30`–`14,400` s (default `14,400` s). |
+| **Recordings** | `mono` or `dual` channels; `inbound`, `outbound`, or `both` tracks; start live with `POST /calls/{call_id}/recordings`; pause, resume, or stop with `PATCH /recordings/{recording_id}`; authenticated `wav` or `mp3` downloads. |
+| **Conferences & handoffs** | Dial participants by phone number with `POST /conferences/{conference_id}/participants` (accepts a conference name too); hold, mute, or coach with `PATCH /conferences/{conference_id}/participants/{participant}`; end the room with `PATCH /conferences/{conference_id}`. Every participant is a normal call with a `CA…` ID. See [Warm handoff](/quickstart/warm-handoff). |
+| **Queues** | Create and manage call queues with `POST /queues` and `PATCH /queues/{queue_id}`. Route calls in via `<Enqueue>`, connect them via `<Dial><Queue>`, list waiting callers with `GET /queues/{queue_id}/members`, and dequeue a caller to a new TwiML URL with `PATCH /queues/{queue_id}/members/{member}`. |
+| **Media streams** | Stream live audio to your `wss://` WebSocket server with `POST /calls/{call_id}/streams`, and stop it with `PATCH /calls/{call_id}/streams/{stream}`. |
+| **SIPREC** | Fork live audio to an account-configured SIPREC recorder with `POST /calls/{call_id}/siprec`, and stop it with `PATCH /calls/{call_id}/siprec/{session}`. |
+| **Live transcription** | Stream real-time transcripts to your `status_callback` with `POST /calls/{call_id}/transcriptions`, and stop with `PATCH /calls/{call_id}/transcriptions/{session}`. |
+| **Call events** | `GET /calls/{call_id}/events` lists the TwiML requests and status callbacks Sendblue sent to your servers along with your server's responses. Available 15 minutes after the call ends and retained for 30 days. |
+| **Call records** | `DELETE /calls/{call_id}` removes a finished call record and its event history without affecting charges or recordings. |
+| **Callback format** | TwiML requests and per-request status callbacks (call, conference, recording, stream, SIPREC, and transcription) use Twilio's form-encoded parameters signed with `X-Twilio-Signature`, and Media Streams keep Twilio's WebSocket message format. |
+| **Pricing** | `GET /prices` lists `call.outbound` and `call.conference.participant`. Recording, answering-machine detection, media streams, SIPREC, and live transcription are priced separately on your account; streaming, SIPREC, and transcription are billed per second and return `503 unavailable` if no rate is assigned. |

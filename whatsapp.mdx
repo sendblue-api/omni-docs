@@ -4,34 +4,34 @@ sidebarTitle: Overview
 description: Connect a WhatsApp Business account, send templates and replies, and track delivery.
 ---
 
-Use Sendblue's WhatsApp API to connect your Meta business, manage message templates, and send and receive messages. WhatsApp uses its own `/whatsapp` resources and `whatsapp.*` webhook events.
+Use Sendblue's WhatsApp API to connect your Meta business, manage message templates, and send and receive WhatsApp messages. WhatsApp uses dedicated `/whatsapp` endpoints and `whatsapp.*` webhook events.
 
 <CardGroup cols={2}>
   <Card title="Connect WhatsApp" href="/quickstart/whatsapp-connect">
-    Create a signup link, complete Meta's signup, and resolve number registration.
+    Create a signup link, complete Meta's onboarding flow, and finish number registration.
   </Card>
   <Card title="Send and receive" href="/quickstart/whatsapp-messages">
-    Choose a template or reply, send a message, and follow its delivery.
+    Choose a template or reply, send a message, and track delivery.
   </Card>
 </CardGroup>
 
 ## Before you start
 
-[Set up your Sendblue account](/quickstart/setup). Connecting WhatsApp needs `whatsapp:connect`; managing numbers and templates needs `whatsapp:manage`; sending needs `whatsapp:send`; reads need `whatsapp:read`. A `whatsapp_not_enabled` response means the feature is not enabled for your account.
+First [set up your Sendblue account](/quickstart/setup). Connecting WhatsApp requires `whatsapp:connect`; managing numbers and templates requires `whatsapp:manage`; sending requires `whatsapp:send`; and reads require `whatsapp:read`. If you receive `whatsapp_not_enabled`, contact Sendblue to enable WhatsApp on your account.
 
-## How messaging works
+## How it works
 
-1. Create a signup link for the person who manages the company's Meta business.
-2. Complete Meta's signup and wait for the Sendblue connection and number to be ready.
-3. Use an approved template to initiate a conversation outside the contact's 24-hour service window. Send a text reply while the window is open.
-4. Receive `whatsapp.message.*` webhooks or read the message to track its result.
+1. Generate a signup link and share it with the person who manages your Meta business.
+2. Complete Meta's onboarding popup and wait for your connection and sending number to become `ready`.
+3. Send an approved template to start a conversation outside a contact's 24-hour service window, or send a free-form reply while the window is open.
+4. Track outcomes with `whatsapp.message.*` webhooks or `GET /whatsapp/messages/{message_id}`.
 
 | Resource | Purpose |
 | --- | --- |
-| Connection (`WC…`) | The Meta messaging account connected to your Sendblue account |
+| Connection (`WC…`) | A Meta messaging account linked to your Sendblue account |
 | Number (`WN…`) | A connected sending number and its registration state |
-| Template (`WT…`) | One language version of a message template and its review status |
-| Message (`WM…`) | A WhatsApp send or received message |
-| Contact (`WK…`) | A WhatsApp contact, consent, and service-window state |
+| Template (`WT…`) | A single language version of a message template and its review status |
+| Message (`WM…`) | An outbound or inbound WhatsApp message |
+| Contact (`WK…`) | A WhatsApp contact's consent state and 24-hour service window |
 
-Sender readiness, template approval, opt-outs, and account pricing are checked independently. Completing signup does not by itself make every send eligible. See [Send and receive](/quickstart/whatsapp-messages) for the common refusals.
+Number readiness, template approval, opt-outs, and account pricing are verified separately on every send—completing signup alone doesn't guarantee every message will go through. See [Send and receive](/quickstart/whatsapp-messages#common-errors) for common errors.

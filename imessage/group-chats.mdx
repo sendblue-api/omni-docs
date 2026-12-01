@@ -1,19 +1,17 @@
 ---
 title: Group chats
-description: Create a group, wait for it to become active, and send messages to its participants.
+description: Create a group chat, wait for it to become active, and message its participants.
 ---
 
 ## Availability
 
-Create a group with its first message using `POST /groups`, then send to an active group with `POST /messages` and `group_id` instead of `to`. Read the Message to identify its Group; outbound status-event snapshots do not yet carry `group_id`. One group iMessage is charged as one iMessage, regardless of participant count.
+Create a group together with its opening message using `POST /groups`, then send follow-up messages to the active group by passing `group_id` instead of `to` on `POST /messages`. Read the `Message` resource to see its `group_id` (outbound webhook snapshots don't include `group_id` yet). Each group iMessage is billed as a single iMessage regardless of participant count.
 
-Group creation requires an approved line capability; otherwise it returns `422 unsupported` with reason `group_creation_unverified_client`. Incoming group delivery is enabled separately per account. Observed inbound participants do not authorize outbound sends, and an inbound-only group can remain `unknown` and unsendable. Inline replies using `reply_to` are not supported in group sends.
-
-
+Group creation requires a line with group support enabled—otherwise `POST /groups` returns `422 unsupported` (`group_creation_unverified_client`). Inbound group delivery is enabled separately per account; seeing inbound participants doesn't automatically allow outbound sends, and an inbound-only group may stay `unknown` and unsendable. Inline `reply_to` replies aren't supported in group chats.
 
 ## Create a group with its first message
 
-Use a line enabled for group creation. Each participant must be a US number other than the sending line. Strict iMessage-only lines do not currently support group creation (`strict_imessage_line`).
+Use a line enabled for group creation. Every participant must be a US phone number other than the sending line. Strict iMessage-only lines don't currently support group creation (`strict_imessage_line`).
 
 ```bash
 curl https://omni-api.sendblue.com/groups \
@@ -28,24 +26,24 @@ curl https://omni-api.sendblue.com/groups \
   }'
 ```
 
-The `201` response contains the Group's `id` and `first_message_id`. Creation also sends that first message; do not send it again separately. Save both IDs.
+The `201` response returns the group's `id` and `first_message_id`. Creating the group automatically sends that first message, so save both IDs and don't send it again.
 
 ## Wait until the group is active
 
-Read `GET /groups/{group_id}` before sending another message:
+Poll `GET /groups/{group_id}` before sending additional messages:
 
 | Group status | Meaning | Next step |
 | --- | --- | --- |
-| `creating` | The first message is still being processed | Wait and read again |
-| `active` | The device identified the chat | Send using `group_id` |
-| `failed` | The first message failed; no chat was made | Read `first_message_id` for its error |
-| `unknown` | The message was sent, but the device did not identify the chat | Contact Sendblue; further sends are blocked until resolved |
+| `creating` | The first message is still being processed | Wait and poll again |
+| `active` | The device created and identified the chat | Send messages using `group_id` |
+| `failed` | The first message failed and no group was created | Check `first_message_id` for the error |
+| `unknown` | The message went out, but the device didn't identify the chat | Contact Sendblue; further sends are blocked until resolved |
 
-A line has one Group per participant set. Creating the same set again returns `409 conflict`, reason `group_exists`, with the existing ID in `details.group_id`.
+Each line can have only one group per participant set. Creating a duplicate returns `409 conflict` (`group_exists`) with the existing group's ID in `details.group_id`.
 
 ## Send to the group
 
-Replace the example ID with the active Group's `id`. Use `group_id` in place of `to`:
+Once the group is `active`, pass its `id` as `group_id` instead of `to`:
 
 ```bash
 curl https://omni-api.sendblue.com/messages \
@@ -58,13 +56,13 @@ curl https://omni-api.sendblue.com/messages \
   }'
 ```
 
-If you include `from`, it must match the Group's line. `campaign_id`, `send_at`, and inline `reply_to` are not available for group sends. One opted-out participant refuses the whole send; see [Opt-outs](/imessage/limits-and-errors#opt-outs).
+If you include `from`, it must match the group's line. `campaign_id`, `send_at`, and `reply_to` aren't supported for group sends. If any participant has opted out, the entire group send is rejected (see [Opt-outs](/imessage/limits-and-errors#opt-outs)).
 
 ## Manage the conversation
 
-- `GET /groups` lists groups, with optional `number` and `participant` filters.
+- `GET /groups` lists groups (supports `number` and `participant` filters).
 - `PATCH /groups/{group_id}` renames the group or clears its name.
 - `POST /groups/{group_id}/participants` adds a participant.
 - `DELETE /groups/{group_id}/participants/{address}` removes a participant.
 
-Changes require an `Idempotency-Key`; use the API reference for each request's fields and operation result. Group delivery depends on account and device capabilities. On client 1.9.152, participants may see an empty bubble before the first message.
+All write operations require an `Idempotency-Key`; check the API reference for exact fields and responses. On client version `1.9.152`, participants may briefly see an empty bubble before the first message appears.

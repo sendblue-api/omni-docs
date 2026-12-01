@@ -1,19 +1,19 @@
 ---
 title: Send an SMS
-description: Verify a number can send, send a message, and follow its delivery.
+description: Verify a number is ready, send an SMS, and track delivery.
 ---
 
 ## Prerequisites
 
 - A credential with `messages:send` (see [Authentication](/authentication)).
-- A US number on your account assigned to an approved 10DLC campaign with carrier confirmation. See [Register a number for SMS](#register-a-number-for-sms) if your number is not registered yet.
-- Available balance. The price of a message is held when it is accepted.
+- A US local number assigned to an approved 10DLC campaign with carrier confirmation. If you haven't set up a brand and campaign yet, start with [Register a brand and campaign](/quickstart/register-10dlc).
+- Available balance to cover the message hold when accepted.
 
 ## Send a message
 
 <Steps>
-  <Step title="Check that the number can send">
-    Percent-encode the `+` in the phone number (`%2B`) and inspect its campaign state:
+  <Step title="Verify the number is ready">
+    Percent-encode the `+` in the phone number (`%2B`) and check its campaign status:
 
     ```bash
     curl https://omni-api.sendblue.com/numbers/%2B14155550100/campaign \
@@ -30,11 +30,11 @@ description: Verify a number can send, send a message, and follow its delivery.
     }
     ```
 
-    When `sms.enabled` is `false`, `sms.blocked_reason` explains why: `no_campaign`, `campaign_not_approved`, `carrier_assignment_pending`, `number_not_active`, or `channel_not_supported`.
+    If `sms.enabled` is `false`, `sms.blocked_reason` tells you why: `no_campaign`, `campaign_not_approved`, `carrier_assignment_pending`, `number_not_active`, or `channel_not_supported`.
   </Step>
 
   <Step title="Send the SMS">
-    Include a unique `Idempotency-Key` header so network retries never double-send:
+    Include a unique `Idempotency-Key` header so network retries never send duplicates:
 
     ```bash
     curl https://omni-api.sendblue.com/messages \
@@ -48,17 +48,17 @@ description: Verify a number can send, send a message, and follow its delivery.
       }'
     ```
 
-    A `201` response returns the message with its `id` and initial `status` (such as `queued`).
+    A `201` response returns the message `id` and its initial `status` (typically `queued`).
 
     Useful options on `POST /messages`:
-    - Specify `from`, or pass `campaign_id` to let the campaign pick one of its numbers.
-    - `body` can be up to 1,600 characters, subject to the ten-segment SMS ceiling (1,530 GSM-7 or 670 UCS-2 characters).
-    - `max_price_micro_usd` refuses the message if it would cost more than your ceiling.
-    - `send_at` schedules delivery between 15 minutes and 35 days ahead (requires `campaign_id`).
+    - Pass `from` directly, or pass `campaign_id` to let the campaign pick one of its assigned numbers.
+    - `body` supports up to 1,600 characters, subject to the 10-segment SMS limit (1,530 GSM-7 or 670 UCS-2 characters).
+    - `max_price_micro_usd` rejects the send if the quoted cost exceeds your limit.
+    - `send_at` schedules delivery 15 minutes to 35 days ahead (requires `campaign_id`).
     - Call `GET /prices?parts=3` to preview the estimated charge for a 3-part message before sending.
   </Step>
 
-  <Step title="Follow delivery">
+  <Step title="Track delivery">
     Subscribe a [webhook](/webhooks) to `message.sent`, `message.delivered`, and `message.failed`, or fetch the message directly:
 
     ```bash
@@ -66,48 +66,28 @@ description: Verify a number can send, send a message, and follow its delivery.
       -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
     ```
 
-    `status` moves through `queued` → `sending` → `sent` → `delivered`, or ends as `undelivered` or `failed` with an `error_code`. `segments` and `price` populate once known.
+    `status` moves through `queued` → `sending` → `sent` → `delivered`, or finishes as `undelivered` or `failed` with an `error_code`. `segments` and `price` populate once settled.
   </Step>
 </Steps>
 
-## Common refusals
+## Common errors
 
 | Response | Cause |
 | --- | --- |
-| `422 unprocessable` (`sender_unavailable`) | The `from` number cannot send SMS right now. Check step 1. |
-| `422 unprocessable` (`recipient_opted_out`) | The recipient has opted out of messages from this sender. |
-| `422 unprocessable` (`price_ceiling`) | The message would cost more than `max_price_micro_usd`. |
-| `402 insufficient_funds` | Balance cannot cover the price. |
+| `422 unprocessable` (`sender_unavailable`) | The `from` number isn't ready to send SMS yet. Check step 1. |
+| `422 unprocessable` (`recipient_opted_out`) | The recipient has opted out of messages from this account. |
+| `422 unprocessable` (`price_ceiling`) | The message exceeds your `max_price_micro_usd` limit. |
+| `402 insufficient_funds` | Your balance can't cover the message price. |
 | `409 idempotency_conflict` | That `Idempotency-Key` was already used for a different request. |
 
 ## Register a number for SMS
 
-US carriers require 10DLC registration before a local number can send SMS. Every step runs through this API:
+Haven't completed US 10DLC registration yet? Follow the full step-by-step walkthrough in [Register a brand and campaign](/quickstart/register-10dlc) to:
 
-| Step | Request | Typical timing |
-| --- | --- | --- |
-| 1 | `GET /prices` to review fees for each step | Immediate |
-| 2 | `POST /brands` with your business details | Carrier review: minutes to a few business days |
-| 3 | Poll `GET /brands/{brand_id}` until `status` is `verified` | — |
-| 4 | `POST /campaigns` for the verified brand | Registry & carrier review: typically 3–7 business days |
-| 5 | Poll `GET /campaigns/{campaign_id}` until `status` is `approved` | — |
-| 6 | `GET /numbers/available`, then `POST /numbers` | Seconds |
-| 7 | `PUT /numbers/{phone_number}/campaign` with `{"campaign_id": "MG…"}` | Carrier assignment: usually minutes |
-| 8 | Poll `GET /numbers/{phone_number}/campaign` until `sms.enabled` is `true` | — |
+1. Check fees with `GET /prices`
+2. Register your business with `POST /brands` and wait for `verified`
+3. Create a campaign with `POST /campaigns` and wait for `approved`
+4. Buy a US local number with `POST /numbers` and assign it via `PUT /numbers/{phone_number}/campaign`
+5. Confirm `sms.enabled: true` on `GET /numbers/{phone_number}/campaign`
 
-<Note>
-  Carrier review times are estimates, not guarantees. You can purchase numbers before or after campaign approval — voice works immediately without registration. Subscribe to `brand.updated`, `campaign.updated`, and `number.updated` webhooks instead of polling.
-
-  A rejected campaign does not mean you should immediately create another one. Eligible rejected campaigns can be corrected and submitted for manual review using the existing campaign ID; see below.
-</Note>
-
-## Correct a rejected campaign
-
-Read `GET /campaigns/{campaign_id}/correction` for the current correction status and editable details. For an eligible rejected campaign, call `POST /campaigns/{campaign_id}/correction` with a fresh `Idempotency-Key` and:
-
-- `message_flow`: the corrected description of how recipients opt in and receive messages.
-- `sample_messages`: two to five representative messages.
-- `appeal_reason`: what you changed and why it addresses the rejection.
-- `previous_id`, when applicable: the prior correction request's ID.
-
-The `202` response contains the correction request's `id` and current `status`. Follow the correction with the read endpoint and continue checking the campaign's status. A correction request is not approval; wait for the campaign to be approved and the number to report `sms.enabled: true` before sending. If the campaign is not eligible, contact Sendblue for the next step.
+If an existing campaign was rejected during review, see [Correct a rejected campaign](/quickstart/register-10dlc#correct-a-rejected-campaign) before submitting a new one.

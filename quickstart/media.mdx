@@ -5,7 +5,7 @@ description: Upload an attachment to Sendblue, then send it by ID in an MMS or i
 
 <Steps>
   <Step title="Upload the file">
-    Send a single multipart form field named `file` with the part's MIME type explicitly declared:
+    Send a multipart form with a single `file` field and an explicit MIME type:
 
     ```bash
     curl https://omni-api.sendblue.com/media \
@@ -28,10 +28,10 @@ description: Upload an attachment to Sendblue, then send it by ID in an MMS or i
 
     | Limit | Value |
     | --- | --- |
-    | **Accepted types** | JPEG, PNG, GIF, MP4, MP3, and PDF (declared type must match the bytes); CAF voice notes and vCard contact cards are recognized from their bytes |
+    | **Supported types** | JPEG, PNG, GIF, MP4, MP3, and PDF (declared MIME type must match file bytes); CAF voice notes and vCard contact cards are auto-detected from their bytes |
     | **File size** | 1 byte to 4 MiB per file |
     | **Retention** | 4 hours, after which the upload expires automatically |
-    | **Account quota** | 256 live uploads and 64 MiB total across the account |
+    | **Account quota** | 256 active uploads and 64 MiB total across the account |
 
     <Warning>
       `url` is a bearer download link that anyone holding it can read until the upload expires or is deleted. Treat it as a secret.
@@ -54,11 +54,11 @@ description: Upload an attachment to Sendblue, then send it by ID in an MMS or i
       }'
     ```
 
-    - Carrier MMS accepts up to **10** uploads per message, sent in delivery order. An iMessage line accepts **1**.
-    - `body` is optional when attachments are present.
-    - Keep the upload live until the message has been sent — deleting it or letting it expire revokes access immediately, even for queued messages.
-    - Carrier MMS accepts either `media_ids` or `media_urls`, never both (`media_urls` accepts up to 10 public `https` URLs you host yourself). An iMessage line accepts only one owned upload in `media_ids`, not a hosted URL.
-    - Send a CAF voice note without a text body. CAF voice notes and vCard contact cards require an iMessage line; carrier numbers and campaigns refuse them.
+    - Carrier MMS supports up to **10** uploads per message, delivered in order. iMessage lines support **1**.
+    - `body` is optional when attachments are included.
+    - Keep the upload active until the message is sent—deleting it or letting it expire revokes access immediately, even for queued messages.
+    - Carrier MMS accepts either `media_ids` or `media_urls`, not both (`media_urls` accepts up to 10 public `https` URLs you host yourself). iMessage lines accept only a single Sendblue upload in `media_ids`, not hosted URLs.
+    - Send CAF voice notes without a text body. CAF voice notes and vCard contact cards work only on iMessage lines and are rejected on carrier numbers and campaigns.
   </Step>
 </Steps>
 
@@ -74,18 +74,18 @@ curl -X DELETE https://omni-api.sendblue.com/media/99456418-e03a-484c-b42e-94b99
 
 Expired, deleted, or unknown upload IDs return `404 not_found`.
 
-## Common refusals
+## Common errors
 
 | Response | Cause |
 | --- | --- |
 | `400 invalid_request` | Malformed multipart form. |
 | `409 idempotency_conflict` | That `Idempotency-Key` was already used for a different file. |
 | `413 payload_too_large` | File exceeds 4 MiB. |
-| `415 unsupported_media_type` | Unsupported MIME type, or file bytes do not match the declared type. |
+| `415 unsupported_media_type` | Unsupported MIME type, or file bytes don't match the declared type. |
 | `429 rate_limited` | Account upload quota (256 files or 64 MiB) is full. |
 
 ## Private media for other channels
 
-Use `POST /media?access=private` for private media custody, including WhatsApp attachments. These uploads allow files up to **100 MiB**, expire after **24 hours**, and have an account quota of **10,000 objects / 20 GiB**. Channel-specific attachment restrictions still apply.
+Use `POST /media?access=private` for private media storage, including WhatsApp attachments. Private uploads support files up to **100 MiB**, expire after **24 hours**, and have an account quota of **10,000 objects / 20 GiB** (channel-specific attachment limits still apply).
 
-Read the content through `GET /media/{media_id}/content` with credentials that have `media:read`. Private uploads never receive a public bearer download URL. The default `access=carrier_link` mode shown above retains its 4 MiB limit and four-hour expiry.
+Download private uploads via `GET /media/{media_id}/content` using credentials with `media:read`. Private uploads never get a public bearer download URL. The default `access=carrier_link` mode above keeps its 4 MiB size limit and 4-hour expiry.

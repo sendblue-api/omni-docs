@@ -1,13 +1,13 @@
 ---
 title: Reactions, replies, and effects
-description: Add tapbacks, reply inline, send effects, and control typing indicators and read receipts.
+description: Add tapbacks, reply inline, send iMessage effects, and control typing indicators and read receipts.
 ---
 
-These features operate on one-to-one conversations on an iMessage line. Use a key with `messages:send`, and give each new command its own `Idempotency-Key`.
+These features apply to one-to-one conversations on an iMessage line. Use a credential with `messages:send`, and pass a unique `Idempotency-Key` for each new command.
 
 ## Add a reaction
 
-Use an existing sent or received iMessage ID from the same account:
+Target any sent or received iMessage ID owned by your account:
 
 ```bash
 curl https://omni-api.sendblue.com/messages/SM0123456789abcdef0123456789abcdef/reactions \
@@ -17,20 +17,20 @@ curl https://omni-api.sendblue.com/messages/SM0123456789abcdef0123456789abcdef/r
   -d '{"kind": "love"}'
 ```
 
-`kind` accepts `love`, `like`, `dislike`, `laugh`, `emphasize`, `question`, or `emoji` with an `emoji` value. Optional `part` selects a text or attachment part and defaults to `0`.
+`kind` accepts `love`, `like`, `dislike`, `laugh`, `emphasize`, `question`, or `emoji` (along with an `emoji` character). Use optional `part` (default `0`) to target a specific text or attachment part.
 
-The `202` response is a Reaction in `queued`. Read `GET /messages/{message_id}/reactions/{reaction_id}` for its outcome:
+A `202` response returns the reaction in `queued`. Poll `GET /messages/{message_id}/reactions/{reaction_id}` to check the result:
 
-- `sent_unconfirmed`: handed to the device; this does not confirm Apple applied it.
-- `failed` with `failure_reason: device_offline`: the device did not receive it within five minutes.
+- `sent_unconfirmed`: Handed to the device (doesn't guarantee Apple rendered it).
+- `failed` (`failure_reason: device_offline`): The device didn't pick it up within 5 minutes.
 
-Reactions are free, with a limit of 60 per minute per line. Reusing the same key returns the original Reaction. An SMS/RCS target is refused with `not_imessage`; an unavailable device identifier is refused with `target_not_addressable`.
+Reactions are free (limited to 60 per minute per line). Reusing the same `Idempotency-Key` returns the original reaction. Targeting an SMS/RCS message returns `not_imessage`, and targeting a message without a device identifier returns `target_not_addressable`.
 
-To remove a reaction, call `DELETE /messages/{message_id}/reactions/{reaction_id}` with a new `Idempotency-Key`. Removal returns a new Reaction to follow; it does not change the original Reaction record.
+To remove a reaction, call `DELETE /messages/{message_id}/reactions/{reaction_id}` with a fresh `Idempotency-Key`. Removal creates a new reaction command to track rather than mutating the original record.
 
 ## Reply inline
 
-Send a message with `reply_to.message_id` referencing a message in the same one-to-one conversation:
+Pass `reply_to.message_id` pointing to an earlier message in the same one-to-one thread:
 
 ```bash
 curl https://omni-api.sendblue.com/messages \
@@ -45,22 +45,22 @@ curl https://omni-api.sendblue.com/messages \
   }'
 ```
 
-The device must still hold the target message. A missing target fails instead of becoming an ordinary message. Inline replies are not supported in group sends.
+The target message must still exist on the line's device—if it's missing, the send fails instead of falling back to a regular message. Inline replies aren't supported in group chats.
 
 ## Send an effect
 
-Add `"send_style": "confetti"` to a text-only message. Other effects include `celebration`, `shooting_star`, `fireworks`, `lasers`, `love`, `balloons`, `spotlight`, `echo`, `invisible`, `gentle`, `loud`, and `slam`.
+Add `"send_style": "confetti"` to a text-only message. Supported effects: `confetti`, `celebration`, `shooting_star`, `fireworks`, `lasers`, `love`, `balloons`, `spotlight`, `echo`, `invisible`, `gentle`, `loud`, and `slam`.
 
-Effects cannot accompany attachments. The line must enforce iMessage-only delivery or support the [iMessage-or-fail capability](/imessage/delivery-and-billing#imessage-and-sms-fallback); an effect must not silently become a normal SMS.
+Effects can't be combined with attachments. To prevent an effect from silently turning into a plain SMS, the line must either run in iMessage-only mode or support [iMessage-or-fail delivery](/imessage/delivery-and-billing#imessage-and-sms-fallback).
 
 ## Mark a conversation read
 
-`POST /read_receipts` with `{"from": "+14155550100", "to": "+14155550101"}` marks the whole conversation, not one message. Send an `Idempotency-Key`. Follow the returned command with `GET /read_receipts/{read_receipt_id}`.
+Call `POST /read_receipts` with `{"from": "+14155550100", "to": "+14155550101"}` and an `Idempotency-Key` to mark the entire conversation as read (not just a single message). Track the command with `GET /read_receipts/{read_receipt_id}`.
 
-The contact sees a read receipt only when the line sends read receipts for that conversation. This command is separate from [receiving a read receipt](/imessage/delivery-and-billing#read-receipts) for a message you sent.
+The recipient sees a read receipt only if your line has read receipts enabled for that conversation. This is separate from [receiving read receipts](/imessage/delivery-and-billing#read-receipts) on messages you send.
 
 ## Show a typing indicator
 
-`POST /typing` with `{"from": "+14155550100", "to": "+14155550101", "state": "start", "max_duration_ms": 15000}` starts the indicator. Send another command with `"state": "stop"` and a new key to clear it. Follow a command with `GET /typing/{typing_id}`.
+Call `POST /typing` with `{"from": "+14155550100", "to": "+14155550101", "state": "start", "max_duration_ms": 15000}` to start showing the typing indicator, and send another request with `"state": "stop"` and a new `Idempotency-Key` to clear it. Track the command with `GET /typing/{typing_id}`.
 
-Read-receipt and typing commands return `202`, then can finish as `sent_unconfirmed`. Device handoff does not prove the contact saw a change. A disconnected line returns `409 conflict` with `line_offline`. A typing command expires after ten seconds without handoff; a read-receipt command can wait five minutes. Both are free, with per-line limits of 60 typing commands and 30 read-receipt commands per minute.
+Both read-receipt and typing commands return `202` and finish as `sent_unconfirmed` once handed to the device (handoff doesn't prove the recipient saw the update). Calling them on an offline line returns `409 conflict` (`line_offline`). Typing commands expire after 10 seconds if not picked up; read-receipt commands expire after 5 minutes. Both are free, capped at 60 typing commands and 30 read-receipt commands per minute per line.

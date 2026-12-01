@@ -3,11 +3,11 @@ title: Attachments and voice notes
 description: Send photos and voice notes, download incoming files, and handle unavailable attachments.
 ---
 
-Send one uploaded file per iMessage. Received messages can contain several attachments; the sending and receiving limits differ.
+You can attach one uploaded file per outbound iMessage. Inbound messages can carry up to 10 attachments, with slightly different size and format rules.
 
 ## Send an attachment
 
-Use the [upload walkthrough](/quickstart/media) to upload a file with `POST /media`, then pass its returned `id` in `media_ids`:
+Follow the [media upload guide](/quickstart/media) to upload a file with `POST /media`, then pass its `id` in `media_ids`:
 
 ```bash
 curl https://omni-api.sendblue.com/messages \
@@ -22,27 +22,38 @@ curl https://omni-api.sendblue.com/messages \
   }'
 ```
 
-Replace the example upload ID with yours. An iMessage line accepts one owned upload, not a hosted `media_urls` link or multiple uploads. Keep the upload live until the message is sent; default uploads expire after four hours. Outbound upload types and quotas are listed in [Upload and send media](/quickstart/media).
+Replace the placeholder upload ID with your own. iMessage lines accept only a single Sendblue upload in `media_ids`—external `media_urls` and multiple uploads are rejected. Keep the upload active until the message finishes sending (default uploads expire after 4 hours). See [Upload and send media](/quickstart/media) for supported formats and quotas.
 
 ## Send a voice note
 
-Upload a CAF voice note, then send its ID in `media_ids` without a text body. A nonempty body is refused with `voice_note_with_body`. CAF voice notes and vCard contact cards require an iMessage line.
+Upload a CAF audio file with `POST /media`, then pass its `id` in `media_ids` with no `body`. Including a non-empty `body` returns `voice_note_with_body`. CAF voice notes and vCard contact cards work only on iMessage lines.
 
 ## Attachments you receive
 
-A message received on an iMessage line can carry up to 10 attachments.
+Inbound messages on an iMessage line can include up to 10 attachments:
 
 | Property | Value |
 | --- | --- |
-| **Kept types** | JPEG, PNG, GIF, HEIC and HEIF photos, MP4 video, MP3 audio, PDF, voice notes (CAF) and contact cards (vCard) |
-| **Size** | 4 MB per file, and 16 MB for the kept files of one message |
-| **Where** | `media_urls`, in the order they appear in the message |
+| **Supported types** | JPEG, PNG, GIF, HEIC, and HEIF images; MP4 video; MP3 audio; PDF; CAF voice notes; and vCard contact cards |
+| **Size limits** | 4 MB per file, up to 16 MB total per message |
+| **Location** | `media_urls`, in the order they appeared in the message |
 
-**Downloading.** Each URL in `media_urls` is `GET /messages/{message_id}/media/{media_id}` on the API host. Call it with your bearer credentials, as you would any other route. It answers with a redirect to a download link that needs no further credentials and is valid for four hours. Treat that link as a secret. A client that follows redirects gets the file in one call; a plain `GET` of the URL without the `Authorization` header answers `401`.
+### Downloading attachments
 
-Message reads also include `media`, with each attachment's `id`, `url`, declared `content_type`, and `size`. The size is null for attachments received on an iMessage line. Webhook events include `media_urls`, not this metadata array.
+Each URL in `media_urls` points to `GET /messages/{message_id}/media/{media_id}` on this API. Fetch it with your standard bearer credentials—the endpoint responds with a `302` redirect to a short-lived download URL valid for 4 hours (no extra auth headers required on the redirect target; treat that link as a secret). Any client that follows redirects downloads the file in one request, while unauthenticated calls return `401`:
 
-**A file that could not be kept does not lose the message.** The text and the other attachments arrive as usual, and the Message (and its `message.received` event) lists each file that was not kept under `unavailable_media`:
+```bash
+curl -L \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+  "https://omni-api.sendblue.com/messages/SM0123456789abcdef0123456789abcdef/media/ME0123456789abcdef0123456789abcdef" \
+  -o attachment.png
+```
+
+Replace the URL with the actual link from `media_urls`. `GET /messages/{message_id}` also includes a `media` array with each attachment's `id`, `url`, `content_type`, and `size` (`size` is `null` for iMessage-line attachments; webhook events include `media_urls` only).
+
+### Unavailable attachments
+
+If an attachment exceeds limits or uses an unsupported format, the rest of the message still comes through normally. Any skipped files are listed under `unavailable_media` on both the `Message` resource and the `message.received` webhook:
 
 ```json
 "unavailable_media": [
@@ -52,21 +63,8 @@ Message reads also include `media`, with each attachment's `id`, `url`, declared
 
 | `reason` | Meaning |
 | --- | --- |
-| `too_large` | The file is over 4 MB, or the message's kept files would pass 16 MB together |
-| `unsupported_type` | The file is not one of the kept types |
-| `too_many` | The message already has 10 kept attachments |
+| `too_large` | File exceeds 4 MB, or adding it would push the message over 16 MB total |
+| `unsupported_type` | File format is not in the supported types list |
+| `too_many` | The message already has 10 retained attachments |
 
-`unavailable_media` is absent when every attachment was kept. A file listed there cannot be fetched later.
-
-
-
-For example, follow the authenticated redirect to save an attachment:
-
-```bash
-curl -L \
-  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
-  "https://omni-api.sendblue.com/messages/SM0123456789abcdef0123456789abcdef/media/ME0123456789abcdef0123456789abcdef" \
-  -o attachment.png
-```
-
-Use the actual URL from the received message's `media_urls`. See [Receive messages](/imessage-messaging#receive-messages) for cases that do not produce a message event.
+`unavailable_media` is omitted when every attachment was retained. Unavailable files cannot be retrieved later. See [Receive messages](/imessage-messaging#receive-messages) for edge cases where no message event is published.

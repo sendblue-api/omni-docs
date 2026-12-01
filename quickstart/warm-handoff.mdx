@@ -1,29 +1,29 @@
 ---
 title: Warm handoff
-description: Hold a caller, introduce a second agent privately, then leave the caller and second agent connected.
+description: Hold a caller, brief a second agent privately, and leave the caller and second agent connected.
 ---
 
-A warm handoff transfers a live caller from one agent to another without dropping them: the first agent puts the caller on hold, briefs the next agent privately, then disconnects while the caller and next agent keep talking.
+A warm handoff transfers a live caller from one agent to another without dropping the call: the first agent places the caller on hold, briefs the next agent privately, and hangs up while the caller and second agent stay connected.
 
-In this pattern, all three parties are dialed into one conference: the caller (A), the first agent (B), and the next agent (C). Each participant is an ordinary call, so you read, end, and price it with `GET /calls/{call_id}` and `PATCH /calls/{call_id}` like any other.
+In this flow, all three parties join the same conference: the caller (A), the first agent (B), and the next agent (C). Each participant is a regular call leg, so you can inspect, update, and check pricing via `GET /calls/{call_id}` and `PATCH /calls/{call_id}` just like any other call.
 
 ## Before you start
 
-- **Check conference pricing in `GET /prices`:** look for `call.conference.participant`. Each participant is billed for their time in the conference on top of each call leg's price. If your account has no price for conference participants, inviting one answers `403 forbidden` with `error.details.reason` set to `conference_pricing_missing`, and nothing is dialed or charged. Contact Sendblue to have a rate set.
-- **Funds for three calls:** the longest possible call and conference visit are held from your balance when each participant is accepted, and settled when that leg ends.
-- **Credentials:** an API key or the account token as `Authorization: Bearer`, like every other route. Inviting a participant needs `calls:create`; holding, ending, and removing need `calls:write`; reads need `calls:read`.
+- **Check conference pricing in `GET /prices`:** Confirm `call.conference.participant` is listed. Each participant is billed for conference time in addition to their call leg. If your account doesn't have a conference rate configured, inviting a participant returns `403 forbidden` (`conference_pricing_missing`) without dialing or charging anything—contact Sendblue to set a rate.
+- **Balance for three calls:** The maximum call and conference cost is held when each participant is accepted and settled when their leg ends.
+- **Credentials:** Use an API key or account token in `Authorization: Bearer`. Inviting participants requires `calls:create`; holding, ending, and removing require `calls:write`; reads require `calls:read`.
 
 ```bash
 API="https://omni-api.sendblue.com"
 AUTH="Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
-ROOM="support-4821"   # any name unique to this conversation, 1 to 128 characters
+ROOM="support-4821"   # any unique name for this conversation, 1 to 128 characters
 ```
 
 ## Run the handoff
 
 <Steps>
-  <Step title="Bring the caller and first agent together">
-    Invite the caller. The first invitation to a name starts the conference:
+  <Step title="Connect the caller and first agent">
+    Invite the caller first—the initial invitation to a conference name creates the room:
 
     ```bash
     curl "$API/conferences/$ROOM/participants" \
@@ -44,7 +44,7 @@ ROOM="support-4821"   # any name unique to this conversation, 1 to 128 character
       }'
     ```
 
-    The `201` response is the participant. Save its `call_id` (`CA…`) and `conference_id` (`CF…`):
+    A `201` response returns the participant—save its `call_id` (`CA…`) and `conference_id` (`CF…`):
 
     ```json
     {
@@ -64,21 +64,21 @@ ROOM="support-4821"   # any name unique to this conversation, 1 to 128 character
     }
     ```
 
-    Repeat the request with the first agent's phone number, `"label": "agent"`, and a new `Idempotency-Key`. From here on you can address the conference by its ID. Wait until both have joined, either from the `join` callback events or by listing participants until each has `"status": "connected"`:
+    Repeat the request with the first agent's phone number, `"label": "agent"`, and a fresh `Idempotency-Key`. From this point on, you can address the conference by its `conference_id`. Wait until both parties are in the room by watching `join` callbacks or polling participants until each has `status: "connected"`:
 
     ```bash
     curl "$API/conferences/$CONFERENCE_ID/participants" -H "$AUTH"
     ```
 
-    Setting `end_conference_on_exit` to `false` on every participant ensures the first agent can leave later without ending the conference for everyone else.
+    Keeping `end_conference_on_exit: false` on every participant lets the first agent hang up later without ending the call for everyone else.
 
     <Note>
-      Repeating an invitation with the same `Idempotency-Key` returns the same participant and dials nobody twice. A key that was used for another conference or another body answers `409 idempotency_conflict`.
+      Reusing the same `Idempotency-Key` returns the existing participant and never dials twice. Reusing a key for a different conference or request body returns `409 idempotency_conflict`.
     </Note>
   </Step>
 
   <Step title="Hold the caller and bring in the next agent">
-    Place the caller on hold. The participant is named by its call ID or its label:
+    Place the caller on hold (you can address a participant by either `call_id` or `label`):
 
     ```bash
     curl -X PATCH "$API/conferences/$CONFERENCE_ID/participants/$CALLER_CALL_ID" \
@@ -87,17 +87,17 @@ ROOM="support-4821"   # any name unique to this conversation, 1 to 128 character
       -d '{"hold": true}'
     ```
 
-    The change takes effect asynchronously: the `200` response is the participant as it was when the change was recorded. Confirm the hold from the `hold` event, or read the participant until `hold` is `true`:
+    Hold applies asynchronously—the `200` response returns the participant's prior state. Confirm the caller is on hold via the `hold` callback or by polling until `hold` is `true`:
 
     ```bash
     curl "$API/conferences/$CONFERENCE_ID/participants/$CALLER_CALL_ID" -H "$AUTH"
     ```
 
-    Then invite the next agent into the same conference (the same request as step 1, with their phone number, `"label": "next-agent"`, and a new `Idempotency-Key`). Wait for them to join before starting the briefing. The caller hears none of it.
+    Now invite the next agent into the same conference (same request as step 1, with their number, `"label": "next-agent"`, and a fresh `Idempotency-Key`). Wait for them to join, then brief them privately—the caller can't hear the conversation while on hold.
   </Step>
 
-  <Step title="Reconnect the caller and release the first agent">
-    Take the caller off hold, confirm `hold` is `false`, and then end the first agent's call:
+  <Step title="Reconnect the caller and disconnect the first agent">
+    Take the caller off hold, verify `hold` is `false`, and hang up the first agent's call leg:
 
     ```bash
     # Take the caller off hold
@@ -113,15 +113,15 @@ ROOM="support-4821"   # any name unique to this conversation, 1 to 128 character
       -d '{"status": "completed"}'
     ```
 
-    The caller and the next agent stay connected in the same conference on their original call legs.
+    The caller and second agent stay connected in the conference on their existing call legs.
 
     <Tip>
-      To cancel a handoff before completing it, take the caller off hold and end the **next agent's** call instead.
+      To abort a handoff before completing it, take the caller off hold and end the **next agent's** call instead.
     </Tip>
   </Step>
 
   <Step title="End the conference">
-    The conversation ends when the remaining callers hang up. To end it yourself, end the conference, which ends every participant's visit:
+    The conference ends automatically once the remaining callers hang up. To end it programmatically and disconnect all participants:
 
     ```bash
     curl -X PATCH "$API/conferences/$CONFERENCE_ID" \
@@ -130,19 +130,19 @@ ROOM="support-4821"   # any name unique to this conversation, 1 to 128 character
       -d '{"status": "completed"}'
     ```
 
-    A name that is used again after its conference ended starts a new conference with a new ID.
+    Reusing a conference name after it ends starts a brand-new conference with a new ID.
   </Step>
 </Steps>
 
 ## Callback events
 
-`status_callback` and `conference_status_callback` are per-request URLs. The requests Sendblue sends to them are form-encoded with Twilio's parameter names and signed with `X-Twilio-Signature`, not the signed JSON described in [Webhooks](/webhooks):
+`status_callback` and `conference_status_callback` are per-request URLs that use Twilio's form-encoded parameters signed with `X-Twilio-Signature`—not the signed JSON format described in [Webhooks](/webhooks):
 
-- **Call leg events** (`status_callback`): `initiated`, `ringing`, `answered`, `completed`
-- **Conference events** (`conference_status_callback`): conference `start` and `end`, plus per-participant `join`, `leave`, and `hold` changes
+- **Call leg events (`status_callback`):** `initiated`, `ringing`, `answered`, `completed`
+- **Conference events (`conference_status_callback`):** conference `start` and `end`, plus per-participant `join`, `leave`, and `hold` updates
 
-Drive each handoff transition from these events rather than fixed delays.
+Drive handoff state transitions from these callbacks rather than fixed sleep timers.
 
 ## Pricing
 
-Each of the three legs is billed as an outbound call, plus each participant's conference time at your `call.conference.participant` rate. Read each leg's settled `price` via `GET /calls/{call_id}`, and inspect full ledger entries in `GET /admin/billing/transactions`.
+Each of the three legs is billed as an outbound call, plus conference time per participant at your `call.conference.participant` rate. Inspect settled prices on each leg with `GET /calls/{call_id}`, or view full ledger entries in `GET /admin/billing/transactions`.
