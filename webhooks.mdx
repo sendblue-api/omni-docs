@@ -37,6 +37,7 @@ Managing endpoints:
 | --- | --- | --- |
 | `message.received` | An inbound message arrives | Message (including text and `media_urls`) |
 | `message.sent`, `message.delivered`, `message.failed` | An outbound message reaches that state (`message.failed` also covers `undelivered`) | Message |
+| `message.read` | The device first reports an outgoing iMessage read; status remains `delivered` | Message with `read_at` |
 | `message.updated` | Any other message status transition | Message |
 | `call.completed` | A call completes | Call |
 | `call.updated` | Any other observed call status change | Call |
@@ -72,6 +73,8 @@ Every event uses the same envelope:
 ```
 
 `data` is a snapshot captured at the transition. Because pricing can settle later, fetch the resource when you need its latest state. For a number's live capabilities, prices, and campaign status, call `GET /numbers/{phone_number}`.
+
+WhatsApp events cover signup completion/failure, connection and number changes, message receipt and delivery lifecycle, template changes, and contact opt-in/opt-out. `endpoint.unhealthy` reports a failing webhook destination. The API reference's `EventType` schema lists the exact subscription names.
 
 ## Verify the signature
 
@@ -149,10 +152,18 @@ Respond with any `2xx` status as soon as you durably store the event. Design you
 
 - **Retry schedule:** network failures and HTTP `408`, `425`, `429`, or `5xx` responses are retried up to **6 attempts** with waits of `1 min`, `5 min`, `30 min`, `2 hr`, and `8 hr`. Any other non-`2xx` response stops retries.
 - **30-day delivery log:** `GET /admin/webhooks/{webhook_id}/deliveries` lists delivery metadata (IDs, event type, status, attempt count, HTTP status, timestamps) for 30 days. No message or response bodies are stored there.
-- **7-day replay:** event bodies are retained for 7 days. Within that window, `POST /admin/webhooks/{webhook_id}/deliveries/{delivery_id}/replay` (with a new `Idempotency-Key`) re-sends the original event `id` and snapshot to the endpoint's current configuration under a new delivery ID.
-- **Editing an endpoint cancels its waiting retries:** changing an endpoint's `url` or its `enabled` state with `PATCH /admin/webhooks/{webhook_id}` fails the deliveries that were still waiting to be retried. They are not retried against the edited endpoint, and disabling an endpoint and enabling it again does not bring them back. Rotating the signing secret does the same. A request that was already on its way may still arrive at the old URL. Changing only `events` leaves waiting retries alone. After the edit, with the endpoint enabled, list `GET /admin/webhooks/{webhook_id}/deliveries`, find the deliveries from before the edit whose `status` is `failed` or still `pending` (a cancelled retry keeps showing `pending` until its next retry time, then becomes `failed`), and replay each one with `POST /admin/webhooks/{webhook_id}/deliveries/{delivery_id}/replay` and a new `Idempotency-Key`. The replay sends the original event to the endpoint as it is now, within the 7-day window above; a disabled endpoint answers `409 conflict`.
-- **Erasure:** redacting or deleting a message — or deleting one of its media attachments — removes its stored event snapshots from future delivery and replay.
+- **30-day replay:** event bodies are retained for 30 days (older events recorded before the retention update had a seven-day window). Within that window, `POST /admin/webhooks/{webhook_id}/deliveries/{delivery_id}/replay` (with a new `Idempotency-Key`) re-sends the original event `id` and snapshot to the endpoint's current configuration under a new delivery ID.
+- **Editing an endpoint cancels its waiting retries:** changing an endpoint's `url` or its `enabled` state with `PATCH /admin/webhooks/{webhook_id}` fails the deliveries that were still waiting to be retried. They are not retried against the edited endpoint, and disabling an endpoint and enabling it again does not bring them back. Rotating the signing secret does the same. A request that was already on its way may still arrive at the old URL. Changing only `events` leaves waiting retries alone. After the edit, with the endpoint enabled, list `GET /admin/webhooks/{webhook_id}/deliveries`, find the deliveries from before the edit whose `status` is `failed` or still `pending` (a cancelled retry keeps showing `pending` until its next retry time, then becomes `failed`), and replay each one with `POST /admin/webhooks/{webhook_id}/deliveries/{delivery_id}/replay` and a new `Idempotency-Key`. The replay sends the original event to the endpoint as it is now, within the retention window above; a disabled endpoint answers `409 conflict`.
+- **Erasure:** redacting or deleting a message removes its stored event snapshots from future delivery and replay.
 
 <Info title="Status callbacks are separate">
   Per-message `status_callback` URLs and call/TwiML callback URLs are a separate mechanism. They send Twilio's form parameters signed with `X-Twilio-Signature`, not the signed JSON described here. Webhook endpoints receive their events independently.
 </Info>
+
+## Endpoint health and dead letters
+
+Repeated failures can mark an endpoint `unhealthy`. Delivery pauses except for periodic probes; a successful probe recovers it. After fixing your receiver, use `POST /admin/webhooks/{webhook_id}/reenable` to resume promptly. Recovery does not automatically resend dead letters.
+
+`GET /admin/webhooks/{webhook_id}/dead_letters` lists undelivered events from the last 14 days with failure reasons. `POST /admin/webhooks/{webhook_id}/dead_letters/replay` queues eligible events again, at most 200 per request; `more` indicates whether to repeat. Each dead letter is replayed once, and event retention still applies.
+
+Status-callback destinations have their own health, re-enable, and dead-letter endpoints under `/admin/callback_endpoints`. Those replays retain the original callback format and idempotency token.

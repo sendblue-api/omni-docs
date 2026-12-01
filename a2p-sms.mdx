@@ -45,7 +45,7 @@ Send and receive application-to-person SMS and MMS on US local numbers. Omni han
 | Capability | Details |
 | --- | --- |
 | **10DLC requirement** | Local numbers send and receive SMS/MMS only while assigned to an approved campaign with carrier confirmation (`sms.enabled: true`). |
-| **Message length** | `body` up to 1,600 characters. |
+| **Message length** | `body` up to 1,600 characters, with a ten-segment SMS ceiling (1,530 GSM-7 or 670 UCS-2 characters). |
 | **MMS attachments** | Up to **10** uploaded files (`media_ids`, max 4 MiB each) or up to **10** public `https` URLs (`media_urls`). |
 | **Scheduling** | Pass `send_at` (15 minutes to 35 days ahead) together with `campaign_id`. |
 | **Cost protection** | Pass `max_price_micro_usd` to refuse a send above your ceiling, or preview multi-part rates via `GET /prices?parts=N`. |
