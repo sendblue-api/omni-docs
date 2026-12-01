@@ -7101,9 +7101,11 @@ paths:
         content.
 
         The answer is `202` with the message `queued`. Its statuses arrive as
-        `whatsapp.message.*` webhooks. Sendblue's fee is held at acceptance
-        and charged when WhatsApp reports the message delivered, read or
-        played. A message that fails, expires or ends `unknown` is free. A
+        `whatsapp.message.*` webhooks. Sendblue's API fee is held at
+        acceptance and charged when WhatsApp reports the message delivered,
+        read or played. A message that fails, expires or ends `unknown`
+        carries no Sendblue fee. Meta bills its own charges directly to your
+        WhatsApp Business account. A
         send whose outcome at Meta is unknown is never sent again by Sendblue;
         send it again with a new `Idempotency-Key` if you choose to.
 
@@ -9540,7 +9542,7 @@ components:
                   - enablement
                   - price
                   description: On `whatsapp_not_enabled`, what the account lacks. An operator enables
-                    WhatsApp for the account, and the account needs a WhatsApp price.
+                    WhatsApp for the account, and the account needs a Sendblue rate for WhatsApp sends.
                 number_status:
                   type: string
                   enum:
@@ -11339,9 +11341,12 @@ components:
             Composed SMS and MMS tariffs use billed parts. `call.outbound`
             prices the outbound call leg. `call.conference.participant` prices
             each participant's conference time in seconds.
-            `message.whatsapp.outbound` prices one WhatsApp message, charged
-            when WhatsApp reports it delivered; it is listed only while
-            WhatsApp is enabled for the account.
+            `message.whatsapp.outbound` is Sendblue's API fee for one message
+            sent from a connected WhatsApp Business number, charged only when
+            WhatsApp reports it delivered, read or played. It does not include
+            Meta's WhatsApp charges, which Meta bills to the customer's
+            WhatsApp Business account. It is listed only while WhatsApp is
+            enabled for the account.
           enum:
           - brand.registration
           - brand.vetting
