@@ -136,7 +136,7 @@ ROOM="support-4821"   # any name unique to this conversation, 1 to 128 character
 
 ## Callback events
 
-`status_callback` and `conference_status_callback` are per-request URLs. The requests Omni sends to them are form-encoded with Twilio's parameter names and signed with `X-Twilio-Signature`, not the signed JSON described in [Webhooks](/webhooks):
+`status_callback` and `conference_status_callback` are per-request URLs. The requests Sendblue sends to them are form-encoded with Twilio's parameter names and signed with `X-Twilio-Signature`, not the signed JSON described in [Webhooks](/webhooks):
 
 - **Call leg events** (`status_callback`): `initiated`, `ringing`, `answered`, `completed`
 - **Conference events** (`conference_status_callback`): conference `start` and `end`, plus per-participant `join`, `leave`, and `hold` changes

@@ -1,19 +1,19 @@
 ---
 title: Set up your account
-description: Get an Omni account and API key, verify access, and prepare for your first message or call.
+description: Get a Sendblue API account and API key, verify access, and prepare for your first message or call.
 ---
 
-Start here if you have not made a successful Omni request. You will need an existing Sendblue company, an administrator who can enable its Omni account, and a server-side API key.
+Start here if you have not made a successful Sendblue request. You will need an existing Sendblue company, an administrator who can enable its Sendblue API account, and a server-side API key.
 
 ## 1. Enable your company account
 
-Sign in to the [Sendblue dashboard](https://dashboard.sendblue.com) with your company administrator account. Omni's account-creation API works for an existing Sendblue company; it does not sign up a new company. Contact Sendblue if your company has not been onboarded or Omni is not enabled for it.
+Sign in to the [Sendblue dashboard](https://dashboard.sendblue.com) with your company administrator account. Sendblue's account-creation API works for an existing Sendblue company; it does not sign up a new company. Contact Sendblue if your company has not been onboarded or API access is not enabled for it.
 
 For a custom onboarding integration, a signed-in administrator can call `POST /accounts` with their session ID token, an `Idempotency-Key`, and an empty JSON object. The company comes from the session. First creation returns `201`; an existing account returns `200`. API keys cannot create this first account, and no account token is returned. A `company_not_enabled` refusal means Sendblue must enable enrollment for the company.
 
 ## 2. Get a server-side API key
 
-Your company's existing Sendblue key ID and secret can authenticate once its Omni account exists. An administrator can also create a scoped key with `POST /admin/keys`; see [Authentication](/authentication#scoped-keys) for the complete request and permission rules.
+Your company's existing Sendblue key ID and secret can authenticate once its Sendblue API account exists. An administrator can also create a scoped key with `POST /admin/keys`; see [Authentication](/authentication#scoped-keys) for the complete request and permission rules.
 
 Save a newly created secret immediately: it is returned only once. Store the key ID and secret in your application's server environment, and keep them out of browser code and source control. The examples below read these variables:
 
@@ -34,7 +34,7 @@ A `200` response identifies the account and lists your credential's `permissions
 | Result | Next step |
 | --- | --- |
 | `200` | Continue with pricing and channel setup |
-| `401 unauthenticated` | Check the ID/secret pair and confirm the company has an Omni account |
+| `401 unauthenticated` | Check the ID/secret pair and confirm the company has a Sendblue API account |
 | `403 permission_denied` | Read `error.details.required_permission` and ask an administrator for the required grant |
 
 ## 4. Check pricing and balance

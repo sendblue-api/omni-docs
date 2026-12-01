@@ -46,7 +46,7 @@ CREDENTIALS = {
     "admin": "a signed-in administrator",
 }
 DESCRIPTION = """\
-The Sendblue Omni API: messages, numbers, calls, recordings, media, 10DLC
+The Sendblue API: messages, numbers, calls, recordings, media, 10DLC
 registration, billing and webhooks for US messaging and calling.
 
 Every operation on this page is live. Requests and responses are JSON with
@@ -88,11 +88,22 @@ def sanitize_sids(node, seen=None):
                 sanitize_sids(v, seen)
 
 
+def brand_prose(text):
+    """Use the public brand in prose, preserving inline code and URLs."""
+    parts = re.split(r"(`[^`]*`|https?://[^\s)]+)", text)
+    for i in range(0, len(parts), 2):
+        prose = parts[i].replace("Sendblue Omni", "Sendblue")
+        prose = re.sub(r"\ban Omni\b", "a Sendblue", prose)
+        prose = re.sub(r"\bAn Omni\b", "A Sendblue", prose)
+        parts[i] = re.sub(r"\bOmni\b", "Sendblue", prose)
+    return "".join(parts)
+
+
 def reword(node):
     if isinstance(node, dict):
         for k, v in node.items():
             if k == "description" and isinstance(v, str):
-                node[k] = MARKER.sub(r"\1 not available yet", v)
+                node[k] = brand_prose(MARKER.sub(r"\1 not available yet", v))
             else:
                 reword(v)
     elif isinstance(node, list):

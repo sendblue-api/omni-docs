@@ -3,7 +3,7 @@ title: Authentication
 description: One credential per request, sent as a bearer token or key-pair headers.
 ---
 
-New to Omni? [Set up your account](/quickstart/setup) first to enable your company and get a server-side key.
+New to Sendblue? [Set up your account](/quickstart/setup) first to enable your company and get a server-side key.
 
 ## Key pairs
 
@@ -34,7 +34,7 @@ The credential ID is either an API key ID (`SK…`) paired with the key's secret
 
 The `sb-api-key-id` and `sb-api-secret-key` your integration already sends to the earlier Sendblue API work here too, either as two headers or as `Authorization: Bearer <key id>.<secret>`.
 
-The key acts as an API key of your company's root account: it can use the non-administrative operations and read the balance, and is refused on other `/admin` routes. If your company has no Omni account yet, the request answers `401 unauthenticated`, the same as a wrong secret.
+The key acts as an API key of your company's root account: it can use the non-administrative operations and read the balance, and is refused on other `/admin` routes. If your company has no Sendblue API account yet, the request answers `401 unauthenticated`, the same as a wrong secret.
 
 ## Scoped keys
 

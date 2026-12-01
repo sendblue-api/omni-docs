@@ -62,7 +62,7 @@ Every call executes a TwiML document. Supported verbs include `<Say>`, `<Play>`,
 
 ## Receive a call
 
-Configure `voice_url` on a number you own. Whenever someone calls that number, Omni requests your URL and executes the TwiML document it returns:
+Configure `voice_url` on a number you own. Whenever someone calls that number, Sendblue requests your URL and executes the TwiML document it returns:
 
 ```bash
 curl -X PATCH https://omni-api.sendblue.com/numbers/%2B14155550100 \

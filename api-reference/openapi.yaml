@@ -6,7 +6,7 @@ info:
   version: '2026-11-23'
   summary: The native Sendblue communications API.
   description: |
-    The Sendblue Omni API: messages, numbers, calls, recordings, media, 10DLC
+    The Sendblue API: messages, numbers, calls, recordings, media, 10DLC
     registration, billing and webhooks for US messaging and calling.
 
     Every operation on this page is live. Requests and responses are JSON with
@@ -6453,7 +6453,7 @@ paths:
         event uses database time: later events win and blocked wins ties.
         A newer legacy-line STOP or a contact marked again later can block
         again; editing or deleting a contact never does. Against a Dashboard
-        contact mark Omni has not seen before and that has no Dashboard time,
+        contact mark Sendblue has not seen before and that has no Dashboard time,
         the first `opted_out: false` always answers 200 with `opted_out: true`
         and `source: contact` (that call fixes the mark's time); the next one
         wins. A device frame
@@ -6806,7 +6806,7 @@ paths:
         there is no `return_url`. Rely on the `whatsapp.signup.completed` and
         `whatsapp.connection.updated` webhooks, not on the redirect.
 
-        `url` is shown once: Omni keeps only a digest of its token. A repeat
+        `url` is shown once: Sendblue keeps only a digest of its token. A repeat
         with the same `Idempotency-Key` answers `200` with the link and a null
         `url`. The body is optional.
 
@@ -6945,14 +6945,14 @@ paths:
       - whatsapp
       summary: Disconnect a Messaging account from this account.
       description: |
-        Omni stops its webhook subscription to the Messaging account, destroys
+        Sendblue stops its webhook subscription to the Messaging account, destroys
         its business token, and marks the connection and its numbers
         `disconnected`. Queued messages fail with `connection_disconnected`
         and their holds are released. The numbers stay registered on
         WhatsApp. A repeat answers the connection as it is now. The
-        disconnect commits before Omni asks Meta to stop the webhooks, so it
+        disconnect commits before Sendblue asks Meta to stop the webhooks, so it
         answers `200` even when Meta or the key service does not answer in
-        time; Omni then finishes unsubscribing and destroys the token in the
+        time; Sendblue then finishes unsubscribing and destroys the token in the
         background. A connection busy past the request's deadline is
         `503 unavailable`; repeat the request.
 
@@ -7045,11 +7045,11 @@ paths:
       - whatsapp
       summary: Register a number that already has a two-step verification PIN.
       description: |
-        For a number in `pin_required`: Omni tried to register it and the
+        For a number in `pin_required`: Sendblue tried to register it and the
         number already has a two-step verification PIN. Send that PIN, or
         reset it in WhatsApp Manager first. A `registration_failed` number
         whose `retry_at` has passed, or that has none, can be registered again
-        the same way, with its three automatic attempts restored. Omni keeps
+        the same way, with its three automatic attempts restored. Sendblue keeps
         the PIN for later registrations of the same number. The number's next
         state arrives as `whatsapp.number.updated`.
 
@@ -7095,7 +7095,7 @@ paths:
       description: |
         `from` is a `WN…` ID or the number's E.164: a `ready` number of a
         `connected` or `suspect` connection of this account. A send from a
-        `suspect` connection is accepted and waits until Omni's check of the
+        `suspect` connection is accepted and waits until Sendblue's check of the
         connection decides it. `to` is an E.164 number, a WhatsApp user ID or
         a `WK…` contact. `type` names the one member that carries the
         content.
@@ -7104,7 +7104,7 @@ paths:
         `whatsapp.message.*` webhooks. Sendblue's fee is held at acceptance
         and charged when WhatsApp reports the message delivered, read or
         played. A message that fails, expires or ends `unknown` is free. A
-        send whose outcome at Meta is unknown is never sent again by Omni;
+        send whose outcome at Meta is unknown is never sent again by Sendblue;
         send it again with a new `Idempotency-Key` if you choose to.
 
         Refusals, with `error.details.reason`:
@@ -7377,8 +7377,8 @@ paths:
         - `422 unsupported`: `whatsapp_not_enabled`.
         - `409 conflict`: `connection_disconnected`, `connection_app_mismatch`
           and `template_name_taken` (Meta reports the name and language taken,
-          but Omni cannot adopt the template Meta lists: Meta may not list a
-          new one yet, or it may be larger than Omni stores. Try again in a
+          but Sendblue cannot adopt the template Meta lists: Meta may not list a
+          new one yet, or it may be larger than Sendblue stores. Try again in a
           few minutes, or use another name with a new `Idempotency-Key`).
         - `409 idempotency_conflict`: the `Idempotency-Key` was used for
           another body.
@@ -7386,7 +7386,7 @@ paths:
         - `400 invalid_request`: components Meta refused, at `components`,
           with Meta's words in `details.meta_message` when it gives any, or a
           bad shape named in `details.field`.
-        - `503 unavailable`: Omni could not finish the request. Repeat it with
+        - `503 unavailable`: Sendblue could not finish the request. Repeat it with
           the same `Idempotency-Key`.
 
         Required permission: `whatsapp:manage`. Accepted credentials: a signed-in person, an API key, the account token.
@@ -7422,7 +7422,7 @@ paths:
       description: |
         Templates made in WhatsApp Manager are added or updated, and templates
         gone from Meta are marked deleted. Follow the work with
-        `GET /operations/{operation_id}`. Omni also syncs after signup and
+        `GET /operations/{operation_id}`. Sendblue also syncs after signup and
         daily.
 
         Required permission: `whatsapp:manage`. Accepted credentials: a signed-in person, an API key, the account token.
@@ -7607,7 +7607,7 @@ paths:
       - whatsapp
       summary: Erase a contact's stored message content, media and identities.
       description: |
-        For a recipient's erasure request. Omni keeps only a hashed opt-out
+        For a recipient's erasure request. Sendblue keeps only a hashed opt-out
         record, so a contact who opted out stays opted out. Webhook snapshots
         that hold the contact's content are invalidated. A repeat answers the
         contact as it is now.
@@ -7992,7 +7992,7 @@ components:
           pattern: ^WS[0-9a-f]{32}$
         url:
           type: 'null'
-          description: Always null. Omni keeps only a digest of the link's token.
+          description: Always null. Sendblue keeps only a digest of the link's token.
         status:
           type: string
           description: |
@@ -8176,7 +8176,7 @@ components:
         status:
           type: string
           description: |
-            `suspect`: Meta refused the business token and Omni is checking
+            `suspect`: Meta refused the business token and Sendblue is checking
             it; sends wait. `disconnected` and `revoked` are final.
           enum:
           - connected
@@ -8335,7 +8335,7 @@ components:
     WhatsappMessageType:
       type: string
       description: The member of the message that carries its content. `unsupported` is a received type
-        Omni does not model yet.
+        Sendblue does not model yet.
       enum:
       - text
       - image
@@ -8839,7 +8839,7 @@ components:
         message has the member it was sent with. A received one has Meta's
         member, with any file in `media`; received contact cards are
         wrapped in `contacts.contacts`, as a send gives them. A received type
-        Omni does not model is `unsupported`, and `unsupported.meta_type` is
+        Sendblue does not model is `unsupported`, and `unsupported.meta_type` is
         Meta's name for it. A message someone sent in a WhatsApp group is
         `unsupported` with `meta_type: group`.
       required:
@@ -9030,7 +9030,7 @@ components:
         truncated:
           type: boolean
           description: |
-            True when a received message was larger than Omni stores, so its
+            True when a received message was larger than Sendblue stores, so its
             member was shortened: a text keeps the start of its body, and
             other members keep their first entries and the start of each
             value. The message is delivered either way.
@@ -9224,7 +9224,8 @@ components:
         status:
           type: string
           description: Meta's review status, such as `PENDING`, `APPROVED`, `REJECTED`, `PAUSED` or `DISABLED`.
-            Only an `APPROVED` template sends. A template deleted through Omni or gone from Meta is `DELETED`.
+            Only an `APPROVED` template sends. A template deleted through Sendblue or gone from Meta is
+            `DELETED`.
         quality:
           type:
           - string
@@ -9244,7 +9245,7 @@ components:
           description: |
             A JSON Schema for the `variables`, `header` and `buttons` a send
             of this template supplies. A template sent only with Meta's
-            `components` (a location header, a carousel, or variables Omni
+            `components` (a location header, a carousel, or variables Sendblue
             cannot read) has a schema no values fit, whose `description`
             says why.
         rejected_reason:
@@ -9325,7 +9326,7 @@ components:
     WhatsappContact:
       type: object
       description: |
-        One person, by every identity Omni has seen for them. It shows at
+        One person, by every identity Sendblue has seen for them. It shows at
         most 100 identities, the first seen, and the 100 windows with the
         latest inbound messages; `truncated` is `true` when the contact has
         more. Sends check the window of their own number either way.

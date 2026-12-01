@@ -4,7 +4,7 @@ sidebarTitle: Overview
 description: Connect a WhatsApp Business account, send templates and replies, and track delivery.
 ---
 
-Use Omni's WhatsApp API to connect your Meta business, manage message templates, and send and receive messages. WhatsApp uses its own `/whatsapp` resources and `whatsapp.*` webhook events.
+Use Sendblue's WhatsApp API to connect your Meta business, manage message templates, and send and receive messages. WhatsApp uses its own `/whatsapp` resources and `whatsapp.*` webhook events.
 
 <CardGroup cols={2}>
   <Card title="Connect WhatsApp" href="/quickstart/whatsapp-connect">
@@ -17,18 +17,18 @@ Use Omni's WhatsApp API to connect your Meta business, manage message templates,
 
 ## Before you start
 
-[Set up your Omni account](/quickstart/setup). Connecting WhatsApp needs `whatsapp:connect`; managing numbers and templates needs `whatsapp:manage`; sending needs `whatsapp:send`; reads need `whatsapp:read`. A `whatsapp_not_enabled` response means the feature is not enabled for your account.
+[Set up your Sendblue account](/quickstart/setup). Connecting WhatsApp needs `whatsapp:connect`; managing numbers and templates needs `whatsapp:manage`; sending needs `whatsapp:send`; reads need `whatsapp:read`. A `whatsapp_not_enabled` response means the feature is not enabled for your account.
 
 ## How messaging works
 
 1. Create a signup link for the person who manages the company's Meta business.
-2. Complete Meta's signup and wait for the Omni connection and number to be ready.
+2. Complete Meta's signup and wait for the Sendblue connection and number to be ready.
 3. Use an approved template to initiate a conversation outside the contact's 24-hour service window. Send a text reply while the window is open.
 4. Receive `whatsapp.message.*` webhooks or read the message to track its result.
 
 | Resource | Purpose |
 | --- | --- |
-| Connection (`WC…`) | The Meta messaging account connected to your Omni account |
+| Connection (`WC…`) | The Meta messaging account connected to your Sendblue account |
 | Number (`WN…`) | A connected sending number and its registration state |
 | Template (`WT…`) | One language version of a message template and its review status |
 | Message (`WM…`) | A WhatsApp send or received message |

@@ -23,7 +23,7 @@ A template does not bypass `opted_out` or `marketing_opted_out`. The API checks 
 
 List `GET /whatsapp/templates` and read `GET /whatsapp/templates/{template_id}`. Choose a template belonging to the sender's connection and confirm `status: APPROVED`.
 
-To create a simple template through Omni:
+To create a simple template through Sendblue:
 
 ```bash
 curl https://omni-api.sendblue.com/whatsapp/templates \
@@ -41,7 +41,7 @@ curl https://omni-api.sendblue.com/whatsapp/templates \
 
 Replace the connection ID with yours and use content appropriate for your actual use case. A new template is stored as `PENDING`; wait for Meta's review through `whatsapp.template.updated` or by reading the template. Only `APPROVED` templates can be sent. Inspect `rejected_reason` if it is rejected.
 
-Templates created in WhatsApp Manager can be imported with `POST /whatsapp/templates/sync`, an `Idempotency-Key`, and `{"connection_id": "WC…"}`. Follow the returned `operation_id` with `GET /operations/{operation_id}`. Omni also syncs after signup and daily.
+Templates created in WhatsApp Manager can be imported with `POST /whatsapp/templates/sync`, an `Idempotency-Key`, and `{"connection_id": "WC…"}`. Follow the returned `operation_id` with `GET /operations/{operation_id}`. Sendblue also syncs after signup and daily.
 
 ### Send the template
 
@@ -91,9 +91,9 @@ A successful send returns `202` with the message in `queued`. Save its `id` and 
 - `whatsapp.message.failed` and `whatsapp.message.updated` for failures and other state changes.
 - `whatsapp.message.received` for incoming replies.
 
-WhatsApp events use the same signed JSON envelope and verification procedure as other Omni webhooks. Deduplicate on the event ID, tolerate out-of-order delivery, and read the message when you need its current state. Use the `/whatsapp/messages` resources for message reads, rather than the SMS/iMessage `/messages` resources.
+WhatsApp events use the same signed JSON envelope and verification procedure as other Sendblue webhooks. Deduplicate on the event ID, tolerate out-of-order delivery, and read the message when you need its current state. Use the `/whatsapp/messages` resources for message reads, rather than the SMS/iMessage `/messages` resources.
 
-Sendblue's fee is held at acceptance and charged when WhatsApp reports the message delivered, read, or played. A message that fails, expires, or ends `unknown` is free. An `unknown` outcome is not proof the recipient received nothing: Omni does not resend it automatically. Before deliberately making a new send, account for the possibility that the original reached the recipient.
+Sendblue's fee is held at acceptance and charged when WhatsApp reports the message delivered, read, or played. A message that fails, expires, or ends `unknown` is free. An `unknown` outcome is not proof the recipient received nothing: Sendblue does not resend it automatically. Before deliberately making a new send, account for the possibility that the original reached the recipient.
 
 ## Common refusals
 
