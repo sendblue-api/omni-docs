@@ -52,7 +52,7 @@ description: Verify a number can send, send a message, and follow its delivery.
 
     Useful options on `POST /messages`:
     - Specify `from`, or pass `campaign_id` to let the campaign pick one of its numbers.
-    - `body` can be up to 1,600 characters.
+    - `body` can be up to 1,600 characters, subject to the ten-segment SMS ceiling (1,530 GSM-7 or 670 UCS-2 characters).
     - `max_price_micro_usd` refuses the message if it would cost more than your ceiling.
     - `send_at` schedules delivery between 15 minutes and 35 days ahead (requires `campaign_id`).
     - Call `GET /prices?parts=3` to preview the estimated charge for a 3-part message before sending.
