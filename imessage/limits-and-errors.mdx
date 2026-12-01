@@ -1,0 +1,69 @@
+---
+title: Limits and troubleshooting
+description: Check text limits, line usage, opt-outs, and errors before retrying an iMessage send.
+---
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Recipients | A US number in `to`, or an active Group in `group_id` |
+| Text you send | 18,996 characters and 49,152 JSON-string bytes on an iMessage-only route; otherwise 1,600 characters and ten SMS segments, with the [capable-device exception](/imessage/delivery-and-billing#imessage-and-sms-fallback) |
+| Outbound attachments | One owned upload in `media_ids`. Hosted `media_urls` and multiple uploads are refused with `media_unsupported`. See [Upload and send media](/quickstart/media). |
+| Scheduled sends | Not available: `send_at` needs a campaign |
+| Voice notes | Upload a CAF file and send it without a text body. A nonempty body is refused with `voice_note_with_body`. |
+
+### Sending limits
+
+Each line has its own sending limits, checked when a send is accepted. A send over one is refused with `429 rate_limited`. `error.message` names the limit, `error.details.reason` gives its code, and the `Retry-After` header says when it can free.
+
+| `details.reason` | Limit | `Retry-After` |
+| --- | --- | --- |
+| `line_burst` | Sends from the line in one second | 1 second |
+| `line_daily_conversations` | Distinct recipients in the line's day, which begins at 03:00 in New York. Once reached, repeat recipients are refused too | Until the next 03:00 in New York |
+| `line_response_rate` | Share of recent recipients who replied | None. It lifts as recipients reply |
+| `line_hourly_new_recipients` | New recipients in any 60 minutes | At most one hour |
+| `line_daily_new_recipients` | New recipients in the line's day | Until the next 03:00 in New York |
+
+- A **new recipient** is a number the line has neither written to nor heard from within its configured lookback period.
+- **Replies are never limited.** A recipient who wrote to the line in the last 24 hours is exempt from all five.
+- The values are set per line by Sendblue. `GET /numbers/{phone_number}/usage` reports the line's daily conversation, hourly new-recipient, and daily new-recipient counters. A successful send also returns `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`, and `RateLimit-Policy`. Refusals include the applicable `limit`, `used`, and, except for the response-rate limit, `retry_after_seconds`.
+- These limits protect the line. Apple restricts lines that write to many people who do not answer.
+
+To test without tripping them: write to a few numbers repeatedly rather than to many new ones, or have each test phone message the line first.
+
+
+## Errors
+
+Request errors follow [Errors](/errors). These are specific to iMessage lines:
+
+| Response | Cause | What to do |
+| --- | --- | --- |
+| `422 unprocessable`, reason `sender_unavailable` | The line is not ready to send | Check the line with `GET /numbers/{phone_number}`. |
+| `422 unprocessable`, reason `media_unsupported` | More than one upload or a hosted media URL was supplied | Send one owned upload in `media_ids`. |
+| `402 insufficient_funds` | The balance cannot cover the hold | Add funds |
+| `429 rate_limited` with a `details.reason` starting `line_` | One of the line's [sending limits](#sending-limits) | Wait for `Retry-After`, or spread sends across lines |
+
+A message can also fail after it is accepted. Read `error_code` and `failure` on the Message or in the `message.failed` event:
+
+```json
+{
+  "status": "failed",
+  "error_code": 5504,
+  "failure": {
+    "code": "imessage_strict_mode_unenforceable",
+    "message": "..."
+  }
+}
+```
+
+| `failure.code` | `error_code` | Meaning | What to do |
+| --- | --- | --- | --- |
+| `imessage_strict_mode_unenforceable` | `5504` | The line is in iMessage-only mode and its device cannot enforce it, so nothing was sent | Contact Sendblue to have the line's mode changed. Retrying does not help. |
+
+Other failures carry an `error_code` without a `failure` object. They are not charged.
+
+
+## Opt-outs
+
+`GET /opt_outs`, `GET /opt_outs/{number}`, and `PUT /opt_outs/{number}` expose account-wide messaging opt-outs. A blocked recipient is refused across the account's senders with `recipient_opted_out`. One blocked group member refuses the whole group. These opt-outs do not block calls.

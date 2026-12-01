@@ -98,5 +98,16 @@ US carriers require 10DLC registration before a local number can send SMS. Every
 <Note>
   Carrier review times are estimates, not guarantees. You can purchase numbers before or after campaign approval — voice works immediately without registration. Subscribe to `brand.updated`, `campaign.updated`, and `number.updated` webhooks instead of polling.
 
-  A rejected campaign fee is not refunded. Submitting a corrected campaign requires a new `POST /campaigns` request with a new `Idempotency-Key` and fee.
+  A rejected campaign does not mean you should immediately create another one. Eligible rejected campaigns can be corrected and submitted for manual review using the existing campaign ID; see below.
 </Note>
+
+## Correct a rejected campaign
+
+Read `GET /campaigns/{campaign_id}/correction` for the current correction status and editable details. For an eligible rejected campaign, call `POST /campaigns/{campaign_id}/correction` with a fresh `Idempotency-Key` and:
+
+- `message_flow`: the corrected description of how recipients opt in and receive messages.
+- `sample_messages`: two to five representative messages.
+- `appeal_reason`: what you changed and why it addresses the rejection.
+- `previous_id`, when applicable: the prior correction request's ID.
+
+The `202` response contains the correction request's `id` and current `status`. Follow the correction with the read endpoint and continue checking the campaign's status. A correction request is not approval; wait for the campaign to be approved and the number to report `sms.enabled: true` before sending. If the campaign is not eligible, contact Sendblue for the next step.

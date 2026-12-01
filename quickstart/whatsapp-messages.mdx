@@ -1,0 +1,112 @@
+---
+title: Send and receive on WhatsApp
+sidebarTitle: Send and receive
+description: Send an approved template or a text reply, receive messages, and handle delivery failures.
+---
+
+First [connect WhatsApp](/quickstart/whatsapp-connect) and wait for a number to be `ready`. Sending needs `whatsapp:send`, reads need `whatsapp:read`, and creating or syncing templates needs `whatsapp:manage`. Make sure the account has enough available balance for the send fee.
+
+## Choose a template or a reply
+
+| Situation | Send |
+| --- | --- |
+| The contact's 24-hour service window is open | A text reply or another supported message type |
+| The service window is closed | An approved template |
+
+Read `GET /whatsapp/contacts/{contact}` for the contact's current window and consent state. In `windows`, find the entry whose `number_id` matches your sender and check `open` and `expires_at`. The 24-hour reply window is tracked separately for each number the contact writes to, using its inbound messages. An open window on another number does not authorize this sender.
+
+A template does not bypass `opted_out` or `marketing_opted_out`. The API checks eligibility again when you submit the message.
+
+## Send an approved template
+
+### Find or create the template
+
+List `GET /whatsapp/templates` and read `GET /whatsapp/templates/{template_id}`. Choose a template belonging to the sender's connection and confirm `status: APPROVED`.
+
+To create a simple template through Omni:
+
+```bash
+curl https://omni-api.sendblue.com/whatsapp/templates \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+  -H "Idempotency-Key: whatsapp-template-1042" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "connection_id": "WC0123456789abcdef0123456789abcdef",
+    "name": "table_ready",
+    "language": "en_US",
+    "category": "UTILITY",
+    "components": [{"type": "BODY", "text": "Your table is ready"}]
+  }'
+```
+
+Replace the connection ID with yours and use content appropriate for your actual use case. A new template is stored as `PENDING`; wait for Meta's review through `whatsapp.template.updated` or by reading the template. Only `APPROVED` templates can be sent. Inspect `rejected_reason` if it is rejected.
+
+Templates created in WhatsApp Manager can be imported with `POST /whatsapp/templates/sync`, an `Idempotency-Key`, and `{"connection_id": "WC…"}`. Follow the returned `operation_id` with `GET /operations/{operation_id}`. Omni also syncs after signup and daily.
+
+### Send the template
+
+For the no-variable template above, replace the sender, recipient, and template ID with your own values:
+
+```bash
+curl https://omni-api.sendblue.com/whatsapp/messages \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+  -H "Idempotency-Key: whatsapp-template-send-1042" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "from": "WN0123456789abcdef0123456789abcdef",
+    "to": "+447700900123",
+    "type": "template",
+    "template": {"template_id": "WT0123456789abcdef0123456789abcdef"}
+  }'
+```
+
+Templates with variables expose a `send_schema` describing the required `variables`, `header`, and `buttons`. Use an object for named variables or an array for positional variables. You can identify a template by `template_id` or by `name` and `language`, but not both.
+
+## Send a text reply
+
+While the contact's 24-hour service window is open:
+
+```bash
+curl https://omni-api.sendblue.com/whatsapp/messages \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+  -H "Idempotency-Key: whatsapp-reply-1043" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "from": "WN0123456789abcdef0123456789abcdef",
+    "to": "+447700900123",
+    "type": "text",
+    "text": {"body": "We can hold your table for ten minutes."}
+  }'
+```
+
+`from` accepts a WhatsApp number ID or its E.164 number. `to` accepts an E.164 number, a WhatsApp user ID, or an account-owned `WK…` contact. To quote an earlier message in the same chat, add `reply_to: {"message_id": "WM…"}` using its actual ID.
+
+`type` selects the matching content member: `text` for `type: text`, `template` for `type: template`, and so on. Do not mix multiple content members in one request.
+
+## Follow delivery and receive replies
+
+A successful send returns `202` with the message in `queued`. Save its `id` and read `GET /whatsapp/messages/{message_id}`, or register a signed [webhook](/webhooks) for:
+
+- `whatsapp.message.sent`, `whatsapp.message.delivered`, and `whatsapp.message.read` for delivery progress.
+- `whatsapp.message.failed` and `whatsapp.message.updated` for failures and other state changes.
+- `whatsapp.message.received` for incoming replies.
+
+WhatsApp events use the same signed JSON envelope and verification procedure as other Omni webhooks. Deduplicate on the event ID, tolerate out-of-order delivery, and read the message when you need its current state. Use the `/whatsapp/messages` resources for message reads, rather than the SMS/iMessage `/messages` resources.
+
+Sendblue's fee is held at acceptance and charged when WhatsApp reports the message delivered, read, or played. A message that fails, expires, or ends `unknown` is free. An `unknown` outcome is not proof the recipient received nothing: Omni does not resend it automatically. Before deliberately making a new send, account for the possibility that the original reached the recipient.
+
+## Common refusals
+
+| Response or reason | Next step |
+| --- | --- |
+| `window_closed` | Use an approved template instead of a free-form message |
+| `template_not_approved` | Inspect `details.template_status` and wait for approval or resolve the template issue |
+| `template_not_found` | Verify the template and sender connection |
+| `number_not_ready` | Inspect `details.number_status` and finish registration |
+| `recipient_opted_out` or `marketing_opted_out` | Respect the contact's consent state; do not retry unchanged |
+| `us_marketing_not_delivered` | Do not retry the same marketing send to that US recipient |
+| `whatsapp_not_enabled` | Contact Sendblue to enable WhatsApp for the account |
+| `402 insufficient_funds` | Add funds before retrying |
+| `400 invalid_request` | Check `details.field`, the content type, and the template's `send_schema` |
+
+For a request timeout, retry with the original `Idempotency-Key` and unchanged body to recover the original send rather than create a duplicate. See [Idempotency](/idempotency) and [Errors](/errors).

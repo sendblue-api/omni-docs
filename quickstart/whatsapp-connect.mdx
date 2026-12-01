@@ -1,0 +1,70 @@
+---
+title: Connect WhatsApp
+description: Create a signup link, connect your Meta business, and wait for a sending number to become ready.
+---
+
+You need an [Omni account and key](/quickstart/setup), WhatsApp enabled for that account, and access to the company's Meta business. The key needs `whatsapp:connect`, `whatsapp:read`, and `whatsapp:manage` for the full flow below.
+
+## 1. Create a signup link
+
+```bash
+curl https://omni-api.sendblue.com/whatsapp/signup_links \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+  -H "Idempotency-Key: whatsapp-signup-1042" \
+  -H "Content-Type: application/json" \
+  -d '{"return_url": "https://app.example.com/whatsapp/done"}'
+```
+
+Replace `return_url` with your application URL, or omit the body if you do not need a redirect. Save the `id` and `url` from the `201` response.
+
+<Warning>
+  The signup URL is valid for 24 hours and is shown only once. Reads and retries with the same key return `url: null`. Save the original URL before continuing; create a new link with a new key if you lose it.
+</Warning>
+
+Open the URL or share it with the person who manages the Meta business. Meta's screens let them select or create a business portfolio, a WhatsApp account, and a number.
+
+## 2. Confirm the connection
+
+Read the link using its returned ID:
+
+```bash
+curl https://omni-api.sendblue.com/whatsapp/signup_links/WS0123456789abcdef0123456789abcdef \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
+```
+
+`status` starts as `pending`, becomes `opened` when the page is served, and ends as `connected`, `failed`, or `expired`. A connected link includes `connection_id`. Inspect `failure` and `attempts` when signup does not complete.
+
+You can also register [webhooks](/webhooks) for `whatsapp.signup.completed`, `whatsapp.signup.failed`, and `whatsapp.connection.updated`. Verify the signed event; the browser's return URL is not proof of a successful connection.
+
+## 3. Check the number
+
+List `GET /whatsapp/numbers`, or read `GET /whatsapp/connections/{connection_id}` for its `number_ids`, then `GET /whatsapp/numbers/{number_id}`. Subscribe to `whatsapp.number.updated` to follow changes.
+
+| Number status | What to do |
+| --- | --- |
+| `registering` | Wait for registration to finish |
+| `ready` | Continue to the messaging guide |
+| `pin_required` | Submit the number's existing two-step verification PIN |
+| `registration_failed` | Read `status_reason` and `retry_at` before retrying registration |
+| `restricted` | Resolve the number restriction before sending |
+| `disconnected` | Check the connection and reconnect the business as needed |
+
+### Submit an existing PIN
+
+Only use this step for `pin_required`, or for a `registration_failed` number whose `retry_at` has passed or is absent. Replace the ID and placeholder PIN with the actual values:
+
+```bash
+curl https://omni-api.sendblue.com/whatsapp/numbers/WN0123456789abcdef0123456789abcdef/register \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+  -H "Idempotency-Key: whatsapp-register-1042" \
+  -H "Content-Type: application/json" \
+  -d '{"pin": "123456"}'
+```
+
+If you do not have the PIN, reset it in WhatsApp Manager first. A `202` response means registration is underway; wait for `ready`. Trying this on a number in another state returns `409 conflict` with `number_not_waiting_for_pin`.
+
+## 4. Send your first message
+
+Use a `ready` number from a `connected` connection. A `suspect` connection holds accepted sends while Omni checks its access; a disconnected or revoked connection must be restored before you can continue.
+
+Continue to [Send and receive on WhatsApp](/quickstart/whatsapp-messages) to choose an approved template or send a reply within the service window.

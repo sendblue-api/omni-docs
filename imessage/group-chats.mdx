@@ -1,0 +1,70 @@
+---
+title: Group chats
+description: Create a group, wait for it to become active, and send messages to its participants.
+---
+
+## Availability
+
+Create a group with its first message using `POST /groups`, then send to an active group with `POST /messages` and `group_id` instead of `to`. Read the Message to identify its Group; outbound status-event snapshots do not yet carry `group_id`. One group iMessage is charged as one iMessage, regardless of participant count.
+
+Group creation requires an approved line capability; otherwise it returns `422 unsupported` with reason `group_creation_unverified_client`. Incoming group delivery is enabled separately per account. Observed inbound participants do not authorize outbound sends, and an inbound-only group can remain `unknown` and unsendable. Inline replies using `reply_to` are not supported in group sends.
+
+
+
+## Create a group with its first message
+
+Use a line enabled for group creation. Each participant must be a US number other than the sending line. Strict iMessage-only lines do not currently support group creation (`strict_imessage_line`).
+
+```bash
+curl https://omni-api.sendblue.com/groups \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+  -H "Idempotency-Key: project-group-1042" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "from": "+14155550100",
+    "participants": ["+14155550101", "+14155550102"],
+    "name": "Project updates",
+    "message": {"body": "Welcome to the project thread"}
+  }'
+```
+
+The `201` response contains the Group's `id` and `first_message_id`. Creation also sends that first message; do not send it again separately. Save both IDs.
+
+## Wait until the group is active
+
+Read `GET /groups/{group_id}` before sending another message:
+
+| Group status | Meaning | Next step |
+| --- | --- | --- |
+| `creating` | The first message is still being processed | Wait and read again |
+| `active` | The device identified the chat | Send using `group_id` |
+| `failed` | The first message failed; no chat was made | Read `first_message_id` for its error |
+| `unknown` | The message was sent, but the device did not identify the chat | Contact Sendblue; further sends are blocked until resolved |
+
+A line has one Group per participant set. Creating the same set again returns `409 conflict`, reason `group_exists`, with the existing ID in `details.group_id`.
+
+## Send to the group
+
+Replace the example ID with the active Group's `id`. Use `group_id` in place of `to`:
+
+```bash
+curl https://omni-api.sendblue.com/messages \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+  -H "Idempotency-Key: project-group-update-1043" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "group_id": "GR0123456789abcdef0123456789abcdef",
+    "body": "The next review is ready."
+  }'
+```
+
+If you include `from`, it must match the Group's line. `campaign_id`, `send_at`, and inline `reply_to` are not available for group sends. One opted-out participant refuses the whole send; see [Opt-outs](/imessage/limits-and-errors#opt-outs).
+
+## Manage the conversation
+
+- `GET /groups` lists groups, with optional `number` and `participant` filters.
+- `PATCH /groups/{group_id}` renames the group or clears its name.
+- `POST /groups/{group_id}/participants` adds a participant.
+- `DELETE /groups/{group_id}/participants/{address}` removes a participant.
+
+Changes require an `Idempotency-Key`; use the API reference for each request's fields and operation result. Group delivery depends on account and device capabilities. On client 1.9.152, participants may see an empty bubble before the first message.

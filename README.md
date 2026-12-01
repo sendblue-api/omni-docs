@@ -5,7 +5,7 @@ Source of [omni-docs.sendblue.com](https://omni-docs.sendblue.com), published by
 | Path | What |
 | --- | --- |
 | `docs.json` | Mintlify site settings, branding, and navigation |
-| `*.mdx`, `quickstart/*.mdx` | Hand-written guides and quickstarts |
+| `*.mdx`, `quickstart/*.mdx`, `imessage/*.mdx` | Hand-written guides and quickstarts |
 | `api-reference/openapi.yaml` | **Generated.** Live API reference — do not edit by hand |
 | `scripts/build_reference.py` | Filters Omni's contract down to live operations |
 | `scripts/reference_navigation.yaml` | Curated sections, endpoint order, and short sidebar labels |
@@ -47,3 +47,9 @@ python3 scripts/check_reference.py
 - Document only what is live. Leave out planned behaviour, or state plainly when something is not available yet.
 - Base all behaviour on Omni's contract and docs. Never describe undocumented or unverified behaviour.
 - Internal progress trackers do not belong in this repository.
+
+## Guide organization
+
+`quickstart/setup.mdx` is the first-request path. WhatsApp has an overview, a connection walkthrough, and a template/reply messaging walkthrough. iMessage starts with `p2p-imessage.mdx` and `imessage-messaging.mdx`; focused guides under `imessage/` cover attachments, groups, interactions, delivery/billing, and limits/errors. Keep the compatibility anchors on `imessage-messaging.mdx` so older section links still reach the new guides.
+
+When the API contract changes, review the task guides as well as regenerating the reference. Required-header lists and endpoint counts belong to the generated reference, not a duplicated exhaustive list in a guide. Check new request examples against the current OpenAPI schemas and the owning behavior documentation before publishing.

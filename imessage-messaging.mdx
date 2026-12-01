@@ -1,12 +1,10 @@
 ---
 title: Send and receive on iMessage lines
 sidebarTitle: Send and receive
-description: What happens to a message on a Sendblue-managed iMessage line, how it is billed, what you receive, and what is not supported.
+description: Send your first iMessage, receive replies, and choose a guide for advanced features.
 ---
 
-This page describes how messaging behaves on an iMessage line once it is on your account. To get a line, see [Request iMessage numbers](/quickstart/imessage-numbers).
-
-Availability also depends on the line's device capabilities and account configuration. The API reference documents the request and response fields for each operation.
+Send a one-to-one message and receive replies on a Sendblue-managed iMessage line. First [request a line](/quickstart/imessage-numbers) and wait for it to appear on your account. You need `messages:send` to send, `messages:read` to read, and enough balance for the message hold.
 
 ## Send a message
 
@@ -23,79 +21,11 @@ curl https://omni-api.sendblue.com/messages \
 ```
 
 - `from` is one of your iMessage lines. `to` is a US number in E.164.
-- `body` is text: up to 18,996 characters and 49,152 bytes as a JSON string on an iMessage-only route. A route that may fall back to SMS allows 1,600 characters and ten SMS segments. A capable device can accept longer one-to-one text without attachments as iMessage or fail. See [iMessage and SMS fallback](#imessage-and-sms-fallback).
-- The price is held from your balance when the message is accepted. See [Billing](#billing).
+- `body` is text: up to 18,996 characters and 49,152 bytes as a JSON string on an iMessage-only route. A route that may fall back to SMS allows 1,600 characters and ten SMS segments. A capable device can accept longer one-to-one text without attachments as iMessage or fail. See [iMessage and SMS fallback](/imessage/delivery-and-billing#imessage-and-sms-fallback).
+- The price is held from your balance when the message is accepted. See [Billing](/imessage/delivery-and-billing#billing).
 - Send an `Idempotency-Key` with every request. See [Idempotency](/idempotency).
 
-## Message states
-
-| `status` | Meaning |
-| --- | --- |
-| `queued` | Accepted. Waiting for the line's device. |
-| `sending` | Handed to the device. |
-| `sent` | The device reports it sent the message. |
-| `delivered` | The device reports the recipient's device received it. |
-| `failed` | The message was not sent. `error_code` is set, and `failure` is present when you can act on the cause. |
-| `unknown` | Sendblue could not establish whether the message was sent before the deadline. This is terminal, and nothing is charged. |
-
-Two more fields describe an iMessage-line message:
-
-| Field | Values | Meaning |
-| --- | --- | --- |
-| `delivery_evidence` | `verified`, `reported`, `reported_unconfirmed`, `unknown` | How strongly the device's report that it sent the message is supported. `verified` is read from the device's own record. `reported` is an authenticated report confirmed by a second check. `reported_unconfirmed` is a report without that confirmation. |
-| `billing_status` | `held`, `charged`, `uncharged`, `review` | Where the price stands. See [Billing](#billing). |
-
-A message that is never reported delivered stays `sent`. Delivery reports depend on the recipient's device and are not guaranteed.
-
-### When was it sent?
-
-`sent_at` is set when the line's device first reports that the message was sent or delivered. The device reports that it sent the message, not when, so `sent_at` is the time Sendblue received that report. It can be a few seconds later than the actual send. It is `null` until then, and it does not change afterwards.
-
-To list a conversation in send order, sort by `sent_at` and fall back to `created_at` for messages that are still `queued` or `sending`.
-
-### Read receipts
-
-When the recipient shares read receipts, the message gets a `read_at` timestamp and a `message.read` event is sent once.
-
-- `status` stays `delivered`. There is no `read` status.
-- `read_at` is the time Sendblue received the device's report that the message was read. The device reports that it was read, not when, so this is not the time of reading. It can be later than the actual moment.
-- `read_at` is set once and does not change. It is absent on a message that has not been reported read, and on messages from recipients who do not share read receipts.
-
-## iMessage and SMS fallback
-
-A line runs in one of two modes. Sendblue sets the mode per line; you cannot change it through the API.
-
-| Mode | What it sends | `channel` |
-| --- | --- | --- |
-| iMessage only | iMessage, or nothing. A recipient who cannot receive iMessage gets no message and the send fails. | `imessage` once the device reports the message sent |
-| iMessage with device fallback | iMessage when available, otherwise the line's device may use SMS or RCS from the same number. | `imessage`, `sms`, or `rcs`: the service the device reported |
-
-- `channel` is absent until the device reports a service.
-- On a fallback line, `channel` can change from `imessage` to `sms` after the message is `sent`, if the device resends an undelivered iMessage as SMS.
-- The fallback SMS is sent by the line's device from the line's own number. It is not sent through a carrier messaging route, and a message that fails on the device is not retried another way.
-- `segments` is set for a message sent as SMS.
-
-On a fallback line whose device can check the recipient, a long text without attachments or a text with `send_style` can be accepted as **iMessage or fail**. Sendblue checks the recipient before sending. If they are not on iMessage, the message fails with `failure.code: recipient_not_on_imessage`; if the check cannot complete, it fails with `imessage_availability_unknown`. Nothing is sent or charged in either case. Devices without this capability refuse the request at admission.
-
-If a device reports SMS or RCS for a message admitted as iMessage only, the Message still reports its actual channel and sent or delivered status. An uncharged hold is released; a charge already captured is flagged for review.
-
-## Billing
-
-Two prices apply. Both are in `GET /prices` under the `product` names below, when your account has them.
-
-| Price | Charged for |
-| --- | --- |
-| `message.imessage.outbound` | One message sent as iMessage |
-| `message.imessage.sms_fallback.outbound` | The quoted segment quantity when the line's device uses SMS or RCS |
-
-A message is charged once, for the service it was finally sent by.
-
-- **At acceptance** the price is held. On a fallback line the hold covers the dearer of the two outcomes, and the difference is returned when the charge is made.
-- **Sent as SMS:** charged when the device reports it.
-- **Sent as iMessage on a fallback line:** charged when the device reports it delivered, or when its `sent` report has stood for the line's settling time with no report of another service. The settling time is 15 minutes unless Sendblue has set another value for the line. Until then `billing_status` is `held`.
-- **Sent as iMessage on an iMessage-only line:** charged when the device reports it sent.
-- **Failed:** not charged. The hold is returned and `billing_status` is `uncharged`.
-- **`review`:** the device reported a different service after the charge was made, or reported a send late. The charge is not changed automatically; Sendblue reviews it.
+A `201` response means the message was accepted. Save its `id`, then read `GET /messages/{message_id}` or follow webhook events to learn the outcome. Acceptance does not mean delivery. See [message states](/imessage/delivery-and-billing#message-states).
 
 ## Receive messages
 
@@ -105,7 +35,7 @@ What arrives as a Message:
 
 - One-to-one messages from US numbers, sent to your line as iMessage or SMS.
 - Text up to 1,600 characters.
-- Attachments, listed in order in `media_urls`. See [Attachments you receive](#attachments-you-receive).
+- Attachments, listed in order in `media_urls`. See [Attachments you receive](/imessage/attachments#attachments-you-receive).
 
 A received message has a `channel`, `imessage` or `sms`: the service the line's device reported the message arrived by. It is in the Message you read and in the `message.received` event.
 
@@ -113,7 +43,7 @@ A photo or file with no caption has an empty `body`. The text is exactly what th
 
 Some inbound items are retained separately and are not immediately published as a Message or event:
 
-- Group messages and group changes outside an enabled delivery cohort. See [Group chats](#group-chats).
+- Group messages and group changes outside an enabled delivery cohort. See [Group chats](/imessage/group-chats).
 - Messages from numbers outside the US.
 - RCS messages.
 - One-to-one messages longer than 1,600 characters.
@@ -122,45 +52,6 @@ Some inbound items are retained separately and are not immediately published as 
 - A message with no text whose attachment could not be read from the line's device within an hour, or whose attachment could not be placed in the message.
 
 These retained items have a 90-day retention period; unsupported items have no customer retrieval API. Messages from before the line's assignment or its history cutoff are ignored.
-
-## Attachments you receive
-
-A message received on an iMessage line can carry up to 10 attachments.
-
-| Property | Value |
-| --- | --- |
-| **Kept types** | JPEG, PNG, GIF, HEIC and HEIF photos, MP4 video, MP3 audio, PDF, voice notes (CAF) and contact cards (vCard) |
-| **Size** | 4 MB per file, and 16 MB for the kept files of one message |
-| **Where** | `media_urls`, in the order they appear in the message |
-
-**Downloading.** Each URL in `media_urls` is `GET /messages/{message_id}/media/{media_id}` on the API host. Call it with your bearer credentials, as you would any other route. It answers with a redirect to a download link that needs no further credentials and is valid for four hours. Treat that link as a secret. A client that follows redirects gets the file in one call; a plain `GET` of the URL without the `Authorization` header answers `401`.
-
-Message reads also include `media`, with each attachment's `id`, `url`, declared `content_type`, and `size`. The size is null for attachments received on an iMessage line. Webhook events include `media_urls`, not this metadata array.
-
-**A file that could not be kept does not lose the message.** The text and the other attachments arrive as usual, and the Message (and its `message.received` event) lists each file that was not kept under `unavailable_media`:
-
-```json
-"unavailable_media": [
-  { "reason": "too_large", "content_type": "video/quicktime", "size": 20971520 }
-]
-```
-
-| `reason` | Meaning |
-| --- | --- |
-| `too_large` | The file is over 4 MB, or the message's kept files would pass 16 MB together |
-| `unsupported_type` | The file is not one of the kept types |
-| `too_many` | The message already has 10 kept attachments |
-
-`unavailable_media` is absent when every attachment was kept. A file listed there cannot be fetched later.
-
-## Erase a message
-
-Both work on any message of your account, sent or received, once it is no longer in flight. Neither can be undone.
-
-- `PATCH /messages/{message_id}` with `{"body": ""}` erases the text. A received message's attachments stay.
-- `DELETE /messages/{message_id}` removes the whole record, including a received message's attachments. If the line's device reports the same message again, it is not restored.
-
-Erasing or deleting a message also removes its stored webhook event snapshots from future delivery and replay.
 
 ## Webhooks
 
@@ -220,6 +111,7 @@ An inbound message:
     "from": "+14155550101",
     "campaign_id": null,
     "body": "Thanks!",
+    "channel": "imessage",
     "media_urls": [],
     "segments": null,
     "price": null,
@@ -234,78 +126,45 @@ An inbound message:
 
 A `message.read` event carries the same Message with `read_at` set and `status` still `delivered`.
 
-## Limits
+## Erase a message
 
-| Limit | Value |
-| --- | --- |
-| Recipients | A US number in `to`, or an active Group in `group_id` |
-| Text you send | 18,996 characters and 49,152 JSON-string bytes on an iMessage-only route; otherwise 1,600 characters and ten SMS segments, with the capable-device exception above |
-| Outbound attachments | One owned upload in `media_ids`. Hosted `media_urls` and multiple uploads are refused with `media_unsupported`. See [Upload and send media](/quickstart/media). |
-| Scheduled sends | Not available: `send_at` needs a campaign |
-| Voice notes | Upload a CAF file and send it without a text body. A nonempty body is refused with `voice_note_with_body`. |
+Both work on any message of your account, sent or received, once it is no longer in flight. Neither can be undone.
 
-### Sending limits
+- `PATCH /messages/{message_id}` with `{"body": ""}` erases the text. A received message's attachments stay.
+- `DELETE /messages/{message_id}` removes the whole record, including a received message's attachments. If the line's device reports the same message again, it is not restored.
 
-Each line has its own sending limits, checked when a send is accepted. A send over one is refused with `429 rate_limited`. `error.message` names the limit, `error.details.reason` gives its code, and the `Retry-After` header says when it can free.
+Erasing or deleting a message also removes its stored webhook event snapshots from future delivery and replay.
 
-| `details.reason` | Limit | `Retry-After` |
-| --- | --- | --- |
-| `line_burst` | Sends from the line in one second | 1 second |
-| `line_daily_conversations` | Distinct recipients in the line's day, which begins at 03:00 in New York. Once reached, repeat recipients are refused too | Until the next 03:00 in New York |
-| `line_response_rate` | Share of recent recipients who replied | None. It lifts as recipients reply |
-| `line_hourly_new_recipients` | New recipients in any 60 minutes | At most one hour |
-| `line_daily_new_recipients` | New recipients in the line's day | Until the next 03:00 in New York |
 
-- A **new recipient** is a number the line has neither written to nor heard from within its configured lookback period.
-- **Replies are never limited.** A recipient who wrote to the line in the last 24 hours is exempt from all five.
-- The values are set per line by Sendblue. `GET /numbers/{phone_number}/usage` reports the line's daily conversation, hourly new-recipient, and daily new-recipient counters. A successful send also returns `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`, and `RateLimit-Policy`. Refusals include the applicable `limit`, `used`, and, except for the response-rate limit, `retry_after_seconds`.
-- These limits protect the line. Apple restricts lines that write to many people who do not answer.
+## More iMessage guides
 
-To test without tripping them: write to a few numbers repeatedly rather than to many new ones, or have each test phone message the line first.
+<div id="message-states" />
+<div id="when-was-it-sent" />
+<div id="read-receipts" />
+<div id="imessage-and-sms-fallback" />
+<div id="billing" />
+<div id="attachments-you-receive" />
+<div id="limits" />
+<div id="sending-limits" />
+<div id="errors" />
+<div id="opt-outs" />
+<div id="group-chats" />
+<div id="reactions-inline-replies-and-effects" />
 
-## Errors
-
-Request errors follow [Errors](/errors). These are specific to iMessage lines:
-
-| Response | Cause | What to do |
-| --- | --- | --- |
-| `422 unprocessable`, reason `sender_unavailable` | The line is not ready to send | Check the line with `GET /numbers/{phone_number}`. |
-| `422 unprocessable`, reason `media_unsupported` | More than one upload or a hosted media URL was supplied | Send one owned upload in `media_ids`. |
-| `402 insufficient_funds` | The balance cannot cover the hold | Add funds |
-| `429 rate_limited` with a `details.reason` starting `line_` | One of the line's [sending limits](#sending-limits) | Wait for `Retry-After`, or spread sends across lines |
-
-A message can also fail after it is accepted. Read `error_code` and `failure` on the Message or in the `message.failed` event:
-
-```json
-{
-  "status": "failed",
-  "error_code": 5504,
-  "failure": {
-    "code": "imessage_strict_mode_unenforceable",
-    "message": "..."
-  }
-}
-```
-
-| `failure.code` | `error_code` | Meaning | What to do |
-| --- | --- | --- | --- |
-| `imessage_strict_mode_unenforceable` | `5504` | The line is in iMessage-only mode and its device cannot enforce it, so nothing was sent | Contact Sendblue to have the line's mode changed. Retrying does not help. |
-
-Other failures carry an `error_code` without a `failure` object. They are not charged.
-
-## Group chats
-
-Create a group with its first message using `POST /groups`, then send to an active group with `POST /messages` and `group_id` instead of `to`. Read the Message to identify its Group; outbound status-event snapshots do not yet carry `group_id`. One group iMessage is charged as one iMessage, regardless of participant count.
-
-Group creation requires an approved line capability; otherwise it returns `422 unsupported` with reason `group_creation_unverified_client`. Incoming group delivery is enabled separately per account. Observed inbound participants do not authorize outbound sends, and an inbound-only group can remain `unknown` and unsendable. Inline replies using `reply_to` are not supported in group sends.
-
-## Reactions, inline replies, and effects
-
-- Add or remove a tapback with the Message reaction endpoints. A reaction's `sent_unconfirmed` means it was handed to the device, not that the recipient saw it.
-- Use `reply_to.message_id` to reply inline to an iMessage in the same one-to-one conversation. The device must still have the target; a missing target fails rather than becoming an ordinary message.
-- Use `send_style` for a supported iMessage effect. Effects cannot accompany attachments and must use an iMessage-only or capable iMessage-or-fail route.
-- Read-receipt and typing-indicator commands are available for one-to-one conversations. A successful device handoff does not guarantee the contact sees a typing indicator.
-
-## Opt-outs
-
-`GET /opt_outs`, `GET /opt_outs/{number}`, and `PUT /opt_outs/{number}` expose account-wide messaging opt-outs. A blocked recipient is refused across the account's senders with `recipient_opted_out`. One blocked group member refuses the whole group. These opt-outs do not block calls.
+<CardGroup cols={2}>
+  <Card title="Delivery, fallback, and billing" href="/imessage/delivery-and-billing">
+    Message states, send and read timestamps, SMS fallback, and charges.
+  </Card>
+  <Card title="Attachments and voice notes" href="/imessage/attachments">
+    Send files, download incoming attachments, and handle missing media.
+  </Card>
+  <Card title="Group chats" href="/imessage/group-chats">
+    Create an active group and send messages to its participants.
+  </Card>
+  <Card title="Reactions, replies, and effects" href="/imessage/reactions-and-effects">
+    Tapbacks, inline replies, effects, typing indicators, and read-receipt commands.
+  </Card>
+  <Card title="Limits and troubleshooting" href="/imessage/limits-and-errors">
+    Text limits, line usage, opt-outs, and errors before and after acceptance.
+  </Card>
+</CardGroup>

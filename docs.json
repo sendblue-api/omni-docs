@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "Sendblue Omni API",
-  "description": "Messaging and calling for US numbers: A2P SMS, P2P iMessage, voice, recordings and webhooks.",
+  "description": "Messaging and calling with SMS, iMessage, WhatsApp, voice, recordings, and webhooks.",
   "logo": {
     "light": "/logo/sendblue-mark.svg",
     "dark": "/logo/sendblue-mark.svg",
@@ -93,6 +93,10 @@
           {
             "label": "Calling",
             "href": "/calling"
+          },
+          {
+            "label": "WhatsApp",
+            "href": "/whatsapp"
           }
         ]
       },
@@ -150,6 +154,7 @@
             "group": "Get started",
             "pages": [
               "index",
+              "quickstart/setup",
               "overview",
               "authentication"
             ]
@@ -168,7 +173,20 @@
             "pages": [
               "p2p-imessage",
               "quickstart/imessage-numbers",
-              "imessage-messaging"
+              "imessage-messaging",
+              "imessage/attachments",
+              "imessage/group-chats",
+              "imessage/reactions-and-effects",
+              "imessage/delivery-and-billing",
+              "imessage/limits-and-errors"
+            ]
+          },
+          {
+            "group": "WhatsApp",
+            "pages": [
+              "whatsapp",
+              "quickstart/whatsapp-connect",
+              "quickstart/whatsapp-messages"
             ]
           },
           {

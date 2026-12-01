@@ -15,7 +15,7 @@ curl https://omni-api.sendblue.com/messages \
 
 If a network timeout or `503` leaves you unsure whether the request succeeded, send the exact same request again with the same `Idempotency-Key`:
 
-- **Same key, same request** — returns the original result, and the work happens once.
+- **Same key, same request** — normally reuses the original operation. Resource-specific exceptions and one-time secrets are listed below.
 - **Same key, different request** — returns `409 idempotency_conflict`.
 
 <Tip>
@@ -24,16 +24,9 @@ If a network timeout or `503` leaves you unsure whether the request succeeded, s
 
 ## Operations that require `Idempotency-Key`
 
-The API reference marks `Idempotency-Key` on every endpoint that accepts it. All 24 live operations that require it:
+Each endpoint in the [API reference](/api-reference/messages/send-a-message) marks `Idempotency-Key` as required when it needs one. Check the endpoint you are calling: some `PATCH` and `DELETE` operations require it too.
 
-| Area | Operations |
-| --- | --- |
-| **Messaging & media** | `POST /messages`, `POST /media` |
-| **Voice** | `POST /calls`, `POST /conferences/{conference_id}/participants`, `POST /calls/{call_id}/recordings`, `POST /calls/{call_id}/streams`, `POST /calls/{call_id}/siprec`, `POST /calls/{call_id}/transcriptions`, `POST /queues` |
-| **Numbers & 10DLC** | `POST /numbers`, `POST /numbers/orders`, `POST /brands`, `PATCH /brands/{brand_id}`, `POST /campaigns` |
-| **Company resources** | `POST /contacts`, `POST /tags`, `POST /variables` |
-| **Accounts & billing** | `POST /accounts`, `POST /admin/subaccounts`, `POST /admin/keys`, `POST /admin/billing/top_ups` |
-| **Webhooks** | `POST /admin/webhooks`, `POST /admin/webhooks/{webhook_id}/rotate_secret`, `POST /admin/webhooks/{webhook_id}/deliveries/{delivery_id}/replay` |
+Examples include sending messages and reactions, creating or changing groups, buying numbers, submitting registrations and corrections, starting calls, creating keys and webhook endpoints, replaying deliveries, and creating WhatsApp signup links, messages, and templates. This guide explains replay behavior; the endpoint reference is the source of truth for the required header.
 
 ## Resource-specific behaviour
 
@@ -50,3 +43,5 @@ The API reference marks `Idempotency-Key` on every endpoint that accepts it. All
 | **Webhook endpoints** | First success returns `201` with the signing `secret`. An identical retry returns `200` without `secret`. |
 | **Media uploads** | Repeating the same key with the same MIME type and bytes returns the same upload while live. A different file returns `409`, and an expired or deleted upload returns `404`. |
 | **Contacts, tags & variables** | Repeating the same key and body returns the original created record, even if it was later edited or deleted. |
+| **WhatsApp signup links** | First success returns the link URL once. Replays and reads return `url: null`; save the original URL before continuing. |
+| **Reactions, typing & read receipts** | Repeating a key returns the original command without handing it to the device again. |

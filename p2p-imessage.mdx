@@ -13,9 +13,9 @@ Send and receive messages over Sendblue-managed US iMessage lines through the sa
     Check pricing, submit an order with `POST /numbers/orders`, and track fulfillment.
   </Card>
   <Card title="Send and receive" icon="message-circle" href="/imessage-messaging" arrow="true">
-    Message states, SMS fallback, billing, what you receive, limits and errors.
+    Send your first iMessage and receive replies with signed webhooks.
   </Card>
-  <Card title="Receive messages" icon="inbox" href="/quickstart/receive-sms" arrow="true">
+  <Card title="Receive messages" icon="inbox" href="/imessage-messaging#receive-messages" arrow="true">
     Receive signed `message.received` webhook events and poll inbound messages.
   </Card>
   <Card title="Authentication" icon="key-round" href="/authentication" arrow="true">
@@ -44,6 +44,16 @@ Send and receive messages over Sendblue-managed US iMessage lines through the sa
 | **Provisioning** | Requested via `POST /numbers/orders` (`channel: "imessage"`, quantity `1`–`100`). Cancel pending orders with `DELETE /numbers/orders/{order_id}`. |
 | **Line management** | Managed by Sendblue — fulfilled iMessage lines cannot be configured, assigned to a 10DLC campaign, or released through the API. |
 | **Sending** | Pass an assigned iMessage number as `from` in `POST /messages` with an `Idempotency-Key`. |
-| **Attachments** | Inbound attachments arrive in `media_urls`. Send one owned upload with `media_ids`; hosted media URLs and multiple outbound uploads are refused. See [Send and receive](/imessage-messaging#limits). |
+| **Attachments** | Inbound attachments arrive in `media_urls`. Send one owned upload with `media_ids`; hosted media URLs and multiple outbound uploads are refused. See [Attachments and voice notes](/imessage/attachments). |
 | **Delivery evidence** | `Message` records `delivery_evidence` (`verified`, `reported`, `reported_unconfirmed`, or `unknown`), `billing_status` (`held`, `charged`, `uncharged`, or `review`), and `channel` (`imessage`, `sms`, or `rcs`) on lines that can fall back to device SMS. |
 | **Permissions** | `number_orders:create`, `number_orders:read`, `number_orders:cancel`, `messages:send`, and `messages:read`. |
+
+## Explore iMessage features
+
+<CardGroup cols={2}>
+  <Card title="Attachments and voice notes" href="/imessage/attachments">Send files and download incoming attachments.</Card>
+  <Card title="Group chats" href="/imessage/group-chats">Create a group and send to its participants.</Card>
+  <Card title="Reactions, replies, and effects" href="/imessage/reactions-and-effects">Add tapbacks, inline replies, effects, and typing indicators.</Card>
+  <Card title="Delivery and billing" href="/imessage/delivery-and-billing">Understand fallback, timestamps, and charges.</Card>
+  <Card title="Limits and troubleshooting" href="/imessage/limits-and-errors">Check usage, opt-outs, and errors before retrying.</Card>
+</CardGroup>

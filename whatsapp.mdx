@@ -1,0 +1,37 @@
+---
+title: WhatsApp
+sidebarTitle: Overview
+description: Connect a WhatsApp Business account, send templates and replies, and track delivery.
+---
+
+Use Omni's WhatsApp API to connect your Meta business, manage message templates, and send and receive messages. WhatsApp uses its own `/whatsapp` resources and `whatsapp.*` webhook events.
+
+<CardGroup cols={2}>
+  <Card title="Connect WhatsApp" href="/quickstart/whatsapp-connect">
+    Create a signup link, complete Meta's signup, and resolve number registration.
+  </Card>
+  <Card title="Send and receive" href="/quickstart/whatsapp-messages">
+    Choose a template or reply, send a message, and follow its delivery.
+  </Card>
+</CardGroup>
+
+## Before you start
+
+[Set up your Omni account](/quickstart/setup). Connecting WhatsApp needs `whatsapp:connect`; managing numbers and templates needs `whatsapp:manage`; sending needs `whatsapp:send`; reads need `whatsapp:read`. A `whatsapp_not_enabled` response means the feature is not enabled for your account.
+
+## How messaging works
+
+1. Create a signup link for the person who manages the company's Meta business.
+2. Complete Meta's signup and wait for the Omni connection and number to be ready.
+3. Use an approved template to initiate a conversation outside the contact's 24-hour service window. Send a text reply while the window is open.
+4. Receive `whatsapp.message.*` webhooks or read the message to track its result.
+
+| Resource | Purpose |
+| --- | --- |
+| Connection (`WC…`) | The Meta messaging account connected to your Omni account |
+| Number (`WN…`) | A connected sending number and its registration state |
+| Template (`WT…`) | One language version of a message template and its review status |
+| Message (`WM…`) | A WhatsApp send or received message |
+| Contact (`WK…`) | A WhatsApp contact, consent, and service-window state |
+
+Sender readiness, template approval, opt-outs, and account pricing are checked independently. Completing signup does not by itself make every send eligible. See [Send and receive](/quickstart/whatsapp-messages) for the common refusals.

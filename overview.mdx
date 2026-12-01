@@ -63,5 +63,5 @@ curl https://omni-api.sendblue.com/me \
 </CardGroup>
 
 <Info title="Callbacks keep Twilio's request format">
-  Everything you call is JSON with bearer credentials. The requests Omni sends to the URLs you put on a message, call, or number (`status_callback`, `voice_url`, and the other per-request callback and TwiML URLs) are a separate mechanism: they use Twilio's form-encoded parameters and are signed with `X-Twilio-Signature`. [Webhook endpoints](/webhooks) receive signed JSON events. Calls and messages are for US numbers.
+  Everything you call is JSON with bearer credentials. The requests Omni sends to the URLs you put on a message, call, or number (`status_callback`, `voice_url`, and the other per-request callback and TwiML URLs) are a separate mechanism: they use Twilio's form-encoded parameters and are signed with `X-Twilio-Signature`. [Webhook endpoints](/webhooks) receive signed JSON events. Voice, SMS, and iMessage use US numbers. [WhatsApp](/whatsapp) uses separate messaging resources and recipient identifiers.
 </Info>

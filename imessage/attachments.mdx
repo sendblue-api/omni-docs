@@ -1,0 +1,72 @@
+---
+title: Attachments and voice notes
+description: Send photos and voice notes, download incoming files, and handle unavailable attachments.
+---
+
+Send one uploaded file per iMessage. Received messages can contain several attachments; the sending and receiving limits differ.
+
+## Send an attachment
+
+Use the [upload walkthrough](/quickstart/media) to upload a file with `POST /media`, then pass its returned `id` in `media_ids`:
+
+```bash
+curl https://omni-api.sendblue.com/messages \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+  -H "Idempotency-Key: imessage-photo-1042" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "from": "+14155550100",
+    "to": "+14155550101",
+    "body": "Here is your photo",
+    "media_ids": ["99456418-e03a-484c-b42e-94b998ead0a3"]
+  }'
+```
+
+Replace the example upload ID with yours. An iMessage line accepts one owned upload, not a hosted `media_urls` link or multiple uploads. Keep the upload live until the message is sent; default uploads expire after four hours. Outbound upload types and quotas are listed in [Upload and send media](/quickstart/media).
+
+## Send a voice note
+
+Upload a CAF voice note, then send its ID in `media_ids` without a text body. A nonempty body is refused with `voice_note_with_body`. CAF voice notes and vCard contact cards require an iMessage line.
+
+## Attachments you receive
+
+A message received on an iMessage line can carry up to 10 attachments.
+
+| Property | Value |
+| --- | --- |
+| **Kept types** | JPEG, PNG, GIF, HEIC and HEIF photos, MP4 video, MP3 audio, PDF, voice notes (CAF) and contact cards (vCard) |
+| **Size** | 4 MB per file, and 16 MB for the kept files of one message |
+| **Where** | `media_urls`, in the order they appear in the message |
+
+**Downloading.** Each URL in `media_urls` is `GET /messages/{message_id}/media/{media_id}` on the API host. Call it with your bearer credentials, as you would any other route. It answers with a redirect to a download link that needs no further credentials and is valid for four hours. Treat that link as a secret. A client that follows redirects gets the file in one call; a plain `GET` of the URL without the `Authorization` header answers `401`.
+
+Message reads also include `media`, with each attachment's `id`, `url`, declared `content_type`, and `size`. The size is null for attachments received on an iMessage line. Webhook events include `media_urls`, not this metadata array.
+
+**A file that could not be kept does not lose the message.** The text and the other attachments arrive as usual, and the Message (and its `message.received` event) lists each file that was not kept under `unavailable_media`:
+
+```json
+"unavailable_media": [
+  { "reason": "too_large", "content_type": "video/quicktime", "size": 20971520 }
+]
+```
+
+| `reason` | Meaning |
+| --- | --- |
+| `too_large` | The file is over 4 MB, or the message's kept files would pass 16 MB together |
+| `unsupported_type` | The file is not one of the kept types |
+| `too_many` | The message already has 10 kept attachments |
+
+`unavailable_media` is absent when every attachment was kept. A file listed there cannot be fetched later.
+
+
+
+For example, follow the authenticated redirect to save an attachment:
+
+```bash
+curl -L \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+  "https://omni-api.sendblue.com/messages/SM0123456789abcdef0123456789abcdef/media/ME0123456789abcdef0123456789abcdef" \
+  -o attachment.png
+```
+
+Use the actual URL from the received message's `media_urls`. See [Receive messages](/imessage-messaging#receive-messages) for cases that do not produce a message event.

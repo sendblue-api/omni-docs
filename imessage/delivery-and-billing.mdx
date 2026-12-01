@@ -1,0 +1,78 @@
+---
+title: Delivery, fallback, and billing
+description: Understand message states, read receipts, SMS fallback, and when a send is charged.
+---
+
+After [sending a message](/imessage-messaging), follow its status with `GET /messages/{message_id}` or [webhooks](/webhooks). Delivery and billing can settle at different times.
+
+## Message states
+
+| `status` | Meaning |
+| --- | --- |
+| `queued` | Accepted. Waiting for the line's device. |
+| `sending` | Handed to the device. |
+| `sent` | The device reports it sent the message. |
+| `delivered` | The device reports the recipient's device received it. |
+| `failed` | The message was not sent. `error_code` is set, and `failure` is present when you can act on the cause. |
+| `unknown` | Sendblue could not establish whether the message was sent before the deadline. This is terminal, and nothing is charged. |
+
+Two more fields describe an iMessage-line message:
+
+| Field | Values | Meaning |
+| --- | --- | --- |
+| `delivery_evidence` | `verified`, `reported`, `reported_unconfirmed`, `unknown` | How strongly the device's report that it sent the message is supported. `verified` is read from the device's own record. `reported` is an authenticated report confirmed by a second check. `reported_unconfirmed` is a report without that confirmation. |
+| `billing_status` | `held`, `charged`, `uncharged`, `review` | Where the price stands. See [Billing](#billing). |
+
+A message that is never reported delivered stays `sent`. Delivery reports depend on the recipient's device and are not guaranteed.
+
+### When was it sent?
+
+`sent_at` is set when the line's device first reports that the message was sent or delivered. The device reports that it sent the message, not when, so `sent_at` is the time Sendblue received that report. It can be a few seconds later than the actual send. It is `null` until then, and it does not change afterwards.
+
+To list a conversation in send order, sort by `sent_at` and fall back to `created_at` for messages that are still `queued` or `sending`.
+
+### Read receipts
+
+When the recipient shares read receipts, the message gets a `read_at` timestamp and a `message.read` event is sent once.
+
+- `status` stays `delivered`. There is no `read` status.
+- `read_at` is the time Sendblue received the device's report that the message was read. The device reports that it was read, not when, so this is not the time of reading. It can be later than the actual moment.
+- `read_at` is set once and does not change. It is absent on a message that has not been reported read, and on messages from recipients who do not share read receipts.
+
+
+## iMessage and SMS fallback
+
+A line runs in one of two modes. Sendblue sets the mode per line; you cannot change it through the API.
+
+| Mode | What it sends | `channel` |
+| --- | --- | --- |
+| iMessage only | iMessage, or nothing. A recipient who cannot receive iMessage gets no message and the send fails. | `imessage` once the device reports the message sent |
+| iMessage with device fallback | iMessage when available, otherwise the line's device may use SMS or RCS from the same number. | `imessage`, `sms`, or `rcs`: the service the device reported |
+
+- `channel` is absent until the device reports a service.
+- On a fallback line, `channel` can change from `imessage` to `sms` after the message is `sent`, if the device resends an undelivered iMessage as SMS.
+- The fallback SMS is sent by the line's device from the line's own number. It is not sent through a carrier messaging route, and a message that fails on the device is not retried another way.
+- `segments` is set for a message sent as SMS.
+
+On a fallback line whose device can check the recipient, a long text without attachments or a text with `send_style` can be accepted as **iMessage or fail**. Sendblue checks the recipient before sending. If they are not on iMessage, the message fails with `failure.code: recipient_not_on_imessage`; if the check cannot complete, it fails with `imessage_availability_unknown`. Nothing is sent or charged in either case. Devices without this capability refuse the request at admission.
+
+If a device reports SMS or RCS for a message admitted as iMessage only, the Message still reports its actual channel and sent or delivered status. An uncharged hold is released; a charge already captured is flagged for review.
+
+
+## Billing
+
+Two prices apply. Both are in `GET /prices` under the `product` names below, when your account has them.
+
+| Price | Charged for |
+| --- | --- |
+| `message.imessage.outbound` | One message sent as iMessage |
+| `message.imessage.sms_fallback.outbound` | The quoted segment quantity when the line's device uses SMS or RCS |
+
+A message is charged once, for the service it was finally sent by.
+
+- **At acceptance** the price is held. On a fallback line the hold covers the dearer of the two outcomes, and the difference is returned when the charge is made.
+- **Sent as SMS:** charged when the device reports it.
+- **Sent as iMessage on a fallback line:** charged when the device reports it delivered, or when its `sent` report has stood for the line's settling time with no report of another service. The settling time is 15 minutes unless Sendblue has set another value for the line. Until then `billing_status` is `held`.
+- **Sent as iMessage on an iMessage-only line:** charged when the device reports it sent.
+- **Failed:** not charged. The hold is returned and `billing_status` is `uncharged`.
+- **`review`:** the device reported a different service after the charge was made, or reported a send late. The charge is not changed automatically; Sendblue reviews it.
