@@ -5,9 +5,14 @@
 - every page in docs.json exists, and no progress page is published.
 """
 import json
+import copy
+from collections import Counter
 import pathlib
 import re
 import sys
+
+import yaml
+from reference_navigation import build_navigation, operations
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 errors = []
@@ -33,9 +38,30 @@ def pages(node):
             yield from pages(node.get(key, []))
 
 
-for page in pages(json.loads((ROOT / "docs.json").read_text())["navigation"]):
+config = json.loads((ROOT / "docs.json").read_text())
+parsed = yaml.safe_load(spec)
+if parsed.get("servers") != [{"url": "https://omni-api.sendblue.com", "description": "Production"}]:
+    errors.append("Public API examples must use the Omni production origin")
+available = operations(parsed)
+placed = []
+for page in pages(config["navigation"]):
+    if page in available:
+        placed.append(page)
+        continue
     if not (ROOT / f"{page}.mdx").exists():
         errors.append(f"docs.json names a page with no file: {page}")
+counts = Counter(placed)
+for endpoint in available:
+    if counts[endpoint] != 1:
+        errors.append(f"Navigation must include {endpoint} exactly once (found {counts[endpoint]})")
+try:
+    labeled = copy.deepcopy(parsed)
+    expected = build_navigation(labeled)
+    api_tab = next(tab for tab in config["navigation"]["tabs"] if tab["tab"] == "API reference")
+    if api_tab.get("groups") != expected or labeled != parsed:
+        errors.append("Reference labels or navigation are stale; run scripts/build_reference.py")
+except ValueError as error:
+    errors.append(str(error))
 for internal in ("progress.mdx", "in-flight.mdx"):
     if (ROOT / internal).exists():
         errors.append(f"{internal} is an internal page and must not be in this repository")

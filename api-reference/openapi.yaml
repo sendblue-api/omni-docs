@@ -17,7 +17,8 @@ info:
     name: Sendblue
     url: https://sendblue.com
 servers:
-- url: /
+- url: https://omni-api.sendblue.com
+  description: Production
 security:
 - person: []
 - bearer: []
@@ -104,6 +105,9 @@ paths:
                 created_at: '2026-11-23T18:04:05.123456Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Create account
   /me:
     get:
       operationId: getMe
@@ -240,6 +244,9 @@ paths:
                       accounts_truncated: false
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Get current account
   /messages:
     post:
       operationId: createMessage
@@ -384,6 +391,9 @@ paths:
                 $ref: '#/components/schemas/Message'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Send message
     get:
       operationId: listMessages
       tags:
@@ -435,6 +445,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `messages:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: List messages
   /messages/{message_id}:
     parameters:
     - $ref: '#/components/parameters/MessageId'
@@ -457,6 +470,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `messages:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get message
     patch:
       operationId: updateMessage
       tags:
@@ -497,6 +513,9 @@ paths:
                 $ref: '#/components/schemas/Message'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Cancel or redact message
     delete:
       operationId: deleteMessage
       tags:
@@ -518,6 +537,9 @@ paths:
               $ref: '#/components/headers/RequestId'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Delete message
   /messages/{message_id}/reactions:
     parameters:
     - $ref: '#/components/parameters/MessageId'
@@ -600,6 +622,9 @@ paths:
                 updated_at: '2026-11-24T18:04:05Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Add reaction
   /messages/{message_id}/reactions/{reaction_id}:
     parameters:
     - $ref: '#/components/parameters/MessageId'
@@ -641,6 +666,9 @@ paths:
                 updated_at: '2026-11-24T18:04:06Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Get reaction
     delete:
       operationId: deleteReaction
       tags:
@@ -684,6 +712,9 @@ paths:
                 updated_at: '2026-11-24T18:09:00Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Remove reaction
   /messages/{message_id}/media/{media_id}:
     parameters:
     - $ref: '#/components/parameters/MessageId'
@@ -727,6 +758,9 @@ paths:
               example: https://api.sendblue.com/v1/MediaContent/eyJzY29wZSI6Ii4uLiJ9.c2lnbmF0dXJl
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Download attachment
   /numbers:
     get:
       operationId: listNumbers
@@ -759,6 +793,9 @@ paths:
                 $ref: '#/components/schemas/NumberList'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: List numbers
     post:
       operationId: buyNumber
       tags:
@@ -812,6 +849,9 @@ paths:
                 $ref: '#/components/schemas/PendingPurchase'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Buy number
   /numbers/available:
     get:
       operationId: searchAvailableNumbers
@@ -879,6 +919,9 @@ paths:
                 $ref: '#/components/schemas/AvailableNumberList'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Search available numbers
   /numbers/orders:
     post:
       operationId: createNumberOrder
@@ -920,6 +963,9 @@ paths:
                 $ref: '#/components/schemas/NumberOrder'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Request iMessage numbers
     get:
       operationId: listNumberOrders
       tags:
@@ -945,6 +991,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `number_orders:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: List number requests
   /numbers/orders/{order_id}:
     parameters:
     - name: order_id
@@ -972,6 +1021,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `number_orders:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get number request
     delete:
       operationId: cancelNumberOrder
       tags:
@@ -994,6 +1046,9 @@ paths:
                 $ref: '#/components/schemas/NumberOrder'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Cancel number request
   /numbers/{phone_number}:
     parameters:
     - $ref: '#/components/parameters/PhoneNumberPath'
@@ -1016,6 +1071,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `numbers:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get number
     patch:
       operationId: updateNumber
       tags:
@@ -1059,6 +1117,9 @@ paths:
                 $ref: '#/components/schemas/Number'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Update number
     delete:
       operationId: releaseNumber
       tags:
@@ -1079,6 +1140,9 @@ paths:
               $ref: '#/components/headers/RequestId'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Release number
   /numbers/{phone_number}/release:
     parameters:
     - $ref: '#/components/parameters/PhoneNumberPath'
@@ -1120,6 +1184,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `numbers:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get release status
   /numbers/{phone_number}/usage:
     parameters:
     - $ref: '#/components/parameters/PhoneNumberPath'
@@ -1160,6 +1227,9 @@ paths:
                 limits: []
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Get line usage
   /numbers/{phone_number}/campaign:
     parameters:
     - $ref: '#/components/parameters/PhoneNumberPath'
@@ -1194,6 +1264,9 @@ paths:
                 $ref: '#/components/schemas/NumberCampaign'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Get number campaign
     put:
       operationId: assignNumberCampaign
       tags:
@@ -1233,6 +1306,9 @@ paths:
                 $ref: '#/components/schemas/NumberCampaign'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Assign campaign
     delete:
       operationId: unassignNumberCampaign
       tags:
@@ -1253,6 +1329,9 @@ paths:
               $ref: '#/components/headers/RequestId'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Remove campaign
   /brands:
     post:
       operationId: createBrand
@@ -1324,6 +1403,9 @@ paths:
                 $ref: '#/components/schemas/Brand'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Register brand
     get:
       operationId: listBrands
       tags:
@@ -1348,6 +1430,9 @@ paths:
                 $ref: '#/components/schemas/BrandList'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: List brands
   /brands/{brand_id}:
     parameters:
     - name: brand_id
@@ -1374,6 +1459,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `brands:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get brand
     patch:
       operationId: updateBrand
       tags:
@@ -1423,6 +1511,9 @@ paths:
                 $ref: '#/components/schemas/Brand'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Update brand
   /brands/{brand_id}/vetting:
     parameters:
     - name: brand_id
@@ -1449,6 +1540,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `brands:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get vetting status
     post:
       operationId: createBrandVetting
       tags:
@@ -1488,6 +1582,9 @@ paths:
                 $ref: '#/components/schemas/BrandVettingOrder'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Request brand vetting
   /campaigns:
     post:
       operationId: createCampaign
@@ -1570,6 +1667,9 @@ paths:
                 $ref: '#/components/schemas/Campaign'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Register campaign
     get:
       operationId: listCampaigns
       tags:
@@ -1598,6 +1698,9 @@ paths:
                 $ref: '#/components/schemas/CampaignList'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: List campaigns
   /campaigns/{campaign_id}:
     parameters:
     - name: campaign_id
@@ -1624,6 +1727,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `campaigns:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get campaign
     patch:
       operationId: updateCampaign
       tags:
@@ -1668,6 +1774,9 @@ paths:
                 $ref: '#/components/schemas/Campaign'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Update renewal
     delete:
       operationId: deleteCampaign
       tags:
@@ -1708,6 +1817,9 @@ paths:
                 $ref: '#/components/schemas/Campaign'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Deactivate campaign
   /campaigns/{campaign_id}/correction:
     parameters:
     - name: campaign_id
@@ -1780,6 +1892,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `campaigns:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get correction status
     post:
       operationId: submitCampaignCorrection
       tags:
@@ -1843,6 +1958,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `campaigns:write`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Submit correction
   /calls:
     post:
       operationId: createCall
@@ -1881,6 +1999,9 @@ paths:
                 $ref: '#/components/schemas/Call'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Place call
     get:
       operationId: listCalls
       tags:
@@ -1929,6 +2050,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `calls:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: List calls
   /calls/{call_id}:
     parameters:
     - $ref: '#/components/parameters/CallId'
@@ -1951,6 +2075,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `calls:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get call
     patch:
       operationId: updateCall
       tags:
@@ -1989,6 +2116,9 @@ paths:
                 $ref: '#/components/schemas/Call'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Redirect or end call
     delete:
       operationId: deleteCall
       tags:
@@ -2013,6 +2143,9 @@ paths:
               $ref: '#/components/headers/RequestId'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Delete call
   /calls/{call_id}/recordings:
     parameters:
     - $ref: '#/components/parameters/CallId'
@@ -2038,6 +2171,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `recordings:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: List call recordings
     post:
       operationId: startCallRecording
       tags:
@@ -2103,6 +2239,9 @@ paths:
                 updated_at: '2026-11-24T18:04:05.123456Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Start recording
   /recordings:
     get:
       operationId: listRecordings
@@ -2151,6 +2290,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `recordings:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: List recordings
   /conferences:
     get:
       operationId: listConferences
@@ -2213,6 +2355,9 @@ paths:
                 $ref: '#/components/schemas/ConferenceList'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: List conferences
   /conferences/{conference_id}:
     parameters:
     - $ref: '#/components/parameters/ConferenceId'
@@ -2243,6 +2388,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `calls:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get conference
     patch:
       operationId: updateConference
       tags:
@@ -2285,6 +2433,9 @@ paths:
                 $ref: '#/components/schemas/Conference'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Update conference
   /conferences/{conference_id}/participants:
     parameters:
     - name: conference_id
@@ -2375,6 +2526,9 @@ paths:
                 updated_at: '2026-11-24T18:00:00.000000Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Add participant
     get:
       operationId: listParticipants
       tags:
@@ -2412,6 +2566,9 @@ paths:
                 $ref: '#/components/schemas/ParticipantList'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: List participants
   /conferences/{conference_id}/participants/{participant}:
     parameters:
     - $ref: '#/components/parameters/ConferenceId'
@@ -2440,6 +2597,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `calls:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get participant
     patch:
       operationId: updateParticipant
       tags:
@@ -2487,6 +2647,9 @@ paths:
                 $ref: '#/components/schemas/Participant'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Update participant
     delete:
       operationId: removeParticipant
       tags:
@@ -2506,6 +2669,9 @@ paths:
               $ref: '#/components/headers/RequestId'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Remove participant
   /conferences/{conference_id}/recordings:
     parameters:
     - $ref: '#/components/parameters/ConferenceId'
@@ -2535,6 +2701,9 @@ paths:
                 $ref: '#/components/schemas/RecordingList'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: List conference recordings
   /calls/{call_id}/events:
     parameters:
     - $ref: '#/components/parameters/CallId'
@@ -2601,6 +2770,9 @@ paths:
                 next_cursor: null
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: List call HTTP events
   /calls/{call_id}/siprec:
     parameters:
     - $ref: '#/components/parameters/CallId'
@@ -2657,6 +2829,9 @@ paths:
                 updated_at: '2026-11-24T18:00:00.000000Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Start SIPREC session
   /calls/{call_id}/siprec/{session}:
     parameters:
     - $ref: '#/components/parameters/CallId'
@@ -2699,6 +2874,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `calls:write`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Stop SIPREC session
   /calls/{call_id}/streams:
     parameters:
     - $ref: '#/components/parameters/CallId'
@@ -2756,6 +2934,9 @@ paths:
                 updated_at: '2026-11-24T18:00:00.000000Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Start media stream
   /calls/{call_id}/streams/{stream}:
     parameters:
     - $ref: '#/components/parameters/CallId'
@@ -2798,6 +2979,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `calls:write`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Stop media stream
   /calls/{call_id}/transcriptions:
     parameters:
     - $ref: '#/components/parameters/CallId'
@@ -2864,6 +3048,9 @@ paths:
                 updated_at: '2026-11-24T18:00:00.000000Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Start transcription
   /calls/{call_id}/transcriptions/{session}:
     parameters:
     - $ref: '#/components/parameters/CallId'
@@ -2906,6 +3093,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `calls:write`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Stop transcription
   /recordings/{recording_id}:
     parameters:
     - $ref: '#/components/parameters/RecordingId'
@@ -2928,6 +3118,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `recordings:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get recording
     patch:
       operationId: updateRecording
       tags:
@@ -2977,6 +3170,9 @@ paths:
                 $ref: '#/components/schemas/Recording'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Control recording
     delete:
       operationId: deleteRecording
       tags:
@@ -2992,6 +3188,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `recordings:write`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Delete recording
   /recordings/{recording_id}/audio:
     parameters:
     - $ref: '#/components/parameters/RecordingId'
@@ -3051,6 +3250,9 @@ paths:
                 format: binary
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Download recording
   /queues:
     post:
       operationId: createQueue
@@ -3091,6 +3293,9 @@ paths:
                 $ref: '#/components/schemas/Queue'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Create queue
     get:
       operationId: listQueues
       tags:
@@ -3113,6 +3318,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `calls:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: List queues
   /queues/{queue_id}:
     parameters:
     - $ref: '#/components/parameters/QueueId'
@@ -3135,6 +3343,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `calls:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get queue
     patch:
       operationId: updateQueue
       tags:
@@ -3170,6 +3381,9 @@ paths:
                 $ref: '#/components/schemas/Queue'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Update queue
     delete:
       operationId: deleteQueue
       tags:
@@ -3188,6 +3402,9 @@ paths:
               $ref: '#/components/headers/RequestId'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Delete queue
   /queues/{queue_id}/members:
     parameters:
     - $ref: '#/components/parameters/QueueId'
@@ -3213,6 +3430,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `calls:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: List waiting calls
   /queues/{queue_id}/members/{member}:
     parameters:
     - $ref: '#/components/parameters/QueueId'
@@ -3243,6 +3463,9 @@ paths:
                 $ref: '#/components/schemas/QueueMember'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Get waiting call
     patch:
       operationId: dequeueQueueMember
       tags:
@@ -3277,6 +3500,9 @@ paths:
                 $ref: '#/components/schemas/QueueMember'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Remove waiting call
   /groups:
     post:
       operationId: createGroup
@@ -3358,6 +3584,9 @@ paths:
                 updated_at: '2026-11-24T18:04:05Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Create group
     get:
       operationId: listGroups
       tags:
@@ -3390,6 +3619,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `messages:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: List groups
   /groups/{group_id}:
     parameters:
     - $ref: '#/components/parameters/GroupId'
@@ -3412,6 +3644,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `messages:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get group
     patch:
       operationId: updateGroup
       tags:
@@ -3474,6 +3709,9 @@ paths:
                 updated_at: '2026-11-24T18:04:05Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Rename group
   /groups/{group_id}/participants:
     parameters:
     - $ref: '#/components/parameters/GroupId'
@@ -3517,6 +3755,9 @@ paths:
                 $ref: '#/components/schemas/Operation'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Add participant
   /groups/{group_id}/participants/{address}:
     parameters:
     - $ref: '#/components/parameters/GroupId'
@@ -3551,6 +3792,9 @@ paths:
                 $ref: '#/components/schemas/Operation'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Remove participant
   /media:
     post:
       operationId: uploadMedia
@@ -3609,6 +3853,9 @@ paths:
                 $ref: '#/components/schemas/Media'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Upload media
   /media/{media_id}:
     parameters:
     - name: media_id
@@ -3637,6 +3884,9 @@ paths:
                 $ref: '#/components/schemas/Media'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Get media
     delete:
       operationId: deleteMedia
       tags:
@@ -3654,6 +3904,9 @@ paths:
               $ref: '#/components/headers/RequestId'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Delete media
   /media/{media_id}/content:
     parameters:
     - name: media_id
@@ -3683,6 +3936,9 @@ paths:
                 format: binary
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Download private media
   /contacts:
     post:
       operationId: createContact
@@ -3774,6 +4030,9 @@ paths:
                 updated_at: '2026-01-10T00:00:00Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Create contact
     get:
       operationId: listContacts
       tags:
@@ -3836,6 +4095,9 @@ paths:
                 next_cursor: null
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: List contacts
   /contacts/{contact_id}:
     parameters:
     - name: contact_id
@@ -3873,6 +4135,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `contacts:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get contact
     patch:
       operationId: updateContact
       tags:
@@ -3913,6 +4178,9 @@ paths:
                 updated_at: '2026-01-10T00:00:00Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Update contact
     delete:
       operationId: deleteContact
       tags:
@@ -3934,6 +4202,9 @@ paths:
               $ref: '#/components/headers/RequestId'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Delete contact
   /tags:
     post:
       operationId: createTag
@@ -3973,6 +4244,9 @@ paths:
                 name: customer
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Create tag
     get:
       operationId: listTags
       tags:
@@ -4000,6 +4274,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `tags:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: List tags
   /tags/{tag_id}:
     parameters:
     - name: tag_id
@@ -4029,6 +4306,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `tags:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get tag
     patch:
       operationId: updateTag
       tags:
@@ -4061,6 +4341,9 @@ paths:
                 name: customer
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Update tag
     delete:
       operationId: deleteTag
       tags:
@@ -4078,6 +4361,9 @@ paths:
               $ref: '#/components/headers/RequestId'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Delete tag
   /variables:
     post:
       operationId: createVariable
@@ -4116,6 +4402,9 @@ paths:
                 created_at: null
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Create variable
     get:
       operationId: listVariables
       tags:
@@ -4145,6 +4434,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `variables:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: List variables
   /variables/{variable_id}:
     parameters:
     - name: variable_id
@@ -4176,6 +4468,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `variables:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get variable
     patch:
       operationId: updateVariable
       tags:
@@ -4210,6 +4505,9 @@ paths:
                 created_at: null
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Rename variable
     delete:
       operationId: deleteVariable
       tags:
@@ -4227,6 +4525,9 @@ paths:
               $ref: '#/components/headers/RequestId'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Delete variable
   /workflows:
     get:
       operationId: listWorkflows
@@ -4262,6 +4563,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `workflows:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: List workflows
   /workflows/{workflow_id}:
     parameters:
     - $ref: '#/components/parameters/WorkflowId'
@@ -4290,6 +4594,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `workflows:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get workflow
   /admin/settings:
     get:
       operationId: getSettings
@@ -4323,6 +4630,9 @@ paths:
                 low_balance_refill: null
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Get account settings
   /admin/settings/device-automation:
     get:
       operationId: getDeviceAutomation
@@ -4367,6 +4677,9 @@ paths:
                 revision: 0
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Get device automation
     patch:
       operationId: updateDeviceAutomation
       tags:
@@ -4440,6 +4753,9 @@ paths:
                 revision: 1
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Update device automation
   /admin/company-settings:
     get:
       operationId: getCompanySettings
@@ -4477,6 +4793,9 @@ paths:
                 verified: false
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Get company settings
     patch:
       operationId: updateCompanySettings
       tags:
@@ -4523,6 +4842,9 @@ paths:
                 verified: false
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Update company settings
   /admin/team:
     get:
       operationId: listTeamMembers
@@ -4557,6 +4879,9 @@ paths:
                 next_cursor: null
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: List team members
   /admin/team/{member_id}:
     parameters:
     - name: member_id
@@ -4592,6 +4917,9 @@ paths:
                 created_at: '2026-01-10T00:00:00Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Get team member
   /admin/billing/balance:
     get:
       operationId: getBalance
@@ -4625,6 +4953,9 @@ paths:
                   currency: USD
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Get balance
   /admin/billing/transactions:
     get:
       operationId: listTransactions
@@ -4652,6 +4983,9 @@ paths:
                 $ref: '#/components/schemas/TransactionList'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: List transactions
   /admin/billing/top_ups:
     post:
       operationId: createTopUp
@@ -4704,6 +5038,9 @@ paths:
                 updated_at: '2026-11-23T12:00:00Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Create top-up
   /admin/billing/top_ups/{top_up_id}:
     parameters:
     - name: top_up_id
@@ -4745,6 +5082,9 @@ paths:
                 updated_at: '2026-11-23T12:04:00Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Get top-up
   /admin/billing/auto_refill:
     get:
       operationId: getAutoRefill
@@ -4767,6 +5107,9 @@ paths:
                 $ref: '#/components/schemas/AutoRefillPolicy'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Get auto-refill rule
     put:
       operationId: putAutoRefill
       tags:
@@ -4788,6 +5131,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `billing:refill`. Accepted credentials: a signed-in administrator.
+      x-mint:
+        metadata:
+          sidebarTitle: Update auto-refill rule
   /admin/billing/auto_refill/cards:
     get:
       operationId: getRefillCards
@@ -4810,6 +5156,9 @@ paths:
                 $ref: '#/components/schemas/RefillCards'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: List payment cards
   /admin/callback_endpoints:
     get:
       operationId: listCallbackEndpoints
@@ -4853,6 +5202,9 @@ paths:
                 next_cursor: null
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: List callback destinations
   /admin/callback_endpoints/{endpoint_id}/reenable:
     parameters:
     - $ref: '#/components/parameters/CallbackEndpointId'
@@ -4893,6 +5245,9 @@ paths:
                   next_probe_at: null
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Re-enable destination
   /admin/callback_endpoints/{endpoint_id}/dead_letters:
     parameters:
     - $ref: '#/components/parameters/CallbackEndpointId'
@@ -4946,6 +5301,9 @@ paths:
                 next_cursor: null
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: List failed callbacks
   /admin/callback_endpoints/{endpoint_id}/dead_letters/replay:
     parameters:
     - $ref: '#/components/parameters/CallbackEndpointId'
@@ -4993,6 +5351,9 @@ paths:
                 more: false
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Replay failed callbacks
   /admin/webhooks:
     get:
       operationId: listWebhookEndpoints
@@ -5037,6 +5398,9 @@ paths:
                 next_cursor: null
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: List webhook endpoints
     post:
       operationId: createWebhookEndpoint
       tags:
@@ -5119,6 +5483,9 @@ paths:
                 updated_at: '2026-11-23T18:04:05.000000Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Create webhook endpoint
   /admin/webhooks/{webhook_id}:
     parameters:
     - $ref: '#/components/parameters/WebhookId'
@@ -5160,6 +5527,9 @@ paths:
                 updated_at: '2026-11-23T18:04:05.000000Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Get webhook endpoint
     patch:
       operationId: updateWebhookEndpoint
       tags:
@@ -5208,6 +5578,9 @@ paths:
                 updated_at: '2026-11-23T18:04:05.000000Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Update webhook endpoint
     delete:
       operationId: deleteWebhookEndpoint
       tags:
@@ -5225,6 +5598,9 @@ paths:
               $ref: '#/components/headers/RequestId'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Delete webhook endpoint
   /admin/webhooks/{webhook_id}/rotate_secret:
     parameters:
     - $ref: '#/components/parameters/WebhookId'
@@ -5298,6 +5674,9 @@ paths:
                 updated_at: '2026-11-23T18:04:05.000000Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Rotate signing secret
   /admin/webhooks/{webhook_id}/deliveries:
     parameters:
     - $ref: '#/components/parameters/WebhookId'
@@ -5337,6 +5716,9 @@ paths:
                 next_cursor: null
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: List deliveries
   /admin/webhooks/{webhook_id}/deliveries/{delivery_id}/replay:
     parameters:
     - $ref: '#/components/parameters/WebhookId'
@@ -5381,6 +5763,9 @@ paths:
                 delivered_at: null
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Replay delivery
   /admin/webhooks/{webhook_id}/reenable:
     parameters:
     - $ref: '#/components/parameters/WebhookId'
@@ -5425,6 +5810,9 @@ paths:
                 updated_at: '2026-11-23T18:04:05.000000Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Re-enable webhook
   /admin/webhooks/{webhook_id}/dead_letters:
     parameters:
     - $ref: '#/components/parameters/WebhookId'
@@ -5478,6 +5866,9 @@ paths:
                 next_cursor: null
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: List failed deliveries
   /admin/webhooks/{webhook_id}/dead_letters/replay:
     parameters:
     - $ref: '#/components/parameters/WebhookId'
@@ -5522,6 +5913,9 @@ paths:
                 more: false
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Replay failed deliveries
   /admin/subaccounts:
     get:
       operationId: listSubaccounts
@@ -5547,6 +5941,9 @@ paths:
                 $ref: '#/components/schemas/SubaccountList'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: List subaccounts
     post:
       operationId: createSubaccount
       tags:
@@ -5581,6 +5978,9 @@ paths:
                 $ref: '#/components/schemas/SubaccountWithToken'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Create subaccount
   /admin/subaccounts/{subaccount_id}:
     parameters:
     - name: subaccount_id
@@ -5607,6 +6007,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `subaccounts:manage`. Accepted credentials: a signed-in administrator, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get subaccount
     patch:
       operationId: updateSubaccount
       tags:
@@ -5636,6 +6039,9 @@ paths:
                 $ref: '#/components/schemas/Subaccount'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Update subaccount
     delete:
       operationId: closeSubaccount
       tags:
@@ -5661,6 +6067,9 @@ paths:
               $ref: '#/components/headers/RequestId'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Close subaccount
   /admin/keys:
     get:
       operationId: listKeys
@@ -5686,6 +6095,9 @@ paths:
                 $ref: '#/components/schemas/KeyList'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: List API keys
     post:
       operationId: createKey
       tags:
@@ -5735,6 +6147,9 @@ paths:
                 $ref: '#/components/schemas/KeyWithSecret'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Create API key
   /admin/keys/{key_id}:
     parameters:
     - name: key_id
@@ -5761,6 +6176,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `keys:manage`. Accepted credentials: a signed-in administrator, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get API key
     patch:
       operationId: updateKey
       tags:
@@ -5804,6 +6222,9 @@ paths:
                 updated_at: '2026-11-24T18:04:05.123456Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Rename API key
     delete:
       operationId: revokeKey
       tags:
@@ -5819,6 +6240,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `keys:manage`. Accepted credentials: a signed-in administrator, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Revoke API key
   /read_receipts:
     post:
       operationId: createReadReceipt
@@ -5878,6 +6302,9 @@ paths:
                 updated_at: '2026-11-24T18:04:05Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Mark conversation read
   /read_receipts/{read_receipt_id}:
     parameters:
     - name: read_receipt_id
@@ -5914,6 +6341,9 @@ paths:
                 updated_at: '2026-11-24T18:04:06Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Get read receipt
   /opt_outs:
     get:
       operationId: listOptOuts
@@ -5951,6 +6381,9 @@ paths:
                 next_cursor: null
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: List opt-outs
   /opt_outs/{number}:
     parameters:
     - name: number
@@ -6006,6 +6439,9 @@ paths:
                 updated_at: '2026-11-25T18:04:05Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Get opt-out
     put:
       operationId: setOptOut
       tags:
@@ -6051,6 +6487,9 @@ paths:
                 updated_at: '2026-11-25T18:04:05Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Update opt-out
   /typing:
     post:
       operationId: createTyping
@@ -6123,6 +6562,9 @@ paths:
                 updated_at: '2026-11-24T18:04:05Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Set typing indicator
   /typing/{typing_id}:
     parameters:
     - name: typing_id
@@ -6161,6 +6603,9 @@ paths:
                 updated_at: '2026-11-24T18:04:06Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Get typing command
   /operations/{operation_id}:
     parameters:
     - name: operation_id
@@ -6207,6 +6652,9 @@ paths:
                 updated_at: '2026-11-23T18:04:09.123456Z'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Get operation
   /prices:
     get:
       operationId: getPrices
@@ -6338,6 +6786,9 @@ paths:
                 next_cursor: null
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: List prices
   /whatsapp/signup_links:
     post:
       operationId: createWhatsappSignupLink
@@ -6401,6 +6852,9 @@ paths:
                 $ref: '#/components/schemas/WhatsappSignupLink'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Create signup link
   /whatsapp/signup_links/{signup_link_id}:
     parameters:
     - name: signup_link_id
@@ -6427,6 +6881,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `whatsapp:connect`. Accepted credentials: a signed-in administrator, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get signup link
   /whatsapp/connections:
     get:
       operationId: listWhatsappConnections
@@ -6450,6 +6907,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `whatsapp:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: List connections
   /whatsapp/connections/{connection_id}:
     parameters:
     - name: connection_id
@@ -6476,6 +6936,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `whatsapp:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get connection
     delete:
       operationId: disconnectWhatsappConnection
       tags:
@@ -6506,6 +6969,9 @@ paths:
                 $ref: '#/components/schemas/WhatsappConnection'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Disconnect account
   /whatsapp/numbers:
     get:
       operationId: listWhatsappNumbers
@@ -6534,6 +7000,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `whatsapp:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: List numbers
   /whatsapp/numbers/{number_id}:
     parameters:
     - name: number_id
@@ -6560,6 +7029,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `whatsapp:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get number
   /whatsapp/numbers/{number_id}/register:
     parameters:
     - name: number_id
@@ -6611,6 +7083,9 @@ paths:
                 $ref: '#/components/schemas/WhatsappNumber'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Register number
   /whatsapp/messages:
     post:
       operationId: createWhatsappMessage
@@ -6723,6 +7198,9 @@ paths:
                 failed_at: null
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Send message
     get:
       operationId: listWhatsappMessages
       tags:
@@ -6772,6 +7250,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `whatsapp:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: List messages
   /whatsapp/messages/{message_id}:
     parameters:
     - name: message_id
@@ -6798,6 +7279,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `whatsapp:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get message
   /whatsapp/read_receipts:
     post:
       operationId: createWhatsappReadReceipt
@@ -6838,6 +7322,9 @@ paths:
               $ref: '#/components/headers/RequestId'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Mark message read
   /whatsapp/templates:
     get:
       operationId: listWhatsappTemplates
@@ -6873,6 +7360,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `whatsapp:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: List templates
     post:
       operationId: createWhatsappTemplate
       tags:
@@ -6920,6 +7410,9 @@ paths:
                 $ref: '#/components/schemas/WhatsappTemplate'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Create template
   /whatsapp/templates/sync:
     post:
       operationId: syncWhatsappTemplates
@@ -6957,6 +7450,9 @@ paths:
                 operation_id: OP0123456789abcdef0123456789abcdef
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Sync templates
   /whatsapp/templates/{template_id}:
     parameters:
     - name: template_id
@@ -6983,6 +7479,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `whatsapp:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get template
     delete:
       operationId: deleteWhatsappTemplate
       tags:
@@ -7004,6 +7503,9 @@ paths:
                 $ref: '#/components/schemas/WhatsappTemplate'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Delete template
   /whatsapp/contacts:
     get:
       operationId: listWhatsappContacts
@@ -7027,6 +7529,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `whatsapp:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: List contacts
   /whatsapp/contacts/{contact}:
     parameters:
     - name: contact
@@ -7055,6 +7560,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `whatsapp:read`. Accepted credentials: a signed-in person, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get contact
     patch:
       operationId: updateWhatsappContact
       tags:
@@ -7090,6 +7598,9 @@ paths:
                 $ref: '#/components/schemas/WhatsappContact'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Update opt-out
     delete:
       operationId: eraseWhatsappContact
       tags:
@@ -7114,6 +7625,9 @@ paths:
                 $ref: '#/components/schemas/WhatsappContact'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Delete contact
   /whatsapp/settings:
     get:
       operationId: getWhatsappSettings
@@ -7139,6 +7653,9 @@ paths:
           $ref: '#/components/responses/Error'
       description: |
         Required permission: `settings:read`. Accepted credentials: a signed-in administrator, an API key, the account token.
+      x-mint:
+        metadata:
+          sidebarTitle: Get WhatsApp settings
     patch:
       operationId: updateWhatsappSettings
       tags:
@@ -7170,6 +7687,9 @@ paths:
                 $ref: '#/components/schemas/WhatsappSettings'
         default:
           $ref: '#/components/responses/Error'
+      x-mint:
+        metadata:
+          sidebarTitle: Update WhatsApp settings
 webhooks:
   nativeEvent:
     post:
@@ -7205,6 +7725,9 @@ webhooks:
           description: The receiver acknowledged the delivery.
         default:
           description: The endpoint did not acknowledge the delivery.
+      x-mint:
+        metadata:
+          sidebarTitle: Event payload
 components:
   securitySchemes:
     person:

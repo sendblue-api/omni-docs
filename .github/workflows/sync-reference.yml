@@ -37,14 +37,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- api-reference/openapi.yaml; then
+          if git diff --quiet -- api-reference/openapi.yaml docs.json; then
             echo "reference is up to date"; exit 0
           fi
           branch="sync/reference"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$branch"
-          git add api-reference/openapi.yaml
+          git add api-reference/openapi.yaml docs.json
           git commit -m "Sync API reference with Omni ${{ steps.build.outputs.sha }}"
           git push --force origin "$branch"
           gh pr view "$branch" --json state --jq .state 2>/dev/null | grep -q OPEN || \

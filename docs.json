@@ -193,7 +193,411 @@
       },
       {
         "tab": "API reference",
-        "openapi": "api-reference/openapi.yaml"
+        "openapi": "api-reference/openapi.yaml",
+        "groups": [
+          {
+            "group": "Messaging",
+            "pages": [
+              {
+                "group": "Messages",
+                "expanded": false,
+                "pages": [
+                  "POST /messages",
+                  "GET /messages",
+                  "GET /messages/{message_id}",
+                  "PATCH /messages/{message_id}",
+                  "DELETE /messages/{message_id}"
+                ]
+              },
+              {
+                "group": "Reactions",
+                "expanded": false,
+                "pages": [
+                  "POST /messages/{message_id}/reactions",
+                  "GET /messages/{message_id}/reactions/{reaction_id}",
+                  "DELETE /messages/{message_id}/reactions/{reaction_id}"
+                ]
+              },
+              {
+                "group": "Group chats",
+                "expanded": false,
+                "pages": [
+                  "POST /groups",
+                  "GET /groups",
+                  "GET /groups/{group_id}",
+                  "PATCH /groups/{group_id}",
+                  "POST /groups/{group_id}/participants",
+                  "DELETE /groups/{group_id}/participants/{address}"
+                ]
+              },
+              {
+                "group": "Typing & read receipts",
+                "expanded": false,
+                "pages": [
+                  "POST /read_receipts",
+                  "GET /read_receipts/{read_receipt_id}",
+                  "POST /typing",
+                  "GET /typing/{typing_id}"
+                ]
+              },
+              {
+                "group": "Media",
+                "expanded": false,
+                "pages": [
+                  "GET /messages/{message_id}/media/{media_id}",
+                  "POST /media",
+                  "GET /media/{media_id}",
+                  "DELETE /media/{media_id}",
+                  "GET /media/{media_id}/content"
+                ]
+              },
+              {
+                "group": "Opt-outs",
+                "expanded": false,
+                "pages": [
+                  "GET /opt_outs",
+                  "GET /opt_outs/{number}",
+                  "PUT /opt_outs/{number}"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "WhatsApp",
+            "pages": [
+              {
+                "group": "Connections & signup",
+                "expanded": false,
+                "pages": [
+                  "POST /whatsapp/signup_links",
+                  "GET /whatsapp/signup_links/{signup_link_id}",
+                  "GET /whatsapp/connections",
+                  "GET /whatsapp/connections/{connection_id}",
+                  "DELETE /whatsapp/connections/{connection_id}"
+                ]
+              },
+              {
+                "group": "Numbers",
+                "expanded": false,
+                "pages": [
+                  "GET /whatsapp/numbers",
+                  "GET /whatsapp/numbers/{number_id}",
+                  "POST /whatsapp/numbers/{number_id}/register"
+                ]
+              },
+              {
+                "group": "Messages",
+                "expanded": false,
+                "pages": [
+                  "POST /whatsapp/messages",
+                  "GET /whatsapp/messages",
+                  "GET /whatsapp/messages/{message_id}",
+                  "POST /whatsapp/read_receipts"
+                ]
+              },
+              {
+                "group": "Templates",
+                "expanded": false,
+                "pages": [
+                  "GET /whatsapp/templates",
+                  "POST /whatsapp/templates",
+                  "POST /whatsapp/templates/sync",
+                  "GET /whatsapp/templates/{template_id}",
+                  "DELETE /whatsapp/templates/{template_id}"
+                ]
+              },
+              {
+                "group": "Contacts",
+                "expanded": false,
+                "pages": [
+                  "GET /whatsapp/contacts",
+                  "GET /whatsapp/contacts/{contact}",
+                  "PATCH /whatsapp/contacts/{contact}",
+                  "DELETE /whatsapp/contacts/{contact}"
+                ]
+              },
+              {
+                "group": "Settings",
+                "expanded": false,
+                "pages": [
+                  "GET /whatsapp/settings",
+                  "PATCH /whatsapp/settings"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "Voice",
+            "pages": [
+              {
+                "group": "Calls",
+                "expanded": false,
+                "pages": [
+                  "POST /calls",
+                  "GET /calls",
+                  "GET /calls/{call_id}",
+                  "PATCH /calls/{call_id}",
+                  "DELETE /calls/{call_id}",
+                  "GET /calls/{call_id}/events"
+                ]
+              },
+              {
+                "group": "Recordings",
+                "expanded": false,
+                "pages": [
+                  "GET /calls/{call_id}/recordings",
+                  "POST /calls/{call_id}/recordings",
+                  "GET /recordings",
+                  "GET /conferences/{conference_id}/recordings",
+                  "GET /recordings/{recording_id}",
+                  "PATCH /recordings/{recording_id}",
+                  "DELETE /recordings/{recording_id}",
+                  "GET /recordings/{recording_id}/audio"
+                ]
+              },
+              {
+                "group": "Conferences",
+                "expanded": false,
+                "pages": [
+                  "GET /conferences",
+                  "GET /conferences/{conference_id}",
+                  "PATCH /conferences/{conference_id}",
+                  "POST /conferences/{conference_id}/participants",
+                  "GET /conferences/{conference_id}/participants",
+                  "GET /conferences/{conference_id}/participants/{participant}",
+                  "PATCH /conferences/{conference_id}/participants/{participant}",
+                  "DELETE /conferences/{conference_id}/participants/{participant}"
+                ]
+              },
+              {
+                "group": "Queues",
+                "expanded": false,
+                "pages": [
+                  "POST /queues",
+                  "GET /queues",
+                  "GET /queues/{queue_id}",
+                  "PATCH /queues/{queue_id}",
+                  "DELETE /queues/{queue_id}",
+                  "GET /queues/{queue_id}/members",
+                  "GET /queues/{queue_id}/members/{member}",
+                  "PATCH /queues/{queue_id}/members/{member}"
+                ]
+              },
+              {
+                "group": "Streams & transcription",
+                "expanded": false,
+                "pages": [
+                  "POST /calls/{call_id}/siprec",
+                  "PATCH /calls/{call_id}/siprec/{session}",
+                  "POST /calls/{call_id}/streams",
+                  "PATCH /calls/{call_id}/streams/{stream}",
+                  "POST /calls/{call_id}/transcriptions",
+                  "PATCH /calls/{call_id}/transcriptions/{session}"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "Numbers & registration",
+            "pages": [
+              {
+                "group": "Numbers",
+                "expanded": false,
+                "pages": [
+                  "GET /numbers",
+                  "POST /numbers",
+                  "GET /numbers/available",
+                  "GET /numbers/{phone_number}",
+                  "PATCH /numbers/{phone_number}",
+                  "DELETE /numbers/{phone_number}",
+                  "GET /numbers/{phone_number}/release",
+                  "GET /numbers/{phone_number}/usage",
+                  "GET /numbers/{phone_number}/campaign",
+                  "PUT /numbers/{phone_number}/campaign",
+                  "DELETE /numbers/{phone_number}/campaign"
+                ]
+              },
+              {
+                "group": "Number requests",
+                "expanded": false,
+                "pages": [
+                  "POST /numbers/orders",
+                  "GET /numbers/orders",
+                  "GET /numbers/orders/{order_id}",
+                  "DELETE /numbers/orders/{order_id}"
+                ]
+              },
+              {
+                "group": "Brands",
+                "expanded": false,
+                "pages": [
+                  "POST /brands",
+                  "GET /brands",
+                  "GET /brands/{brand_id}",
+                  "PATCH /brands/{brand_id}",
+                  "GET /brands/{brand_id}/vetting",
+                  "POST /brands/{brand_id}/vetting"
+                ]
+              },
+              {
+                "group": "Campaigns",
+                "expanded": false,
+                "pages": [
+                  "POST /campaigns",
+                  "GET /campaigns",
+                  "GET /campaigns/{campaign_id}",
+                  "PATCH /campaigns/{campaign_id}",
+                  "DELETE /campaigns/{campaign_id}",
+                  "GET /campaigns/{campaign_id}/correction",
+                  "POST /campaigns/{campaign_id}/correction"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "Account & administration",
+            "pages": [
+              {
+                "group": "Account",
+                "expanded": false,
+                "pages": [
+                  "POST /accounts",
+                  "GET /me",
+                  "GET /operations/{operation_id}"
+                ]
+              },
+              {
+                "group": "API keys",
+                "expanded": false,
+                "pages": [
+                  "GET /admin/keys",
+                  "POST /admin/keys",
+                  "GET /admin/keys/{key_id}",
+                  "PATCH /admin/keys/{key_id}",
+                  "DELETE /admin/keys/{key_id}"
+                ]
+              },
+              {
+                "group": "Subaccounts",
+                "expanded": false,
+                "pages": [
+                  "GET /admin/subaccounts",
+                  "POST /admin/subaccounts",
+                  "GET /admin/subaccounts/{subaccount_id}",
+                  "PATCH /admin/subaccounts/{subaccount_id}",
+                  "DELETE /admin/subaccounts/{subaccount_id}"
+                ]
+              },
+              {
+                "group": "Billing",
+                "expanded": false,
+                "pages": [
+                  "GET /admin/billing/balance",
+                  "GET /admin/billing/transactions",
+                  "POST /admin/billing/top_ups",
+                  "GET /admin/billing/top_ups/{top_up_id}",
+                  "GET /admin/billing/auto_refill",
+                  "PUT /admin/billing/auto_refill",
+                  "GET /admin/billing/auto_refill/cards",
+                  "GET /prices"
+                ]
+              },
+              {
+                "group": "Settings",
+                "expanded": false,
+                "pages": [
+                  "GET /admin/settings",
+                  "GET /admin/settings/device-automation",
+                  "PATCH /admin/settings/device-automation",
+                  "GET /admin/company-settings",
+                  "PATCH /admin/company-settings"
+                ]
+              },
+              {
+                "group": "Webhooks",
+                "expanded": false,
+                "pages": [
+                  "GET /admin/webhooks",
+                  "POST /admin/webhooks",
+                  "GET /admin/webhooks/{webhook_id}",
+                  "PATCH /admin/webhooks/{webhook_id}",
+                  "DELETE /admin/webhooks/{webhook_id}",
+                  "POST /admin/webhooks/{webhook_id}/rotate_secret",
+                  "GET /admin/webhooks/{webhook_id}/deliveries",
+                  "POST /admin/webhooks/{webhook_id}/deliveries/{delivery_id}/replay",
+                  "POST /admin/webhooks/{webhook_id}/reenable",
+                  "GET /admin/webhooks/{webhook_id}/dead_letters",
+                  "POST /admin/webhooks/{webhook_id}/dead_letters/replay",
+                  "WEBHOOK nativeEvent"
+                ]
+              },
+              {
+                "group": "Callback destinations",
+                "expanded": false,
+                "pages": [
+                  "GET /admin/callback_endpoints",
+                  "POST /admin/callback_endpoints/{endpoint_id}/reenable",
+                  "GET /admin/callback_endpoints/{endpoint_id}/dead_letters",
+                  "POST /admin/callback_endpoints/{endpoint_id}/dead_letters/replay"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "Company data",
+            "pages": [
+              {
+                "group": "Contacts",
+                "expanded": false,
+                "pages": [
+                  "POST /contacts",
+                  "GET /contacts",
+                  "GET /contacts/{contact_id}",
+                  "PATCH /contacts/{contact_id}",
+                  "DELETE /contacts/{contact_id}"
+                ]
+              },
+              {
+                "group": "Tags",
+                "expanded": false,
+                "pages": [
+                  "POST /tags",
+                  "GET /tags",
+                  "GET /tags/{tag_id}",
+                  "PATCH /tags/{tag_id}",
+                  "DELETE /tags/{tag_id}"
+                ]
+              },
+              {
+                "group": "Variables",
+                "expanded": false,
+                "pages": [
+                  "POST /variables",
+                  "GET /variables",
+                  "GET /variables/{variable_id}",
+                  "PATCH /variables/{variable_id}",
+                  "DELETE /variables/{variable_id}"
+                ]
+              },
+              {
+                "group": "Workflows",
+                "expanded": false,
+                "pages": [
+                  "GET /workflows",
+                  "GET /workflows/{workflow_id}"
+                ]
+              },
+              {
+                "group": "Team",
+                "expanded": false,
+                "pages": [
+                  "GET /admin/team",
+                  "GET /admin/team/{member_id}"
+                ]
+              }
+            ]
+          }
+        ]
       }
     ]
   }

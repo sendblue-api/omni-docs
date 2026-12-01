@@ -1,0 +1,427 @@
+# Sidebar organization and short labels. Endpoint summaries and URLs stay unchanged.
+- group: Messaging
+  groups:
+  - group: Messages
+    endpoints:
+    - endpoint: POST /messages
+      title: Send message
+    - endpoint: GET /messages
+      title: List messages
+    - endpoint: GET /messages/{message_id}
+      title: Get message
+    - endpoint: PATCH /messages/{message_id}
+      title: Cancel or redact message
+    - endpoint: DELETE /messages/{message_id}
+      title: Delete message
+  - group: Reactions
+    endpoints:
+    - endpoint: POST /messages/{message_id}/reactions
+      title: Add reaction
+    - endpoint: GET /messages/{message_id}/reactions/{reaction_id}
+      title: Get reaction
+    - endpoint: DELETE /messages/{message_id}/reactions/{reaction_id}
+      title: Remove reaction
+  - group: Group chats
+    endpoints:
+    - endpoint: POST /groups
+      title: Create group
+    - endpoint: GET /groups
+      title: List groups
+    - endpoint: GET /groups/{group_id}
+      title: Get group
+    - endpoint: PATCH /groups/{group_id}
+      title: Rename group
+    - endpoint: POST /groups/{group_id}/participants
+      title: Add participant
+    - endpoint: DELETE /groups/{group_id}/participants/{address}
+      title: Remove participant
+  - group: Typing & read receipts
+    endpoints:
+    - endpoint: POST /read_receipts
+      title: Mark conversation read
+    - endpoint: GET /read_receipts/{read_receipt_id}
+      title: Get read receipt
+    - endpoint: POST /typing
+      title: Set typing indicator
+    - endpoint: GET /typing/{typing_id}
+      title: Get typing command
+  - group: Media
+    endpoints:
+    - endpoint: GET /messages/{message_id}/media/{media_id}
+      title: Download attachment
+    - endpoint: POST /media
+      title: Upload media
+    - endpoint: GET /media/{media_id}
+      title: Get media
+    - endpoint: DELETE /media/{media_id}
+      title: Delete media
+    - endpoint: GET /media/{media_id}/content
+      title: Download private media
+  - group: Opt-outs
+    endpoints:
+    - endpoint: GET /opt_outs
+      title: List opt-outs
+    - endpoint: GET /opt_outs/{number}
+      title: Get opt-out
+    - endpoint: PUT /opt_outs/{number}
+      title: Update opt-out
+- group: WhatsApp
+  groups:
+  - group: Connections & signup
+    endpoints:
+    - endpoint: POST /whatsapp/signup_links
+      title: Create signup link
+    - endpoint: GET /whatsapp/signup_links/{signup_link_id}
+      title: Get signup link
+    - endpoint: GET /whatsapp/connections
+      title: List connections
+    - endpoint: GET /whatsapp/connections/{connection_id}
+      title: Get connection
+    - endpoint: DELETE /whatsapp/connections/{connection_id}
+      title: Disconnect account
+  - group: Numbers
+    endpoints:
+    - endpoint: GET /whatsapp/numbers
+      title: List numbers
+    - endpoint: GET /whatsapp/numbers/{number_id}
+      title: Get number
+    - endpoint: POST /whatsapp/numbers/{number_id}/register
+      title: Register number
+  - group: Messages
+    endpoints:
+    - endpoint: POST /whatsapp/messages
+      title: Send message
+    - endpoint: GET /whatsapp/messages
+      title: List messages
+    - endpoint: GET /whatsapp/messages/{message_id}
+      title: Get message
+    - endpoint: POST /whatsapp/read_receipts
+      title: Mark message read
+  - group: Templates
+    endpoints:
+    - endpoint: GET /whatsapp/templates
+      title: List templates
+    - endpoint: POST /whatsapp/templates
+      title: Create template
+    - endpoint: POST /whatsapp/templates/sync
+      title: Sync templates
+    - endpoint: GET /whatsapp/templates/{template_id}
+      title: Get template
+    - endpoint: DELETE /whatsapp/templates/{template_id}
+      title: Delete template
+  - group: Contacts
+    endpoints:
+    - endpoint: GET /whatsapp/contacts
+      title: List contacts
+    - endpoint: GET /whatsapp/contacts/{contact}
+      title: Get contact
+    - endpoint: PATCH /whatsapp/contacts/{contact}
+      title: Update opt-out
+    - endpoint: DELETE /whatsapp/contacts/{contact}
+      title: Delete contact
+  - group: Settings
+    endpoints:
+    - endpoint: GET /whatsapp/settings
+      title: Get WhatsApp settings
+    - endpoint: PATCH /whatsapp/settings
+      title: Update WhatsApp settings
+- group: Voice
+  groups:
+  - group: Calls
+    endpoints:
+    - endpoint: POST /calls
+      title: Place call
+    - endpoint: GET /calls
+      title: List calls
+    - endpoint: GET /calls/{call_id}
+      title: Get call
+    - endpoint: PATCH /calls/{call_id}
+      title: Redirect or end call
+    - endpoint: DELETE /calls/{call_id}
+      title: Delete call
+    - endpoint: GET /calls/{call_id}/events
+      title: List call HTTP events
+  - group: Recordings
+    endpoints:
+    - endpoint: GET /calls/{call_id}/recordings
+      title: List call recordings
+    - endpoint: POST /calls/{call_id}/recordings
+      title: Start recording
+    - endpoint: GET /recordings
+      title: List recordings
+    - endpoint: GET /conferences/{conference_id}/recordings
+      title: List conference recordings
+    - endpoint: GET /recordings/{recording_id}
+      title: Get recording
+    - endpoint: PATCH /recordings/{recording_id}
+      title: Control recording
+    - endpoint: DELETE /recordings/{recording_id}
+      title: Delete recording
+    - endpoint: GET /recordings/{recording_id}/audio
+      title: Download recording
+  - group: Conferences
+    endpoints:
+    - endpoint: GET /conferences
+      title: List conferences
+    - endpoint: GET /conferences/{conference_id}
+      title: Get conference
+    - endpoint: PATCH /conferences/{conference_id}
+      title: Update conference
+    - endpoint: POST /conferences/{conference_id}/participants
+      title: Add participant
+    - endpoint: GET /conferences/{conference_id}/participants
+      title: List participants
+    - endpoint: GET /conferences/{conference_id}/participants/{participant}
+      title: Get participant
+    - endpoint: PATCH /conferences/{conference_id}/participants/{participant}
+      title: Update participant
+    - endpoint: DELETE /conferences/{conference_id}/participants/{participant}
+      title: Remove participant
+  - group: Queues
+    endpoints:
+    - endpoint: POST /queues
+      title: Create queue
+    - endpoint: GET /queues
+      title: List queues
+    - endpoint: GET /queues/{queue_id}
+      title: Get queue
+    - endpoint: PATCH /queues/{queue_id}
+      title: Update queue
+    - endpoint: DELETE /queues/{queue_id}
+      title: Delete queue
+    - endpoint: GET /queues/{queue_id}/members
+      title: List waiting calls
+    - endpoint: GET /queues/{queue_id}/members/{member}
+      title: Get waiting call
+    - endpoint: PATCH /queues/{queue_id}/members/{member}
+      title: Remove waiting call
+  - group: Streams & transcription
+    endpoints:
+    - endpoint: POST /calls/{call_id}/siprec
+      title: Start SIPREC session
+    - endpoint: PATCH /calls/{call_id}/siprec/{session}
+      title: Stop SIPREC session
+    - endpoint: POST /calls/{call_id}/streams
+      title: Start media stream
+    - endpoint: PATCH /calls/{call_id}/streams/{stream}
+      title: Stop media stream
+    - endpoint: POST /calls/{call_id}/transcriptions
+      title: Start transcription
+    - endpoint: PATCH /calls/{call_id}/transcriptions/{session}
+      title: Stop transcription
+- group: Numbers & registration
+  groups:
+  - group: Numbers
+    endpoints:
+    - endpoint: GET /numbers
+      title: List numbers
+    - endpoint: POST /numbers
+      title: Buy number
+    - endpoint: GET /numbers/available
+      title: Search available numbers
+    - endpoint: GET /numbers/{phone_number}
+      title: Get number
+    - endpoint: PATCH /numbers/{phone_number}
+      title: Update number
+    - endpoint: DELETE /numbers/{phone_number}
+      title: Release number
+    - endpoint: GET /numbers/{phone_number}/release
+      title: Get release status
+    - endpoint: GET /numbers/{phone_number}/usage
+      title: Get line usage
+    - endpoint: GET /numbers/{phone_number}/campaign
+      title: Get number campaign
+    - endpoint: PUT /numbers/{phone_number}/campaign
+      title: Assign campaign
+    - endpoint: DELETE /numbers/{phone_number}/campaign
+      title: Remove campaign
+  - group: Number requests
+    endpoints:
+    - endpoint: POST /numbers/orders
+      title: Request iMessage numbers
+    - endpoint: GET /numbers/orders
+      title: List number requests
+    - endpoint: GET /numbers/orders/{order_id}
+      title: Get number request
+    - endpoint: DELETE /numbers/orders/{order_id}
+      title: Cancel number request
+  - group: Brands
+    endpoints:
+    - endpoint: POST /brands
+      title: Register brand
+    - endpoint: GET /brands
+      title: List brands
+    - endpoint: GET /brands/{brand_id}
+      title: Get brand
+    - endpoint: PATCH /brands/{brand_id}
+      title: Update brand
+    - endpoint: GET /brands/{brand_id}/vetting
+      title: Get vetting status
+    - endpoint: POST /brands/{brand_id}/vetting
+      title: Request brand vetting
+  - group: Campaigns
+    endpoints:
+    - endpoint: POST /campaigns
+      title: Register campaign
+    - endpoint: GET /campaigns
+      title: List campaigns
+    - endpoint: GET /campaigns/{campaign_id}
+      title: Get campaign
+    - endpoint: PATCH /campaigns/{campaign_id}
+      title: Update renewal
+    - endpoint: DELETE /campaigns/{campaign_id}
+      title: Deactivate campaign
+    - endpoint: GET /campaigns/{campaign_id}/correction
+      title: Get correction status
+    - endpoint: POST /campaigns/{campaign_id}/correction
+      title: Submit correction
+- group: Account & administration
+  groups:
+  - group: Account
+    endpoints:
+    - endpoint: POST /accounts
+      title: Create account
+    - endpoint: GET /me
+      title: Get current account
+    - endpoint: GET /operations/{operation_id}
+      title: Get operation
+  - group: API keys
+    endpoints:
+    - endpoint: GET /admin/keys
+      title: List API keys
+    - endpoint: POST /admin/keys
+      title: Create API key
+    - endpoint: GET /admin/keys/{key_id}
+      title: Get API key
+    - endpoint: PATCH /admin/keys/{key_id}
+      title: Rename API key
+    - endpoint: DELETE /admin/keys/{key_id}
+      title: Revoke API key
+  - group: Subaccounts
+    endpoints:
+    - endpoint: GET /admin/subaccounts
+      title: List subaccounts
+    - endpoint: POST /admin/subaccounts
+      title: Create subaccount
+    - endpoint: GET /admin/subaccounts/{subaccount_id}
+      title: Get subaccount
+    - endpoint: PATCH /admin/subaccounts/{subaccount_id}
+      title: Update subaccount
+    - endpoint: DELETE /admin/subaccounts/{subaccount_id}
+      title: Close subaccount
+  - group: Billing
+    endpoints:
+    - endpoint: GET /admin/billing/balance
+      title: Get balance
+    - endpoint: GET /admin/billing/transactions
+      title: List transactions
+    - endpoint: POST /admin/billing/top_ups
+      title: Create top-up
+    - endpoint: GET /admin/billing/top_ups/{top_up_id}
+      title: Get top-up
+    - endpoint: GET /admin/billing/auto_refill
+      title: Get auto-refill rule
+    - endpoint: PUT /admin/billing/auto_refill
+      title: Update auto-refill rule
+    - endpoint: GET /admin/billing/auto_refill/cards
+      title: List payment cards
+    - endpoint: GET /prices
+      title: List prices
+  - group: Settings
+    endpoints:
+    - endpoint: GET /admin/settings
+      title: Get account settings
+    - endpoint: GET /admin/settings/device-automation
+      title: Get device automation
+    - endpoint: PATCH /admin/settings/device-automation
+      title: Update device automation
+    - endpoint: GET /admin/company-settings
+      title: Get company settings
+    - endpoint: PATCH /admin/company-settings
+      title: Update company settings
+  - group: Webhooks
+    endpoints:
+    - endpoint: GET /admin/webhooks
+      title: List webhook endpoints
+    - endpoint: POST /admin/webhooks
+      title: Create webhook endpoint
+    - endpoint: GET /admin/webhooks/{webhook_id}
+      title: Get webhook endpoint
+    - endpoint: PATCH /admin/webhooks/{webhook_id}
+      title: Update webhook endpoint
+    - endpoint: DELETE /admin/webhooks/{webhook_id}
+      title: Delete webhook endpoint
+    - endpoint: POST /admin/webhooks/{webhook_id}/rotate_secret
+      title: Rotate signing secret
+    - endpoint: GET /admin/webhooks/{webhook_id}/deliveries
+      title: List deliveries
+    - endpoint: POST /admin/webhooks/{webhook_id}/deliveries/{delivery_id}/replay
+      title: Replay delivery
+    - endpoint: POST /admin/webhooks/{webhook_id}/reenable
+      title: Re-enable webhook
+    - endpoint: GET /admin/webhooks/{webhook_id}/dead_letters
+      title: List failed deliveries
+    - endpoint: POST /admin/webhooks/{webhook_id}/dead_letters/replay
+      title: Replay failed deliveries
+    - endpoint: WEBHOOK nativeEvent
+      title: Event payload
+  - group: Callback destinations
+    endpoints:
+    - endpoint: GET /admin/callback_endpoints
+      title: List callback destinations
+    - endpoint: POST /admin/callback_endpoints/{endpoint_id}/reenable
+      title: Re-enable destination
+    - endpoint: GET /admin/callback_endpoints/{endpoint_id}/dead_letters
+      title: List failed callbacks
+    - endpoint: POST /admin/callback_endpoints/{endpoint_id}/dead_letters/replay
+      title: Replay failed callbacks
+- group: Company data
+  groups:
+  - group: Contacts
+    endpoints:
+    - endpoint: POST /contacts
+      title: Create contact
+    - endpoint: GET /contacts
+      title: List contacts
+    - endpoint: GET /contacts/{contact_id}
+      title: Get contact
+    - endpoint: PATCH /contacts/{contact_id}
+      title: Update contact
+    - endpoint: DELETE /contacts/{contact_id}
+      title: Delete contact
+  - group: Tags
+    endpoints:
+    - endpoint: POST /tags
+      title: Create tag
+    - endpoint: GET /tags
+      title: List tags
+    - endpoint: GET /tags/{tag_id}
+      title: Get tag
+    - endpoint: PATCH /tags/{tag_id}
+      title: Update tag
+    - endpoint: DELETE /tags/{tag_id}
+      title: Delete tag
+  - group: Variables
+    endpoints:
+    - endpoint: POST /variables
+      title: Create variable
+    - endpoint: GET /variables
+      title: List variables
+    - endpoint: GET /variables/{variable_id}
+      title: Get variable
+    - endpoint: PATCH /variables/{variable_id}
+      title: Rename variable
+    - endpoint: DELETE /variables/{variable_id}
+      title: Delete variable
+  - group: Workflows
+    endpoints:
+    - endpoint: GET /workflows
+      title: List workflows
+    - endpoint: GET /workflows/{workflow_id}
+      title: Get workflow
+  - group: Team
+    endpoints:
+    - endpoint: GET /admin/team
+      title: List team members
+    - endpoint: GET /admin/team/{member_id}
+      title: Get team member

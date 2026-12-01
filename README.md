@@ -8,6 +8,7 @@ Source of [omni-docs.sendblue.com](https://omni-docs.sendblue.com), published by
 | `*.mdx`, `quickstart/*.mdx` | Hand-written guides and quickstarts |
 | `api-reference/openapi.yaml` | **Generated.** Live API reference — do not edit by hand |
 | `scripts/build_reference.py` | Filters Omni's contract down to live operations |
+| `scripts/reference_navigation.yaml` | Curated sections, endpoint order, and short sidebar labels |
 | `scripts/check_reference.py` | Verifies the generated spec and navigation |
 
 ## Syncing the API reference
@@ -26,7 +27,9 @@ The `Sync API reference` workflow (`.github/workflows/sync-reference.yml`) runs 
 1. Add the repository secret `OMNI_READ_TOKEN` — a fine-grained PAT with read-only **Contents** access to `sendblue-api/omni`.
 2. In **Settings → Actions → General**, enable **Allow GitHub Actions to create and approve pull requests**.
 
-Reference wording comes from Omni's contract; edit `contracts/native/openapi.yaml` in Omni to change it.
+Reference wording comes from Omni's contract; edit `contracts/native/openapi.yaml` in Omni to change it. Sidebar labels and placement belong in `scripts/reference_navigation.yaml`. The generator applies these labels with `x-mint.metadata.sidebarTitle` and updates only the API reference tab's groups in `docs.json`. It preserves the source summaries, tags, and generated URLs.
+
+Every live endpoint and the outbound webhook must be listed exactly once in the catalog. When Omni adds or removes an endpoint, the sync fails with the missing or obsolete entries so they can be placed deliberately. Run the generator after editing the catalog, and commit both `api-reference/openapi.yaml` and `docs.json`. The checker verifies exhaustive navigation and detects stale labels; do not edit generated groups by hand.
 
 ## Preview and validate locally
 
