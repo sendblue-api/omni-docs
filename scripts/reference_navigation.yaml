@@ -63,6 +63,22 @@
       title: Send RCS message
     - endpoint: GET /rcs/messages/{message_id}
       title: Get RCS message
+    - endpoint: POST /rcs/brands
+      title: Register RCS brand
+    - endpoint: GET /rcs/brands
+      title: List RCS brands
+    - endpoint: GET /rcs/brands/{brand_id}
+      title: Get RCS brand
+    - endpoint: POST /rcs/agents
+      title: Register RCS agent
+    - endpoint: GET /rcs/agents
+      title: List RCS agents
+    - endpoint: GET /rcs/agents/{agent_id}
+      title: Get RCS agent
+    - endpoint: POST /rcs/agents/{agent_id}/test_devices
+      title: Invite RCS test device
+    - endpoint: DELETE /rcs/agents/{agent_id}/test_devices/{device_id}
+      title: Remove RCS test device
   - group: Opt-outs
     endpoints:
     - endpoint: GET /opt_outs
