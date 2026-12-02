@@ -32,7 +32,7 @@ import sys
 
 import yaml
 
-from reference_navigation import build_navigation
+from reference_navigation import build_navigation, uncatalogued
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "api-reference" / "openapi.yaml"
@@ -252,10 +252,17 @@ def main():
     p.add_argument("--omni-repo")
     p.add_argument("--ref", default="origin/main")
     p.add_argument("--check", action="store_true", help="do not write; exit 1 if the committed file is stale")
+    p.add_argument("--report-unplaced", metavar="FILE",
+                   help="write the live operations missing from the navigation catalog, one per line")
     args = p.parse_args()
     text, source = load_contract(args)
     out, live, total = build(text)
+    unplaced = uncatalogued(out)
     groups = build_navigation(out)
+    if args.report_unplaced:
+        pathlib.Path(args.report_unplaced).write_text("".join(f"{endpoint}\n" for endpoint in unplaced))
+    for endpoint in unplaced:
+        print(f"not in reference_navigation.yaml, published under Uncategorized: {endpoint}", file=sys.stderr)
     config_path = ROOT / "docs.json"
     config = json.loads(config_path.read_text())
     api_tab = next(tab for tab in config["navigation"]["tabs"] if tab["tab"] == "API reference")

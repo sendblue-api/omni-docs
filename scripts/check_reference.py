@@ -12,7 +12,7 @@ import re
 import sys
 
 import yaml
-from reference_navigation import build_navigation, operations
+from reference_navigation import build_navigation, operations, uncatalogued
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 errors = []
@@ -65,6 +65,9 @@ except ValueError as error:
 for internal in ("progress.mdx", "in-flight.mdx"):
     if (ROOT / internal).exists():
         errors.append(f"{internal} is an internal page and must not be in this repository")
+# Not an error: the reference stays current. It is a reminder to place them.
+for endpoint in uncatalogued(parsed):
+    print(f"::warning::{endpoint} is not in scripts/reference_navigation.yaml; it is published under Uncategorized")
 for line in errors:
     print(line, file=sys.stderr)
 sys.exit(1 if errors else 0)
