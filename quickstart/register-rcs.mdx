@@ -9,7 +9,7 @@ An RCS agent is your verified business sender: recipients see its name, logo, an
 
 - An active Sendblue account that Sendblue has enabled for RCS registration. Until then, `POST /rcs/brands` answers `422` with `rcs_registration_not_enabled`. Contact your Sendblue representative to have it turned on.
 - A US business with an Employer Identification Number (EIN).
-- An API key or credential with `rcs:manage` and `rcs:read`, plus `messages:send` to send.
+- An API key or credential with `brands:write` and `brands:read` for the brand, `campaigns:write` and `campaigns:read` for the agent and its test devices, and `messages:send` to send. These are the permissions SMS registration uses, and a standard key has them all.
 - A named contact at the business with a personal work email. The carrier refuses shared mailboxes such as `info@` and free mail providers.
 - Two images at public HTTPS addresses: a logo of 224 by 224 pixels (PNG or JPEG, at most 50 KB) and a banner of 1440 by 448 pixels (PNG or JPEG, at most 200 KB).
 - A brand color with a contrast of at least 4.5 to 1 against white, your privacy policy URL, and your terms URL.
@@ -148,7 +148,24 @@ curl https://omni-api.sendblue.com/rcs/agents/$AGENT_ID \
 | `testing` | Registered. It can message accepted test devices. |
 | `in_review` | Submitted for carrier review. |
 | `live` | Open to public messaging. |
-| `rejected`, `failed` | Closed. `failure_code`, `failure_field`, and `failure_reason` say why. |
+| `rejected`, `failed` | Closed. `failure_code` says why and `failure_field` names the member the carrier refused. The agent stops sending at the same moment. |
+
+## When a registration fails
+
+A brand or an agent that reads `rejected` or `failed` is closed. Correct the details and create a new one under a new `Idempotency-Key`.
+
+| `failure_code` | Meaning |
+| --- | --- |
+| `missing`, `too_long`, `too_short`, `invalid_format`, `invalid_url` | The carrier refused the member named in `failure_field`. |
+| `invalid_image_dimensions`, `image_unavailable` | The logo or banner in `failure_field` has the wrong size or could not be fetched. |
+| `carrier_refused` | The carrier refused the request for another reason. |
+| `carrier_review` | The carrier's review rejected or failed the brand or agent. |
+| `brand_rejected` | The agent's brand was rejected or failed first. |
+| `outcome_unknown` | The carrier's answer to the brand's one creation attempt was lost. Create the brand again. |
+| `carrier_unavailable` | The carrier never accepted the request. |
+| `carrier_missing` | The carrier no longer has the brand or agent. |
+
+The carrier's own explanation of a rejected review is not returned by the API, because it can repeat your tax identifier or contact details. Ask your Sendblue representative for it.
 
 ## Going live
 
@@ -170,4 +187,5 @@ The carrier answers STOP and START itself with your `opt_out_message` and `opt_i
 | `422` `rcs_brand_limit` | The account already has 10 brands that were not rejected. |
 | `422` `rcs_agent_limit` | The brand already has 10 agents that were not rejected. |
 | `409` `idempotency_conflict` | The `Idempotency-Key` was used before with different details. |
+| `409` `rcs_test_device_withdrawing` | The number's earlier invitation is still being withdrawn. Try again shortly. |
 | `400` with `details.field` | That member is missing or not in the accepted form. |
