@@ -57,6 +57,12 @@
       title: Delete media
     - endpoint: GET /media/{media_id}/content
       title: Download private media
+  - group: RCS business messaging
+    endpoints:
+    - endpoint: POST /rcs/messages
+      title: Send RCS message
+    - endpoint: GET /rcs/messages/{message_id}
+      title: Get RCS message
   - group: Opt-outs
     endpoints:
     - endpoint: GET /opt_outs
@@ -325,6 +331,8 @@
       title: Update auto-refill rule
     - endpoint: GET /admin/billing/auto_refill/cards
       title: List payment cards
+    - endpoint: DELETE /admin/billing/auto_refill/cards/{card_id}
+      title: Remove payment card
     - endpoint: GET /prices
       title: List prices
   - group: Settings

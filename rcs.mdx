@@ -1,0 +1,146 @@
+---
+title: RCS business messaging
+sidebarTitle: Overview
+description: Send branded RCS text from a verified business agent, receive replies, and track delivery and read receipts.
+---
+
+Send text from a verified business sender instead of a phone number. The recipient sees your brand name, logo, and a verified badge in their messaging app, and you get delivery and read receipts for every message.
+
+<Note>
+  RCS business messaging is in early access. Sendblue registers your brand and agent with the carriers and enables it for your account. Contact your Sendblue representative to get started.
+</Note>
+
+## How it works
+
+<Steps>
+  <Step title="Sendblue registers your agent">
+    An RCS agent is your branded sender: a display name, logo, banner image, description, and contact details. Sendblue submits your business details for brand verification and carrier approval, then gives you an `agent_id`.
+  </Step>
+  <Step title="Test on enrolled devices">
+    Before carrier approval, the agent can message phones you enroll as test devices. Each tester accepts an invitation in their messaging app.
+  </Step>
+  <Step title="Send messages">
+    Call `POST /rcs/messages` with the `agent_id`, a US recipient, and the text.
+  </Step>
+  <Step title="Track delivery and replies">
+    Register a [webhook endpoint](/webhooks) for the `rcs.message.*` events, or fetch a message with `GET /rcs/messages/{message_id}`.
+  </Step>
+</Steps>
+
+## At a glance
+
+| Capability | Details |
+| --- | --- |
+| **Sender** | A verified RCS agent, identified by `agent_id`. No phone number is involved. |
+| **Recipients** | US numbers in E.164 form on an RCS-capable phone: Android, or iPhone on iOS 18 or later. |
+| **Content** | Plain text, up to 160 UTF-8 bytes. Rich cards and buttons are not available yet. |
+| **Fallback** | None. A message to a phone that can't receive RCS fails; it is not resent as SMS. |
+| **Receipts** | `sent`, `delivered`, and `read`. |
+| **Replies** | Inbound texts arrive as `rcs.message.received` events. |
+| **Billing** | One fixed price per outbound message, held when accepted and charged once the carrier confirms it was sent. Inbound messages and automatic keyword replies are free. |
+
+## Send a message
+
+### Prerequisites
+
+- A credential with `messages:send` (see [Authentication](/authentication)).
+- An `agent_id` that Sendblue has enabled for your account.
+- Available balance to cover the message hold when accepted.
+
+<Steps>
+  <Step title="Send the text">
+    Include a unique `Idempotency-Key` header so network retries never send duplicates:
+
+    ```bash
+    curl https://omni-api.sendblue.com/rcs/messages \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+      -H "Idempotency-Key: 7c1e0e0a-2f3b-4c55-9a43-0a4f5f0f2b11" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "agent_id": "a44faa7d-4798-40d2-8c6e-8a1c759ac6b2",
+        "to": "+14155550101",
+        "body": "Your verification code is 482913. It expires in 10 minutes."
+      }'
+    ```
+
+    A `201` response returns the queued message:
+
+    ```json
+    {
+      "id": "RM0123456789abcdef0123456789abcdef",
+      "agent_id": "a44faa7d-4798-40d2-8c6e-8a1c759ac6b2",
+      "number": "+14155550101",
+      "body": "Your verification code is 482913. It expires in 10 minutes.",
+      "inbound": false,
+      "status": "queued",
+      "created_at": "2026-12-02T05:47:42.826709Z",
+      "updated_at": "2026-12-02T05:47:42.826709Z",
+      "billing": "held",
+      "failure": null
+    }
+    ```
+
+    Repeating the request with the same key and body returns the original message with `200` and the header `Sendblue-Idempotent-Replay: true`.
+  </Step>
+
+  <Step title="Track delivery">
+    Subscribe a [webhook](/webhooks) to the `rcs.message.*` events, or fetch the message directly:
+
+    ```bash
+    curl https://omni-api.sendblue.com/rcs/messages/RM0123456789abcdef0123456789abcdef \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
+    ```
+
+    `status` moves through `queued` → `sent` → `delivered` → `read`. A message can also end as `failed`, with the reason in `failure`, or as `unknown` when the carrier never confirmed an outcome.
+  </Step>
+</Steps>
+
+## Statuses and billing
+
+| `status` | Meaning |
+| --- | --- |
+| `queued` | Accepted and waiting to be handed to the carrier. |
+| `sent` | The carrier sent the message toward the recipient's phone. |
+| `delivered` | The recipient's phone confirmed delivery. |
+| `read` | The recipient opened the message. |
+| `failed` | The message was not delivered. `failure` says why, for example `carrier_rejected`, `carrier_delivery_failed`, `recipient_opted_out`, or `sender_disabled`. |
+| `unknown` | The outcome could not be confirmed. |
+| `received` | An inbound message from the recipient. |
+
+`billing` is `held` while the message is in flight, `charged` once the carrier confirms it was sent, delivered, or read, and `released` when the message fails or ends as `unknown`. Inbound messages have `billing: null`.
+
+## Webhooks
+
+Register these event types on a [webhook endpoint](/webhooks):
+
+| Event | Sent when |
+| --- | --- |
+| `rcs.message.sent` | The carrier sent the message. |
+| `rcs.message.delivered` | The recipient's phone confirmed delivery. |
+| `rcs.message.read` | The recipient opened the message. |
+| `rcs.message.failed` | The message failed or its outcome could not be confirmed. |
+| `rcs.message.received` | The recipient replied. |
+
+Each event's `data` is the message as `GET /rcs/messages/{message_id}` returns it. For a reply, `inbound` is `true`, `status` is `received`, and `number` is the sender's phone number.
+
+## Opt-outs and keywords
+
+Replies of `STOP`, `START`, and `HELP` are handled for you:
+
+- **`STOP`** opts the recipient out and sends your agent's approved opt-out reply. Later sends to that number are refused with `422 unprocessable` and `details.reason: recipient_opted_out`. Other opt-out words such as `UNSUBSCRIBE`, `CANCEL`, `END`, and `QUIT` work the same way.
+- **`START`** opts the recipient back in and sends your approved opt-in reply.
+- **`HELP`** sends your approved help reply.
+
+The keyword message itself still arrives as an `rcs.message.received` event. An opt-out applies to your whole account, so it also blocks SMS to that number, and it appears in `GET /opt_outs`.
+
+## Common errors
+
+| Response | Cause |
+| --- | --- |
+| `400 invalid_request` | `body` is empty or longer than 160 bytes, or `to` is not a US number in E.164 form. |
+| `402 insufficient_funds` | The balance or spending limit doesn't cover the message. |
+| `404 not_found` | The `agent_id` doesn't belong to your account, or RCS is not enabled. |
+| `409 idempotency_conflict` | The `Idempotency-Key` was already used for a different request. |
+| `422 unprocessable` | Check `details.reason`: `recipient_opted_out`, `rcs_agent_disabled`, or `rcs_price_missing`. |
+
+See [Errors](/errors) for the full error format.
