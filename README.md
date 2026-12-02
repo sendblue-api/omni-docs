@@ -29,7 +29,7 @@ The `Sync API reference` workflow (`.github/workflows/sync-reference.yml`) runs 
 
 The generator uses Sendblue in public description prose while preserving technical identifiers, URLs, and titles. Other reference wording comes from Omni's contract; edit `contracts/native/openapi.yaml` in Omni to change it. Sidebar labels and placement belong in `scripts/reference_navigation.yaml`. The generator applies these labels with `x-mint.metadata.sidebarTitle` and updates only the API reference tab's groups in `docs.json`. It preserves the source summaries, tags, and generated URLs.
 
-Every live endpoint and the outbound webhook must be listed exactly once in the catalog. When Omni adds or removes an endpoint, the sync fails with the missing or obsolete entries so they can be placed deliberately. Run the generator after editing the catalog, and commit both `api-reference/openapi.yaml` and `docs.json`. The checker verifies exhaustive navigation and detects stale labels; do not edit generated groups by hand.
+The catalog places every live endpoint and the outbound webhook. When Omni adds an endpoint the catalog doesn't list yet, the sync still runs: the endpoint is published under **Other → Uncategorized**, titled from its contract summary, and the sync pull request names it so it can be placed deliberately. `scripts/check_reference.py` prints a warning for each one until it is placed. A catalog entry listed twice, or one for an endpoint Omni removed, still fails the sync. Run the generator after editing the catalog, and commit both `api-reference/openapi.yaml` and `docs.json`. The checker verifies exhaustive navigation and detects stale labels; do not edit generated groups by hand.
 
 ## Preview and validate locally
 
