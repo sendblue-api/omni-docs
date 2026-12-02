@@ -193,7 +193,8 @@
           {
             "group": "RCS business messaging",
             "pages": [
-              "rcs"
+              "rcs",
+              "quickstart/register-rcs"
             ]
           },
           {

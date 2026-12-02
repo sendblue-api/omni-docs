@@ -1,0 +1,171 @@
+---
+title: Register an RCS brand and agent
+description: Register your business and a branded RCS agent, enroll test phones, and send your first RCS message before carrier launch.
+---
+
+An RCS agent is your verified business sender: recipients see its name, logo, and banner instead of a phone number. You register a brand (your business) and one or more agents under it, enroll test phones, and send to them right away. Every step runs through the API.
+
+## Prerequisites
+
+- An active Sendblue account that Sendblue has enabled for RCS registration. Until then, `POST /rcs/brands` answers `422` with `rcs_registration_not_enabled`. Contact your Sendblue representative to have it turned on.
+- A US business with an Employer Identification Number (EIN).
+- An API key or credential with `rcs:manage` and `rcs:read`, plus `messages:send` to send.
+- A named contact at the business with a personal work email. The carrier refuses shared mailboxes such as `info@` and free mail providers.
+- Two images at public HTTPS addresses: a logo of 224 by 224 pixels (PNG or JPEG, at most 50 KB) and a banner of 1440 by 448 pixels (PNG or JPEG, at most 200 KB).
+- A brand color with a contrast of at least 4.5 to 1 against white, your privacy policy URL, and your terms URL.
+- A test phone that can receive RCS: Android, or iPhone on iOS 18 or later. The carrier does not accept T-Mobile or AT&T numbers as test devices.
+
+<Tip>
+  Subscribe a [webhook endpoint](/webhooks) to `rcs.brand.updated` and `rcs.agent.updated` so you hear about each change instead of polling.
+</Tip>
+
+## Step-by-step walkthrough
+
+<Steps>
+  <Step title="Register your brand">
+    Submit your business details exactly as they appear on your tax records. They go to the carrier as submitted.
+
+    ```bash
+    curl https://omni-api.sendblue.com/rcs/brands \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+      -H "Idempotency-Key: rcs-brand-acme-0001" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "display_name": "Acme Works",
+        "legal_name": "Acme Works Inc.",
+        "entity_type": "corporation",
+        "organization_type": "private_profit",
+        "website": "https://example.com/",
+        "tax_id": "12-3456789",
+        "address": {
+          "street": "1 Example Street",
+          "city": "San Francisco",
+          "region": "CA",
+          "postal_code": "94105",
+          "country": "US"
+        },
+        "contact": {
+          "first_name": "Ada",
+          "last_name": "Example",
+          "title": "CEO",
+          "email": "ada@example.com",
+          "phone_number": "+14155550100"
+        }
+      }'
+    ```
+
+    The answer is the brand with `status: "pending"`. Save its `id`. The tax ID, address, and contact are stored sealed and are not returned; `tax_id_last4` is.
+
+    The brand moves through the carrier's review on its own. `review_stage` shows where it is, and `status` ends as `verified`, `rejected`, or `failed`. You do not need to wait for `verified` to continue.
+  </Step>
+
+  <Step title="Register an agent">
+    Describe the sender recipients will see, and the replies to the STOP, START, and HELP keywords. Give at least one of `phone`, `website`, and `email`.
+
+    ```bash
+    curl https://omni-api.sendblue.com/rcs/agents \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+      -H "Idempotency-Key: rcs-agent-acme-0001" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "brand_id": "'$BRAND_ID'",
+        "display_name": "Acme Works",
+        "use_case": "transactional",
+        "description": "Order updates and support from Acme Works.",
+        "logo_url": "https://example.com/rcs/logo.png",
+        "hero_url": "https://example.com/rcs/banner.png",
+        "brand_color": "#006CCB",
+        "privacy_policy_url": "https://example.com/privacy",
+        "terms_url": "https://example.com/terms",
+        "email": { "address": "support@example.com", "label": "Email support" },
+        "opt_out_message": "You are unsubscribed from Acme Works. Reply START to resubscribe.",
+        "opt_in_message": "You are subscribed to Acme Works. Reply STOP to unsubscribe.",
+        "help_message": "For help, email support@example.com."
+      }'
+    ```
+
+    `use_case` is one of `otp`, `transactional`, `promotional`, and `multi_use`.
+
+    The answer is the agent with `status: "pending"`. Sendblue registers it with the carrier, which usually takes a few minutes. When `status` reads `testing`, the agent's `id` is the `agent_id` you send with.
+
+    If the carrier refuses something, the agent reads `rejected` and `failure_field` names the member, for example `logo_url` for an image of the wrong size. Correct it and register a new agent with a new `Idempotency-Key`.
+  </Step>
+
+  <Step title="Enroll a test phone">
+    Before launch, an agent can only message phones you enroll.
+
+    ```bash
+    curl https://omni-api.sendblue.com/rcs/agents/$AGENT_ID/test_devices \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+      -H "Content-Type: application/json" \
+      -d '{ "phone_number": "+14155550101" }'
+    ```
+
+    The phone receives an invitation in its messaging app. Once its owner accepts, the device reads `accepted` in the agent's `test_devices`.
+
+    The carrier needs a few minutes after an agent is registered before it sends invitations, so the device can read `pending` for a while. If the invitation never arrives, delete the device and add it again to send a fresh one:
+
+    ```bash
+    curl -X DELETE https://omni-api.sendblue.com/rcs/agents/$AGENT_ID/test_devices/$DEVICE_ID \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
+    ```
+
+    An agent holds at most 20 test devices.
+  </Step>
+
+  <Step title="Send your first message">
+    With an accepted test device, send as described in [RCS business messaging](/rcs):
+
+    ```bash
+    curl https://omni-api.sendblue.com/rcs/messages \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+      -H "Idempotency-Key: rcs-first-send-0001" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "agent_id": "'$AGENT_ID'",
+        "to": "+14155550101",
+        "body": "Your Acme Works order has shipped."
+      }'
+    ```
+
+    On the phone, check that the conversation shows your name and logo, then reply STOP, START, and HELP to see your replies.
+  </Step>
+</Steps>
+
+## Check on a registration
+
+```bash
+curl https://omni-api.sendblue.com/rcs/brands/$BRAND_ID \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
+
+curl https://omni-api.sendblue.com/rcs/agents/$AGENT_ID \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
+```
+
+| Agent `status` | Meaning |
+| --- | --- |
+| `pending` | Sendblue is registering the agent with the carrier. |
+| `testing` | Registered. It can message accepted test devices. |
+| `in_review` | Submitted for carrier review. |
+| `live` | Open to public messaging. |
+| `rejected`, `failed` | Closed. `failure_code`, `failure_field`, and `failure_reason` say why. |
+
+## Going live
+
+Messaging the public requires carrier vetting and launch approval for the agent. That step is not on the API yet. When your agent tests well, contact your Sendblue representative with a description of how people opt in, a few sample messages, and a short screen recording of the agent answering START, STOP, and HELP. Sendblue submits it and tells you when the agent is `live`.
+
+Carrier fees for vetting, launch, and the monthly agent fee are passed through at cost.
+
+## Opt-outs and keywords
+
+The carrier answers STOP and START itself with your `opt_out_message` and `opt_in_message`, and blocks your agent from messaging a recipient who opted out until they send START. Sendblue answers HELP with your `help_message`. An opt-out also applies to your account's other channels for that number. See [Opt-outs](/rcs#opt-outs-and-keywords).
+
+## Common errors
+
+| Answer | Meaning |
+| --- | --- |
+| `422` `rcs_registration_not_enabled` | The account has not been enabled for RCS registration. |
+| `422` `rcs_brand_rejected` | The agent names a brand that was rejected or failed. |
+| `422` `rcs_test_device_limit` | The agent already has 20 test devices. |
+| `409` `idempotency_conflict` | The `Idempotency-Key` was used before with different details. |
+| `400` with `details.field` | That member is missing or not in the accepted form. |
