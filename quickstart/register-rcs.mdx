@@ -167,5 +167,7 @@ The carrier answers STOP and START itself with your `opt_out_message` and `opt_i
 | `422` `rcs_registration_not_enabled` | The account has not been enabled for RCS registration. |
 | `422` `rcs_brand_rejected` | The agent names a brand that was rejected or failed. |
 | `422` `rcs_test_device_limit` | The agent already has 20 test devices. |
+| `422` `rcs_brand_limit` | The account already has 10 brands that were not rejected. |
+| `422` `rcs_agent_limit` | The brand already has 10 agents that were not rejected. |
 | `409` `idempotency_conflict` | The `Idempotency-Key` was used before with different details. |
 | `400` with `details.field` | That member is missing or not in the accepted form. |
