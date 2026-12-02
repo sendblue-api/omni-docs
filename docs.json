@@ -191,6 +191,12 @@
             ]
           },
           {
+            "group": "RCS business messaging",
+            "pages": [
+              "rcs"
+            ]
+          },
+          {
             "group": "Calling",
             "pages": [
               "calling",
@@ -268,6 +274,14 @@
                   "GET /media/{media_id}",
                   "DELETE /media/{media_id}",
                   "GET /media/{media_id}/content"
+                ]
+              },
+              {
+                "group": "RCS business messaging",
+                "expanded": false,
+                "pages": [
+                  "POST /rcs/messages",
+                  "GET /rcs/messages/{message_id}"
                 ]
               },
               {
@@ -518,6 +532,7 @@
                   "GET /admin/billing/auto_refill",
                   "PUT /admin/billing/auto_refill",
                   "GET /admin/billing/auto_refill/cards",
+                  "DELETE /admin/billing/auto_refill/cards/{card_id}",
                   "GET /prices"
                 ]
               },
