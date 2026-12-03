@@ -3,7 +3,7 @@ title: Register an RCS brand and agent
 description: Register your business and a branded RCS agent, test it on invited phones, then submit it for carrier vetting and launch. Every fee is listed here.
 ---
 
-An RCS agent is your business sender: recipients see its name, logo, and banner instead of a phone number. You register a brand (your business) and one or more agents under it, invite test phones, and message them. To message the public, you then submit the agent for carrier vetting and launch. Your account takes every step itself; there is nothing to request from Sendblue first.
+An RCS agent is your business sender: recipients see its name, logo, and banner instead of a phone number. You register a brand (your business) and one or more agents under it, invite test phones, and message them. To message the public, you then submit the agent for carrier vetting and launch. Nobody at Sendblue needs to enable your account: your first brand enrolls it.
 
 <Warning>
   A brand or agent registered with the carrier can't be deleted, by you or by Sendblue. Check every detail before you submit it.
@@ -360,7 +360,7 @@ The agent shows its latest `vetting` and `launch` orders, and each change of an 
 | `submitted` | The carrier took the order. `charged` says whether the fee was charged. |
 | `refused` | The carrier refused the order, it was never sent, or Sendblue confirmed the carrier did not take it. The hold was released and a new order may be placed. |
 
-Every fee movement is also an entry in `GET /admin/billing/transactions` (which needs `billing:history`): `reserve` when a fee is held, `capture` when it is charged, and `release` when the hold is returned.
+Every fee movement is also an entry in `GET /admin/billing/transactions` (which needs `billing:history` on the root account): `reserve` when a fee is held, `capture` when it is charged, and `release` when the hold is returned.
 
 ### The monthly agent fee
 
@@ -390,7 +390,7 @@ The answer shows `status`, `monthly_price`, `started_at`, `next_charge_at`, `end
 
 ## Opt-outs and keywords
 
-The carrier answers STOP and START itself with your `opt_out_message` and `opt_in_message`, and blocks your agent's sends to a recipient who opted out. Sendblue answers HELP with your `help_message`. An opt-out applies to your whole account: sends to that number from your other senders, such as SMS numbers, are refused too. See [Opt-outs and keywords](/rcs#opt-outs-and-keywords).
+The carrier answers STOP and START itself with your `opt_out_message` and `opt_in_message`, and blocks your agent's sends to a recipient who opted out. Sendblue answers HELP with your `help_message`, at most once every five minutes per number and 100 times an hour per agent. An opt-out applies to your whole account: sends to that number from your other senders, such as SMS numbers, are refused too. See [Opt-outs and keywords](/rcs#opt-outs-and-keywords).
 
 ## Common errors
 

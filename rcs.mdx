@@ -129,7 +129,7 @@ Replies of `STOP`, `START`, and `HELP` are handled for you:
 
 - **`STOP`** opts the recipient out of your account, and the carrier answers with your agent's `opt_out_message`. Later sends to that number are refused with `422 unprocessable` and `details.reason: recipient_opted_out`.
 - **`START`** opts the recipient back in, and the carrier answers with your agent's `opt_in_message`.
-- **`HELP`** gets your agent's `help_message` from Sendblue.
+- **`HELP`** gets your agent's `help_message` from Sendblue, at most once every five minutes per number and 100 times an hour per agent.
 
 `STOPALL`, `STOP ALL`, `UNSUBSCRIBE`, `CANCEL`, `OPT OUT`, `REVOKE`, `END`, and `QUIT` also opt the recipient out of your account, and `UNSTOP` opts them back in. The reply must be exactly the word; case and surrounding spaces don't matter.
 
