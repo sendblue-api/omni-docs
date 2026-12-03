@@ -31,6 +31,20 @@ The generator uses Sendblue in public description prose while preserving technic
 
 The catalog places every live endpoint and the outbound webhook. When Omni adds an endpoint the catalog doesn't list yet, the sync still runs: the endpoint is published under **Other → Uncategorized**, titled from its contract summary, and the sync pull request names it so it can be placed deliberately. `scripts/check_reference.py` prints a warning for each one until it is placed. A catalog entry listed twice, or one for an endpoint Omni removed, still fails the sync. Run the generator after editing the catalog, and commit both `api-reference/openapi.yaml` and `docs.json`. The checker verifies exhaustive navigation and detects stale labels; do not edit generated groups by hand.
 
+## Syncing the Wallet API reference
+
+The **Wallet** group of the API reference documents a separate service, the Sendblue Wallet API (`https://wallet.sendblue.com/api/v1`, its own workspace API keys). Its source of truth is `apps/wallet-api/openapi.yaml` in `sendblue-api/omni`. `scripts/build_wallet_reference.py` keeps only the customer endpoints under `/api/v1` (no pass downloads, Apple Wallet web service, hosted install pages, Google Wallet handoff or internal job runner), adds the Wallet host and key notice to every operation, and writes `api-reference/wallet-openapi.yaml` and the Wallet group in `docs.json`. Sidebar groups, short titles and URL tags live in `scripts/wallet_navigation.yaml`; a Wallet endpoint missing from it fails the build, so a new endpoint gets a deliberate place.
+
+When the Wallet OpenAPI changes, run one command and commit both files:
+
+```bash
+python3 scripts/build_wallet_reference.py --omni-repo ../omni          # from a local checkout
+python3 scripts/build_wallet_reference.py                              # from GitHub via gh
+python3 scripts/build_wallet_reference.py --omni-repo ../omni --check  # exit 1 if stale
+```
+
+The hourly Omni sync leaves the Wallet group alone: `scripts/build_reference.py` keeps any reference group that carries its own `openapi` file, and `scripts/check_reference.py` checks the Wallet file and its navigation separately.
+
 ## Preview and validate locally
 
 The Mintlify CLI requires Node 20.17+ (Node 22 LTS recommended; Node 25 is not supported).

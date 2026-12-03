@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "Sendblue Omni API",
-  "description": "Messaging and calling with SMS, iMessage, WhatsApp, RCS, voice, recordings, and webhooks.",
+  "description": "Messaging and calling with SMS, iMessage, WhatsApp, RCS, voice, Wallet passes, recordings, and webhooks.",
   "logo": {
     "light": "/logo/sendblue-mark.svg",
     "dark": "/logo/sendblue-mark.svg",
@@ -101,6 +101,10 @@
           {
             "label": "RCS business messaging",
             "href": "/rcs"
+          },
+          {
+            "label": "Wallet passes",
+            "href": "/wallet"
           }
         ]
       },
@@ -207,6 +211,13 @@
               "quickstart/calls",
               "quickstart/record-a-call",
               "quickstart/warm-handoff"
+            ]
+          },
+          {
+            "group": "Wallet passes",
+            "pages": [
+              "wallet",
+              "quickstart/wallet-pass"
             ]
           },
           {
@@ -631,6 +642,94 @@
                 "pages": [
                   "GET /admin/team",
                   "GET /admin/team/{member_id}"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "Wallet",
+            "openapi": "api-reference/wallet-openapi.yaml",
+            "pages": [
+              {
+                "group": "API keys",
+                "expanded": false,
+                "pages": [
+                  "POST /api/v1/keys",
+                  "GET /api/v1/keys",
+                  "DELETE /api/v1/keys/{id}"
+                ]
+              },
+              {
+                "group": "Artwork & templates",
+                "expanded": false,
+                "pages": [
+                  "POST /api/v1/assets",
+                  "POST /api/v1/templates",
+                  "GET /api/v1/templates",
+                  "GET /api/v1/templates/{id}",
+                  "PUT /api/v1/templates/{id}",
+                  "DELETE /api/v1/templates/{id}"
+                ]
+              },
+              {
+                "group": "Passes",
+                "expanded": false,
+                "pages": [
+                  "POST /api/v1/passes",
+                  "GET /api/v1/passes",
+                  "GET /api/v1/passes/{id}",
+                  "PATCH /api/v1/passes/{id}",
+                  "POST /api/v1/passes/{id}/expire",
+                  "POST /api/v1/passes/{id}/void"
+                ]
+              },
+              {
+                "group": "Registrations",
+                "expanded": false,
+                "pages": [
+                  "PUT /api/v1/registrant-passes/{registrationId}",
+                  "GET /api/v1/registrant-passes/{registrationId}",
+                  "GET /api/v1/registrant-passes",
+                  "POST /api/v1/registrant-passes/{registrationId}/claim",
+                  "PUT /api/v1/registrant-passes/{registrationId}/delivery",
+                  "POST /api/v1/aevent/{templateId}"
+                ]
+              },
+              {
+                "group": "Events",
+                "expanded": false,
+                "pages": [
+                  "GET /api/v1/events",
+                  "GET /api/v1/events/{eventId}",
+                  "PUT /api/v1/events/{eventId}",
+                  "GET /api/v1/events/{eventId}/registrants",
+                  "GET /api/v1/events/{eventId}/roster",
+                  "PUT /api/v1/events/{eventId}/roster"
+                ]
+              },
+              {
+                "group": "Webhooks",
+                "expanded": false,
+                "pages": [
+                  "POST /api/v1/webhooks",
+                  "GET /api/v1/webhooks",
+                  "DELETE /api/v1/webhooks/{id}"
+                ]
+              },
+              {
+                "group": "Usage",
+                "expanded": false,
+                "pages": [
+                  "GET /api/v1/usage"
+                ]
+              },
+              {
+                "group": "Signing",
+                "expanded": false,
+                "pages": [
+                  "GET /api/v1/signer",
+                  "PUT /api/v1/signer",
+                  "DELETE /api/v1/signer"
                 ]
               }
             ]
