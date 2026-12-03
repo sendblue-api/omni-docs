@@ -1,19 +1,41 @@
 ---
 title: Register an RCS brand and agent
-description: Register your business and a branded RCS agent, enroll test phones, and send your first RCS message before carrier launch.
+description: Register your business and a branded RCS agent, test it on invited phones, then submit it for carrier vetting and launch. Every fee is listed here.
 ---
 
-An RCS agent is your verified business sender: recipients see its name, logo, and banner instead of a phone number. You register a brand (your business) and one or more agents under it, enroll test phones, and send to them right away. Every step runs through the API.
+An RCS agent is your business sender: recipients see its name, logo, and banner instead of a phone number. You register a brand (your business) and one or more agents under it, invite test phones, and message them. To message the public, you then submit the agent for carrier vetting and launch. Your account takes every step itself; there is nothing to request from Sendblue first.
+
+<Warning>
+  A brand or agent registered with the carrier can't be deleted, by you or by Sendblue. Check every detail before you submit it.
+</Warning>
+
+## Fees
+
+All amounts are in US dollars and come out of your balance.
+
+| What | Fee | When |
+| --- | --- | --- |
+| Registering a brand | Free | |
+| Registering an agent | Free | |
+| Inviting test phones | Free | |
+| Carrier vetting | 100.00, once per agent | Held when you submit the agent for vetting, and charged when the carrier accepts the submission. See [Go live](#go-live). |
+| Carrier approval | 500.00, once per agent | Held when you submit the agent for launch, and charged when T-Mobile approves the agent. See [Go live](#go-live) for when it is returned instead. |
+| Monthly agent fee | 100.00 a month, per launched agent | The first month is charged when the carrier accepts the launch, then each month on the same day and time (UTC). See [The monthly agent fee](#the-monthly-agent-fee). |
+| Each RCS message you send, test phones included | 0.022 | Held when the message is accepted, and charged once the carrier confirms it was sent. |
+
+Inbound messages and the automatic reply to HELP are free. 0.022 is the default RCS message price; an account with a price of its own pays that instead.
+
+`GET /prices?include=rcs` lists the vetting and carrier approval prices only once your first brand has enrolled your account in RCS registration. The monthly price shows on the agent's subscription after launch, and the RCS message price is not listed in `GET /prices`.
 
 ## Prerequisites
 
-- An active Sendblue account that Sendblue has enabled for RCS registration. Until then, `POST /rcs/brands` answers `422` with `rcs_registration_not_enabled`. Contact your Sendblue representative to have it turned on.
+- A Sendblue API account (see [Set up your account](/quickstart/setup)). Your company must have paid into its balance at least once, with a top-up or an automatic refill; credit granted by Sendblue doesn't count. Until it has, your first `POST /rcs/brands` answers `422` with `rcs_registration_payment_required` and stores nothing; add funds with a payment, then send it again (the same `Idempotency-Key` works).
 - A US business with an Employer Identification Number (EIN).
-- An API key or credential with `brands:write` and `brands:read` for the brand, `campaigns:write` and `campaigns:read` for the agent and its test devices, and `messages:send` to send. These are the permissions SMS registration uses, and a standard key has them all.
-- A named contact at the business with a personal work email. The carrier refuses shared mailboxes such as `info@` and free mail providers.
+- An API key or credential with `brands:write` and `brands:read` for the brand, `campaigns:write` and `campaigns:read` for the agent, its test devices, and the paid steps, and `messages:send` to send. These are the permissions SMS registration uses, and a standard key has them all.
+- A named contact at the business with a work email address. The carrier refuses shared mailboxes and free mail providers.
 - Two images at public HTTPS addresses: a logo of 224 by 224 pixels (PNG or JPEG, at most 50 KB) and a banner of 1440 by 448 pixels (PNG or JPEG, at most 200 KB).
 - A brand color with a contrast of at least 4.5 to 1 against white, your privacy policy URL, and your terms URL.
-- A test phone that can receive RCS: Android, or iPhone on iOS 18 or later. The carrier does not accept T-Mobile or AT&T numbers as test devices.
+- A test phone with a US number that can receive RCS. The carrier does not accept T-Mobile or AT&T numbers as test devices.
 
 <Tip>
   Subscribe a [webhook endpoint](/webhooks) to `rcs.brand.updated` and `rcs.agent.updated` so you hear about each change instead of polling.
@@ -23,7 +45,7 @@ An RCS agent is your verified business sender: recipients see its name, logo, an
 
 <Steps>
   <Step title="Register your brand">
-    Submit your business details exactly as they appear on your tax records. They go to the carrier as submitted.
+    Submit your business details exactly as they appear on your tax records. They go to the carrier as submitted; nobody at Sendblue reviews them first.
 
     ```bash
     curl https://omni-api.sendblue.com/rcs/brands \
@@ -54,9 +76,9 @@ An RCS agent is your verified business sender: recipients see its name, logo, an
       }'
     ```
 
-    The answer is the brand with `status: "pending"`. Save its `id`. The tax ID, address, and contact are stored sealed and are not returned; `tax_id_last4` is.
+    A `201` returns the brand with `status: "pending"`. Save its `id`. The tax ID, address, and contact are stored sealed and are not returned; `tax_id_last4` is.
 
-    The brand moves through the carrier's review on its own. `review_stage` shows where it is, and `status` ends as `verified`, `rejected`, or `failed`. You do not need to wait for `verified` to continue.
+    The brand moves through the carrier's review on its own. `review_stage` shows where it is, and `status` ends as `verified`, `rejected`, or `failed`. You don't need to wait for `verified` to continue: an agent can be registered and tested while its brand is in review.
   </Step>
 
   <Step title="Register an agent">
@@ -86,13 +108,13 @@ An RCS agent is your verified business sender: recipients see its name, logo, an
 
     `use_case` is one of `otp`, `transactional`, `promotional`, and `multi_use`.
 
-    The answer is the agent with `status: "pending"`. Sendblue registers it with the carrier, which usually takes a few minutes. When `status` reads `testing`, the agent's `id` is the `agent_id` you send with.
+    A `201` returns the agent with `status: "pending"`. Sendblue registers it with the carrier once the carrier has accepted the brand for review. When `status` reads `testing`, the agent's `id` is the `agent_id` you send with.
 
-    If the carrier refuses something, the agent reads `rejected` and `failure_field` names the member, for example `logo_url` for an image of the wrong size. Correct it and register a new agent with a new `Idempotency-Key`.
+    If the carrier refuses something, the agent reads `rejected`, and `failure_field` names the member when the carrier named one, for example `logo_url` for an image of the wrong size. Correct it and register a new agent with a new `Idempotency-Key`.
   </Step>
 
-  <Step title="Enroll a test phone">
-    Before launch, an agent can only message phones you enroll.
+  <Step title="Invite a test phone">
+    While the agent is `testing`, it can message test phones whose owners accepted its invitation.
 
     ```bash
     curl https://omni-api.sendblue.com/rcs/agents/$AGENT_ID/test_devices \
@@ -101,16 +123,16 @@ An RCS agent is your verified business sender: recipients see its name, logo, an
       -d '{ "phone_number": "+14155550101" }'
     ```
 
-    The phone receives an invitation in its messaging app. Once its owner accepts, the device reads `accepted` in the agent's `test_devices`.
+    The phone receives an invitation in its messaging app. When its owner accepts, the device reads `accepted` in the agent's `test_devices`; when the owner declines, it reads `declined`.
 
-    The carrier needs a few minutes after an agent is registered before it sends invitations, so the device can read `pending` for a while. If the invitation never arrives, delete the device and add it again to send a fresh one:
+    The carrier needs several minutes after an agent is registered before it takes invitations, so the device stays `pending` until then. To send a fresh invitation, for example after a decline or when one never arrived, delete the device and add the number again:
 
     ```bash
     curl -X DELETE https://omni-api.sendblue.com/rcs/agents/$AGENT_ID/test_devices/$DEVICE_ID \
       -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
     ```
 
-    An agent holds at most 20 test devices.
+    Until the carrier has withdrawn the deleted invitation, adding the number again answers `409` with `rcs_test_device_withdrawing`; try again shortly. An agent holds at most 20 test devices.
   </Step>
 
   <Step title="Send your first message">
@@ -128,9 +150,13 @@ An RCS agent is your verified business sender: recipients see its name, logo, an
       }'
     ```
 
-    On the phone, check that the conversation shows your name and logo, then reply STOP, START, and HELP to see your replies.
+    Each message is charged at your RCS message price (see [Fees](#fees)). On the phone, check that the conversation shows your name and logo, then reply STOP, START, and HELP to see your replies. Record the screen while you do: the launch application asks for a video of the agent answering START, STOP, and HELP on a test device.
   </Step>
 </Steps>
+
+## In the dashboard
+
+In the Sendblue [Beta dashboard](https://beta.sendblue.com), **Settings > RCS** covers the free steps: registering a brand, registering agents under it, and inviting and withdrawing test phones, with the status of each. Workspace admins make changes; managers can view them. Sending, vetting, launch, and the monthly fee are not on that page; use the API for them.
 
 ## Check on a registration
 
@@ -142,17 +168,29 @@ curl https://omni-api.sendblue.com/rcs/agents/$AGENT_ID \
   -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
 ```
 
-| Agent `status` | Meaning |
-| --- | --- |
-| `pending` | Sendblue is registering the agent with the carrier. |
-| `testing` | Registered. It can message accepted test devices. |
-| `in_review` | Submitted for carrier review. |
-| `live` | Open to public messaging. |
-| `rejected`, `failed` | Closed. `failure_code` says why and `failure_field` names the member the carrier refused. The agent stops sending at the same moment. |
+| Brand `status` | Meaning | What you can do |
+| --- | --- | --- |
+| `pending` | Sendblue is creating the brand with the carrier, or the carrier is reviewing it. | Register agents and test them. |
+| `verified` | The carrier verified the brand. | Keep going. |
+| `rejected` | Closed: the carrier refused the details, or its review rejected them. | Correct the details and register a new brand under a new `Idempotency-Key`. |
+| `failed` | Closed without a carrier rejection. `failure_code` says why. | Register a new brand under a new `Idempotency-Key`, and register your agents under it. |
+
+| Agent `status` | Meaning | What you can do |
+| --- | --- | --- |
+| `pending` | Sendblue is registering the agent with the carrier. | Wait. You can already invite test phones; they stay `pending` until the carrier takes invitations. |
+| `testing` | Registered with the carrier. It can message test phones that accepted its invitation. | Test it, then submit it for vetting (see [Go live](#go-live)). |
+| `in_review` | Submitted to the carrier for review. `sections` shows the carrier's review of each section. | Follow the review, and submit the launch once the vetting order reads `submitted`. |
+| `live` | The carrier made the agent live: it can message the public. | Send. |
+| `rejected` | Closed: the carrier rejected the agent or refused a member, or its brand was rejected. It stops sending at the same moment. | Correct the details and register a new agent under a new `Idempotency-Key`. |
+| `failed` | Closed without a carrier rejection. `failure_code` says why. It stops sending at the same moment. | Register a new agent under a new `Idempotency-Key`. |
+
+`review_stage` is the carrier's own state of the brand or agent, lower-cased, once it exists at the carrier.
+
+Each test device in the agent's `test_devices` reads `pending` until its owner answers, then `accepted` or `declined`. A device you deleted, or whose invitation the carrier refused, is no longer listed.
 
 ## When a registration fails
 
-A brand or an agent that reads `rejected` or `failed` is closed. Correct the details and create a new one under a new `Idempotency-Key`.
+A brand or an agent that reads `rejected` or `failed` is final. Correct the details and create a new one under a new `Idempotency-Key`; it counts toward your [limits](#limits). When a brand is rejected or fails, each of its agents ends the same way (`brand_rejected` or `brand_failed`) and stops sending.
 
 | `failure_code` | Meaning |
 | --- | --- |
@@ -160,32 +198,221 @@ A brand or an agent that reads `rejected` or `failed` is closed. Correct the det
 | `invalid_image_dimensions`, `image_unavailable` | The logo or banner in `failure_field` has the wrong size or could not be fetched. |
 | `carrier_refused` | The carrier refused the request for another reason. |
 | `carrier_review` | The carrier's review rejected or failed the brand or agent. |
-| `brand_rejected` | The agent's brand was rejected or failed first. |
-| `outcome_unknown` | The carrier's answer to the brand's one creation attempt was lost. Create the brand again. |
-| `carrier_unavailable` | The carrier never accepted the request. |
+| `brand_rejected` | The carrier rejected the agent's brand. |
+| `brand_failed` | The agent's brand failed without a carrier rejection. Create a new brand and register the agent under it. |
+| `outcome_unknown` | The answer to the one request that creates the brand, or the agent's messaging profile, was lost, so it may or may not exist at the carrier. Sendblue never sends that request twice. Create it again under a new key. |
+| `carrier_unavailable` | Sendblue could not confirm a step with the carrier within its attempts. This does not mean the carrier never took it: an unused brand, profile, keyword reply, or agent may exist there. Creating it again is safe. |
 | `carrier_missing` | The carrier no longer has the brand or agent. |
+| `profile_refused` | The carrier refused the agent's messaging profile. |
+| `keyword_reply_refused` | The carrier refused the STOP or START reply for a reason other than its text. |
+| `keyword_reply_unconfirmed` | Sendblue's check after setting the STOP and START replies did not find both of them in place. |
+| `keyword_reply_conflict`, `agent_conflict` | The carrier holds a conflicting resource. Contact Sendblue support. |
 
-The carrier's own explanation of a rejected review is not returned by the API, because it can repeat your tax identifier or contact details. Ask your Sendblue representative for it.
+The carrier's own explanation of a rejection is not returned by the API, because it can repeat your tax identifier or contact details. Ask Sendblue support for it.
 
-## Going live
+## Limits
 
-Messaging the public requires carrier vetting and launch approval for the agent. That step is not on the API yet. When your agent tests well, contact your Sendblue representative with a description of how people opt in, a few sample messages, and a short screen recording of the agent answering START, STOP, and HELP. Sendblue submits it and tells you when the agent is `live`.
+Every brand and agent you register counts toward these limits for good, rejected and failed ones included.
 
-Carrier fees for vetting, launch, and the monthly agent fee are passed through at cost.
+| Limit | Number | Refusal (`422`) |
+| --- | --- | --- |
+| Brands per account | 10 | `rcs_brand_limit` |
+| Brands per company, across all its accounts | 25 | `rcs_company_brand_limit` |
+| Agents per brand | 10 | `rcs_agent_limit` |
+| Agents per company, across all its accounts | 50 | `rcs_company_agent_limit` |
+| Test devices per agent at a time; withdrawn and refused ones leave | 20 | `rcs_test_device_limit` |
+| New test-device invitations per company in any 24 hours, withdrawn and refused ones included | 50 | `rcs_test_device_rate_limit`; try again later |
+
+## Go live
+
+<Note>
+  **Not open yet.** Until Sendblue publishes the vetting and carrier approval prices, `POST /rcs/agents/{agent_id}/vetting` and `POST /rcs/agents/{agent_id}/launch` answer `422` with `error.details.reason` `not_offered` and take nothing from your balance. When they open, the [fees above](#fees) apply.
+</Note>
+
+An agent that tests well goes public in two paid steps: carrier vetting of its basics (its public profile), then launch with its campaign description and test evidence. Each step is an order, placed with an `Idempotency-Key`, that holds its fee on your balance when you place it.
+
+<Steps>
+  <Step title="Read the prices">
+    ```bash
+    curl "https://omni-api.sendblue.com/prices?include=rcs" \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
+    ```
+
+    Once your first brand has enrolled your account in RCS registration, `include=rcs` adds `rcs.agent.vetting` and `rcs.agent.carrier_approval` to the list:
+
+    ```json
+    {
+      "product": "rcs.agent.vetting",
+      "use_case": null,
+      "unit": "registration",
+      "billing_increment": 1,
+      "minimum_increments": 1,
+      "price": { "amount": "100.00", "amount_micro_usd": 100000000, "currency": "USD" }
+    }
+    ```
+
+    Each order names the price you were shown: send `price.amount_micro_usd` as `expected_price_micro_usd`. A price that has changed since answers `409` with `price_changed`; read the prices again and send the new one. Reading prices needs `prices:read`, which a standard key has.
+  </Step>
+
+  <Step title="Submit the agent for vetting">
+    The agent must read `testing`, and no test device may have an unanswered invitation: the carrier refuses a submission until each is accepted, declined, or deleted (`422` `rcs_test_device_pending`).
+
+    ```bash
+    curl https://omni-api.sendblue.com/rcs/agents/$AGENT_ID/vetting \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+      -H "Idempotency-Key: rcs-vetting-acme-0001" \
+      -H "Content-Type: application/json" \
+      -d '{ "expected_price_micro_usd": 100000000 }'
+    ```
+
+    A `202` returns the order:
+
+    ```json
+    {
+      "id": "0b8f6c1e-2d4a-8c3b-9e5f-7a1d2c3b4e5f",
+      "kind": "vetting",
+      "status": "pending",
+      "price_micro_usd": 100000000,
+      "charged": false,
+      "failure_code": null,
+      "failure_field": null,
+      "created_at": "2026-12-03T05:47:42.826709Z",
+      "updated_at": "2026-12-03T05:47:42.826709Z"
+    }
+    ```
+
+    **The vetting fee, 100.00.** It is held on your balance when the `202` is returned, and Sendblue submits the agent's basics to the carrier once. An invitation you send after placing the order makes the order wait until that invitation is answered or deleted.
+
+    - **Charged** when the carrier accepts the submission: the order reads `submitted` with `charged: true`, and the agent then reads `in_review`.
+    - **Not covered.** If your balance, your spending limit, or unpaid debt doesn't allow the hold, the request answers `402` `insufficient_funds`. Nothing is held and no order is created.
+    - **Returned** when the carrier refuses the submission with a validation error, or when the order was never sent because the agent ended or RCS registration was switched off for your account first. The order reads `refused` with `failure_code` saying why, the hold is released, and you can place a new order.
+    - **Not confirmed.** When the carrier's answer doesn't say whether it took the submission, the order reads `in_review` with `failure_code` `confirming_with_carrier`. The hold stays, nothing is sent again, and no second vetting order can be placed until Sendblue settles it from the carrier's records: `submitted` and charged if the carrier took it, `refused` and released if it did not.
+    - **Not refunded** once charged, including when the carrier later rejects the basics.
+
+    The agent's `sections.basics` then follows the carrier's review: `submitted`, `approved`, or `rejected` (with `failure_code` `carrier_review`). To correct and resubmit a rejected section, contact Sendblue support.
+  </Step>
+
+  <Step title="Submit the agent for launch">
+    Once the vetting order reads `submitted`, submit the launch with your campaign description and test evidence. Before that, the request answers `422` `rcs_agent_vetting_required`.
+
+    ```bash
+    curl https://omni-api.sendblue.com/rcs/agents/$AGENT_ID/launch \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+      -H "Idempotency-Key: rcs-launch-acme-0001" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "expected_price_micro_usd": 500000000,
+        "campaign": {
+          "company_overview": "Acme Works sells home hardware online and ships across the US.",
+          "agent_overview": "Order confirmations, shipping updates, and support replies for Acme Works customers.",
+          "interactions": [
+            { "type": "transactional_updates" },
+            { "type": "customer_support" }
+          ],
+          "message_examples": [
+            "Your Acme Works order 1042 is confirmed.",
+            "Your Acme Works order 1042 has shipped and arrives Thursday.",
+            "Thanks for contacting Acme Works support. How can we help?"
+          ],
+          "consent": {
+            "opt_in_methods": [{ "type": "website" }],
+            "call_to_action": "Check the box at checkout to get order updates from Acme Works by text. Reply STOP to opt out.",
+            "call_to_action_url": "https://example.com/checkout",
+            "call_to_action_media_url": "https://example.com/rcs/checkout-opt-in.png",
+            "double_opt_in": false
+          }
+        },
+        "testing": {
+          "video_url": "https://example.com/rcs/keyword-test.mp4",
+          "notes": "Recorded on an accepted test device."
+        }
+      }'
+    ```
+
+    - `interactions`: one to seven, each `type` at most once, from `transactional_updates`, `customer_support`, `loyalty_or_reward`, `marketing_or_promotional`, `account_alerts`, `two_way_conversation`, and `other` (which needs a `description`).
+    - `message_examples`: three to twenty.
+    - `consent.opt_in_methods`: one to six, each `type` at most once, from `sms`, `website`, `mobile_app`, `qr_code`, `sale_point`, and `other` (which needs a `description`). A `website` opt-in needs `call_to_action_url` and `call_to_action_media_url`; a `mobile_app` opt-in needs `call_to_action_media_url`. Give `double_opt_in_message` when, and only when, `double_opt_in` is `true`.
+    - `testing.video_url`: a public HTTPS video of the agent answering START, STOP, and HELP on a test device.
+    - Each overview, description, example, and message is at most 2,000 characters, and the whole application at most 24 KiB as JSON. The keyword replies the carrier reviews are the agent's registered `opt_in_message`, `help_message`, and `opt_out_message`.
+
+    A `202` returns the order, as for vetting, with `kind: "launch"`. When the carrier accepts the launch, the order reads `submitted` and the agent's [monthly agent fee](#the-monthly-agent-fee) starts.
+
+    **The carrier approval fee, 500.00.** It is held on your balance when the `202` is returned.
+
+    - **Charged** when T-Mobile (with U.S. Cellular) approves the agent after the carrier accepted the launch: the order's `carrier_fee` reads `charged` and `charged` is `true`. Until T-Mobile decides or Sendblue settles the fee, `carrier_fee` reads `held` and the 500.00 stays held.
+    - **Returned** when T-Mobile rejects the agent, or the agent is rejected or fails before T-Mobile approves it (`carrier_fee` reads `released`). It is also returned when the carrier refuses the launch with a validation error or the order was never sent (the order reads `refused`), and when the carrier doesn't report each carrier's decision: then the hold is released as the launch is accepted and this fee is not charged (`carrier_fee` reads `unreported`; Sendblue may later mark it `released`).
+    - **Settled by Sendblue.** Sendblue can also settle a held fee from the carrier's records: charged if the carrier charged it, released if not.
+    - **Not covered.** If your balance, your spending limit, or unpaid debt doesn't allow the hold, the request answers `402` `insufficient_funds`. Nothing is held and no order is created.
+    - **Not confirmed.** When the carrier's answer doesn't say whether it took the launch, the order reads `in_review` with `failure_code` `confirming_with_carrier`. The hold stays, nothing is sent again, and Sendblue settles the order from the carrier's records. If the carrier took it, the order reads `submitted`, the monthly agent fee starts, and the 500.00 hold is released (`carrier_fee` reads `released`). If it did not, the order reads `refused` and the hold is released.
+
+    An agent has one launch. `sections.campaign` and `sections.testing` follow the carrier's review; a rejected section is resolved with Sendblue support, as the carrier directs. The agent reads `live` once the carrier makes it live.
+  </Step>
+</Steps>
+
+### Follow an order
+
+The agent shows its latest `vetting` and `launch` orders, and each change of an order or a section sends `rcs.agent.updated`.
+
+| Order `status` | Meaning |
+| --- | --- |
+| `pending` | The fee is held and Sendblue is sending the order. |
+| `in_review` | `failure_code` `confirming_with_carrier`: Sendblue is confirming with the carrier whether it took the order. The hold is kept, nothing is sent again, and no second order of this kind can be placed meanwhile. |
+| `submitted` | The carrier took the order. `charged` says whether the fee was charged. |
+| `refused` | The carrier refused the order, it was never sent, or Sendblue confirmed the carrier did not take it. The hold was released and a new order may be placed. |
+
+Every fee movement is also an entry in `GET /admin/billing/transactions` (which needs `billing:history`): `reserve` when a fee is held, `capture` when it is charged, and `release` when the hold is returned.
+
+### The monthly agent fee
+
+Sendblue charges a monthly fee for every agent whose launch the carrier accepted: 100.00 a month per launched agent, from your balance.
+
+- **When.** The months run from when the launch was submitted to the carrier. The first month is charged when the carrier accepts the launch, then each month on the same day and time in UTC; an agent launched on the 31st renews on the last day of shorter months. An agent keeps, for good, the monthly price in effect when its first month with a price began; a month that began with no price in effect is never charged.
+- **Not covered.** A month your balance can't pay is still charged, and the unpaid part becomes debt. Debt blocks new billable activity until a payment repays it: an RCS message or order then answers `402` `insufficient_funds`. If you have an automatic refill set up, Sendblue first gives it five minutes to start, and an unresolved payment up to an hour, to fund the month. The agent is not ended, and its monthly fee continues.
+- **Ending.** When the agent is rejected or fails, the fee ends before its next month. A month that has begun is not refunded. The API has no way to end a launched agent: to stop its monthly fee, contact Sendblue support. The fee continues until the agent has been ended at the carrier.
+
+Read the fee once the carrier has accepted the launch (before then, the request answers `404`):
+
+```bash
+curl https://omni-api.sendblue.com/rcs/agents/$AGENT_ID/subscription \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
+```
+
+The answer shows `status`, `monthly_price`, `started_at`, `next_charge_at`, `ended_at`, and the twelve most recent `charges`, each with its `price` and the part that became `debt`. Each month is also an `rcs_agent_fee` entry in `GET /admin/billing/transactions`, with any unpaid part as `debt_change`.
+
+| Subscription `status` | Meaning |
+| --- | --- |
+| `active` | Each month is charged when it begins. |
+| `awaiting_refill` | Your balance can't pay the month that began, and an automatic refill has a few minutes (at most an hour while a payment is unresolved) to fund it before the shortfall becomes debt. |
+| `unpriced` | No monthly price was in effect when the current month began. Nothing is charged until a month begins with one. |
+| `delayed` | A fault in this subscription's accounting delayed the charge. It is tried again hourly, and `next_charge_at` can be in the past. |
+| `ending` | The agent was rejected or failed. Nothing more is charged once the current month ends. |
+| `ended` | Nothing more is charged. |
 
 ## Opt-outs and keywords
 
-The carrier answers STOP and START itself with your `opt_out_message` and `opt_in_message`, and blocks your agent from messaging a recipient who opted out until they send START. Sendblue answers HELP with your `help_message`. An opt-out also applies to your account's other channels for that number. See [Opt-outs](/rcs#opt-outs-and-keywords).
+The carrier answers STOP and START itself with your `opt_out_message` and `opt_in_message`, and blocks your agent's sends to a recipient who opted out. Sendblue answers HELP with your `help_message`. An opt-out applies to your whole account: sends to that number from your other senders, such as SMS numbers, are refused too. See [Opt-outs and keywords](/rcs#opt-outs-and-keywords).
 
 ## Common errors
 
+For a `422`, and for a `409` other than `idempotency_conflict`, the name below is `error.details.reason`; otherwise it is `error.code`. See [Errors](/errors).
+
 | Answer | Meaning |
 | --- | --- |
-| `422` `rcs_registration_not_enabled` | The account has not been enabled for RCS registration. |
-| `422` `rcs_brand_rejected` | The agent names a brand that was rejected or failed. |
-| `422` `rcs_test_device_limit` | The agent already has 20 test devices. |
-| `422` `rcs_brand_limit` | The account already has 10 brands that were not rejected. |
-| `422` `rcs_agent_limit` | The brand already has 10 agents that were not rejected. |
-| `409` `idempotency_conflict` | The `Idempotency-Key` was used before with different details. |
+| `422` `rcs_registration_payment_required` | Your company hasn't paid into its balance yet. Add funds with a top-up or an automatic refill, then try again. |
+| `422` `rcs_registration_not_enabled` | RCS registration is switched off for this account, or Sendblue has closed new enrollments. Contact Sendblue support. |
+| `422` `rcs_brand_limit`, `rcs_company_brand_limit`, `rcs_agent_limit`, `rcs_company_agent_limit`, `rcs_test_device_limit`, `rcs_test_device_rate_limit` | A [limit](#limits) was reached. |
+| `422` `rcs_brand_rejected` | The agent names a brand the carrier rejected. |
+| `422` `rcs_brand_failed` | The agent names a brand that failed. Create a new brand and register the agent under it. |
+| `422` `rcs_agent_closed` | The agent was rejected or failed, or its brand was, so it takes no new test device, vetting, or launch. |
+| `422` `not_offered` | Vetting or launch has no price for your account. |
+| `422` `rcs_test_device_pending` | A test device has not answered its invitation. Wait for its answer or delete it. |
+| `422` `rcs_agent_not_registered` | The agent is not registered with the carrier yet. Wait until it reads `testing`. |
+| `422` `rcs_agent_already_submitted` | The carrier already has this agent's basics. |
+| `422` `rcs_agent_vetting_required` | The agent's vetting order must read `submitted` before its launch. |
+| `402` `insufficient_funds` | Your balance, your spending limit, or unpaid debt doesn't cover the fee. Nothing was held. |
+| `409` `price_changed` | The price changed. Read `GET /prices?include=rcs` and send the new price. |
+| `409` `rcs_agent_already_ordered` | The agent already has this order. Read the agent to follow it. |
 | `409` `rcs_test_device_withdrawing` | The number's earlier invitation is still being withdrawn. Try again shortly. |
-| `400` with `details.field` | That member is missing or not in the accepted form. |
+| `409` `idempotency_conflict` | The `Idempotency-Key` was used before with different details. |
+| `404` `not_found` | The brand, agent, or device isn't your account's, or, for `/subscription`, the carrier hasn't accepted the agent's launch. |
+| `400` `invalid_request` | The member in `details.field` is missing or not in the accepted form. |

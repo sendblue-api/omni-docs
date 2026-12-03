@@ -1,13 +1,13 @@
 ---
 title: RCS business messaging
 sidebarTitle: Overview
-description: Send branded RCS text from a verified business agent, receive replies, and track delivery and read receipts.
+description: Send branded RCS text from your business's agent, receive replies, and track delivery and read receipts.
 ---
 
-Send text from a verified business sender instead of a phone number. The recipient sees your brand name, logo, and a verified badge in their messaging app, and you get delivery and read receipts for every message.
+Send text from your business's RCS agent instead of a phone number. The recipient sees your brand name and logo in their messaging app, and you can follow each message's delivery and read receipts.
 
 <Note>
-  RCS business messaging is in early access. Sendblue enables RCS registration for your account; you then register your brand and agent yourself. See [Register an RCS brand and agent](/quickstart/register-rcs).
+  You register your own brand and agent, with no request to Sendblue. See [Register an RCS brand and agent](/quickstart/register-rcs), which also lists every fee.
 </Note>
 
 ## How it works
@@ -16,8 +16,8 @@ Send text from a verified business sender instead of a phone number. The recipie
   <Step title="Register your brand and agent">
     An RCS agent is your branded sender: a display name, logo, banner image, description, and contact details. You [register your business and the agent](/quickstart/register-rcs) through the API, and Sendblue registers them with the carrier.
   </Step>
-  <Step title="Test on enrolled devices">
-    Before carrier approval, the agent can message phones you enroll as test devices. Each tester accepts an invitation in their messaging app.
+  <Step title="Test on invited phones">
+    While the agent is `testing`, it can message phones you invite as test devices, once each owner accepts the invitation in their messaging app. To message the public, it then goes through carrier vetting and launch ([Go live](/quickstart/register-rcs#go-live)).
   </Step>
   <Step title="Send messages">
     Call `POST /rcs/messages` with the `agent_id`, a US recipient, and the text.
@@ -31,20 +31,20 @@ Send text from a verified business sender instead of a phone number. The recipie
 
 | Capability | Details |
 | --- | --- |
-| **Sender** | A verified RCS agent, identified by `agent_id`. No phone number is involved. |
-| **Recipients** | US numbers in E.164 form on an RCS-capable phone: Android, or iPhone on iOS 18 or later. |
+| **Sender** | Your RCS agent, identified by `agent_id`. No phone number is involved. |
+| **Recipients** | US numbers in E.164 form. |
 | **Content** | Plain text, up to 160 UTF-8 bytes. Rich cards and buttons are not available yet. |
-| **Fallback** | None. A message to a phone that can't receive RCS fails; it is not resent as SMS. |
+| **Fallback** | None. A message is never resent as SMS. |
 | **Receipts** | `sent`, `delivered`, and `read`. |
 | **Replies** | Inbound texts arrive as `rcs.message.received` events. |
-| **Billing** | One fixed price per outbound message, held when accepted and charged once the carrier confirms it was sent. Inbound messages and automatic keyword replies are free. |
+| **Billing** | One fixed price per outbound message (0.022 US dollars by default; see [Fees](/quickstart/register-rcs#fees)), held when accepted and charged once the carrier confirms it was sent. Inbound messages and automatic keyword replies are free. |
 
 ## Send a message
 
 ### Prerequisites
 
 - A credential with `messages:send` (see [Authentication](/authentication)).
-- An `agent_id` that Sendblue has enabled for your account.
+- The `id` of your agent once it reads `testing` (see [Register an RCS brand and agent](/quickstart/register-rcs)). While it is `testing`, send only to its accepted test devices.
 - Available balance to cover the message hold when accepted.
 
 <Steps>
@@ -127,20 +127,22 @@ Each event's `data` is the message as `GET /rcs/messages/{message_id}` returns i
 
 Replies of `STOP`, `START`, and `HELP` are handled for you:
 
-- **`STOP`** opts the recipient out and sends your agent's approved opt-out reply. Later sends to that number are refused with `422 unprocessable` and `details.reason: recipient_opted_out`. Other opt-out words such as `UNSUBSCRIBE`, `CANCEL`, `END`, and `QUIT` work the same way.
-- **`START`** opts the recipient back in and sends your approved opt-in reply.
-- **`HELP`** sends your approved help reply.
+- **`STOP`** opts the recipient out of your account, and the carrier answers with your agent's `opt_out_message`. Later sends to that number are refused with `422 unprocessable` and `details.reason: recipient_opted_out`.
+- **`START`** opts the recipient back in, and the carrier answers with your agent's `opt_in_message`.
+- **`HELP`** gets your agent's `help_message` from Sendblue.
 
-The keyword message itself still arrives as an `rcs.message.received` event. An opt-out applies to your whole account, so it also blocks SMS to that number, and it appears in `GET /opt_outs`.
+`STOPALL`, `STOP ALL`, `UNSUBSCRIBE`, `CANCEL`, `OPT OUT`, `REVOKE`, `END`, and `QUIT` also opt the recipient out of your account, and `UNSTOP` opts them back in. The reply must be exactly the word; case and surrounding spaces don't matter.
+
+The keyword message itself still arrives as an `rcs.message.received` event. An opt-out applies to your whole account: sends to that number from your other senders, such as SMS numbers, are refused too, and the number appears in `GET /opt_outs`.
 
 ## Common errors
 
 | Response | Cause |
 | --- | --- |
 | `400 invalid_request` | `body` is empty or longer than 160 bytes, or `to` is not a US number in E.164 form. |
-| `402 insufficient_funds` | The balance or spending limit doesn't cover the message. |
-| `404 not_found` | The `agent_id` doesn't belong to your account, or RCS is not enabled. |
+| `402 insufficient_funds` | Your balance, your spending limit, or unpaid debt doesn't cover the message. |
+| `404 not_found` | The `agent_id` isn't one of your account's agents that has reached `testing`. |
 | `409 idempotency_conflict` | The `Idempotency-Key` was already used for a different request. |
-| `422 unprocessable` | Check `details.reason`: `recipient_opted_out`, `rcs_agent_disabled`, or `rcs_price_missing`. |
+| `422 unprocessable` | Check `details.reason`: `recipient_opted_out` (the recipient opted out), `rcs_agent_disabled` (the agent was rejected or failed), or `rcs_price_missing` (your account has no RCS message price). |
 
 See [Errors](/errors) for the full error format.
