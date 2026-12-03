@@ -210,6 +210,12 @@
             ]
           },
           {
+            "group": "Wallet passes",
+            "pages": [
+              "wallet"
+            ]
+          },
+          {
             "group": "Core concepts",
             "pages": [
               "webhooks",

@@ -1,0 +1,49 @@
+---
+title: Wallet passes
+sidebarTitle: Overview
+description: Issue Apple Wallet loyalty cards and appointment or webinar tickets, share one install link per pass, and update it when details change.
+---
+
+The Sendblue Wallet API issues passes your customers add to their phone's wallet. You create a template with your artwork once, issue a pass per customer, and share its install link in a message you already send. When points, a reward, or an appointment changes, you update the same pass and the installed copy refreshes on the phone.
+
+<Note>
+  The Wallet API is a separate service from the messaging API on this site. It has its own base URL, its own workspace API keys, and its own [guide](https://wallet.sendblue.com/docs). Contact your Sendblue representative to get a Wallet workspace.
+</Note>
+
+## Use cases
+
+<CardGroup cols={3}>
+  <Card title="Ecommerce loyalty and rewards" href="https://wallet.sendblue.com/docs#ecommerce-loyalty">
+    A barcode-free Apple Wallet membership card that shows a member's tier, points, and reward status.
+  </Card>
+  <Card title="Appointment reminders" href="https://wallet.sendblue.com/docs#appointment-reminders">
+    One event ticket per booking with the start time on the front and arrival details on the back.
+  </Card>
+  <Card title="Webinars" href="https://wallet.sendblue.com/docs#webinars">
+    One ticket per attendee with a personal join link, updated when the session moves.
+  </Card>
+</CardGroup>
+
+The guide issues appointment and webinar tickets for Apple Wallet and Google Wallet, and loyalty cards for Apple Wallet.
+
+## Authentication
+
+Wallet requests go to `https://wallet.sendblue.com/api/v1` with a Wallet workspace API key as a bearer token:
+
+```bash
+curl https://wallet.sendblue.com/api/v1/templates \
+  -H "Authorization: Bearer $WALLET_API_KEY"
+```
+
+Wallet keys are not the `SK…` key pairs described in [Authentication](/authentication), and messaging keys do not work on the Wallet API. Sendblue gives you your workspace's first Wallet key. You can create more with `POST /keys` and revoke one with `DELETE /keys/{id}`. All keys in a workspace share its passes, templates, and rate limits.
+
+## Where to find everything
+
+| Resource | Link |
+| --- | --- |
+| Integration guide and artwork previewer | [wallet.sendblue.com/docs](https://wallet.sendblue.com/docs) |
+| The same guide as Markdown | [wallet.sendblue.com/docs.md](https://wallet.sendblue.com/docs.md) |
+| OpenAPI 3.1 specification | [wallet.sendblue.com/openapi.yaml](https://wallet.sendblue.com/openapi.yaml) |
+| Index for AI agents | [wallet.sendblue.com/llms.txt](https://wallet.sendblue.com/llms.txt) |
+
+To send install links by text or iMessage, use the [messaging API](/overview) on this site.
