@@ -1,0 +1,38 @@
+---
+title: Wallet Passes API conventions
+sidebarTitle: Native API conventions
+description: Choose the correct host and credentials, retry native mutations, page through passes, and read error and usage responses.
+---
+
+## Hosts and response formats
+
+| Interface | Base URL | Authorization | Example response fields |
+| --- | --- | --- | --- |
+| Native management | `https://omni-api.sendblue.com/wallet-passes` | `Bearer <Omni key ID>.<secret>` | `template_id`, `install_url`, `next_cursor` |
+| Existing workspace management | `https://wallet.sendblue.com/api/v1` | `Bearer <Wallet workspace key>` | `templateId`, `installUrl`, `limit`, `offset` |
+| Install page | The returned `https://wallet.sendblue.com/<client>/<token>` | The personal link gives access | HTML page with platform-specific controls |
+| Apple updates | `https://sendblue-wallet-api.vercel.app/api/passkit` | Apple Wallet uses the credentials embedded in the pass for registration and fetch | Apple protocol responses and signed pass bytes |
+
+Manage native keys through `/admin/keys` on the Omni host. Store the key ID and the one-time secret separately. A successful creation returns `201`. An authorized retry with the same input returns `200` and the original key metadata. If you lost the first secret, revoke that key and issue its replacement with a fresh idempotency key. [Create a scoped key](/quickstart/wallet-passes#create-a-scoped-key)
+
+## Retrying a mutation
+
+Use the same `Idempotency-Key`, target and input when retrying a native upload, template creation, pass issuance or pass edit. Choose 1 to 128 visible ASCII characters and save the value with the operation. Use a fresh value for each intended change. For a file retry, upload the same file bytes.
+
+A new asset, template or pass returns `201`. A matching retry returns `200` with the original published result, including the install link and revision on issuance. A successful pass edit and its replay both return `200`. Read the pass by ID for its current state after subsequent edits. Reusing an operation key with a different target or input returns `409 idempotency_conflict`. Replaying a webhook creation returns its original ID and URL with the secret omitted.
+
+On the workspace API, a second successful `POST /api/v1/passes` issues another pass. Deduplicate that request in your integration. [Workspace-key example](/quickstart/wallet-pass)
+
+## Paging
+
+`GET /wallet-passes` lists passes newest first, ordered by creation time then ID. `GET /wallet-passes/templates` uses the same ordering. Set `limit` to 1–200 (default 50). Read `data` and pass the opaque `next_cursor` back as `cursor` on the same account, route and filters until it is `null`. Event rosters include their paged rows in `entries.data` and `entries.next_cursor` alongside the event, whole-event summary and filtered total. [Paging example](/quickstart/wallet-passes#list-passes)
+
+## Errors and request IDs
+
+Native errors contain an `error` object with `code`, `message` and optional `details`. Save the `Request-Id` response header when troubleshooting. A missing or invalid credential gives `401`. A valid integration key missing a required permission gives `403`. An unknown or other account’s pass gives `404`. A `429` means the workspace reached its rate limit. Keep install links, credentials, pass contents and private artwork out of diagnostic logs.
+
+On the workspace API, errors use a string such as `{"error":"Invalid API key"}`. A validation error has status `422` and an array of `{path,message}` entries in `details`. [Workspace API reference](/api-reference/wallet-passes/issue-a-personalized-pass)
+
+## Monthly usage
+
+`GET /wallet-passes/usage` returns the current UTC month by default. Supply `month=YYYY-MM` for another month. The billing fields use integer micro-USD. For example, one verified historical cent is `10000` micro-USD. `GET /api/v1/usage` on the workspace host reports the same historical amounts using `unitPriceCents` and `amountCents`. Only verified historical rows contribute to these amounts. New pass issuance and first Apple registration produce zero prepaid debits. [Interpret usage](/wallet-passes#usage-and-prepaid-funds)

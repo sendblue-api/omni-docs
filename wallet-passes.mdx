@@ -1,0 +1,44 @@
+---
+title: Manage Wallet Passes with Omni
+sidebarTitle: Native guide
+description: Issue passes for one Omni account, share their install links privately, update the cards and interpret monthly usage.
+---
+
+A template holds the design for a loyalty card, appointment or event ticket. Issue one pass per member or attendee. Keep its `id` with that person's record so a change to their points, booking or seat updates the same pass. [Issue a pass with an Omni key](/quickstart/wallet-passes)
+
+## Account and key
+
+Send management requests to `https://omni-api.sendblue.com/wallet-passes`. A server-side Omni key uses `Authorization: Bearer <key_id>.<secret>`. Issue it for the account that owns the artwork and passes. An active subaccount has its own collection. A signed-in person can select an acting account with `Sendblue-Account`. [Authentication](/authentication)
+
+| Permission | What the key can do |
+| --- | --- |
+| `wallet_passes:read` | Read passes, templates, events, registrants and monthly usage for the account. |
+| `wallet_passes:write` | Upload artwork, create templates, issue and edit passes, and update event or registration records. |
+| `wallet_passes:signers` | Read and manage the account’s Apple signing profiles. |
+| `wallet_passes:webhooks` | Read and manage the account’s Wallet webhook subscriptions. |
+
+An unrestricted Standard Omni key and a verified earlier Sendblue company key have Wallet Passes read and write access. For an explicitly scoped key, include the specific Wallet Passes permissions it needs. A key issuer needs `keys:manage` and may delegate only permissions it holds. Your integration can use the same key for other Omni products when it has their permissions. [Scoped key example](/quickstart/wallet-passes#create-a-scoped-key)
+
+## Artwork and issued passes
+
+Upload each PNG as the multipart `file` and use the returned asset ID in the template. A 29 × 29 `icon` and 58 × 58 `icon@2x` are required. Keep scale names such as `icon@2x` as written. The API uses snake_case for typed fields such as `organization_name` and `primary_fields`. Your own variable and placeholder names are case-sensitive, so `{{rewardPoints}}` reads `variables.rewardPoints`.
+
+Issuing a pass takes a snapshot of its template. Replacing the template affects future issues. To change a value on an issued card, send `PATCH /wallet-passes/{pass_id}` with the variable to update. The response contains the committed revision. A new edit queues a refresh for each registered Apple device. [Update the installed card](/quickstart/wallet-passes#edit-the-installed-pass)
+
+## Install links and phones
+
+Give the intended holder the exact `install_url` from the issue response. The link uses `https://wallet.sendblue.com/<client>/<token>` and opens without a management key. Anyone with it can download the personalized pass. Deliver it privately and keep it out of logs, analytics and support screenshots. Previously shared links continue to open at their original addresses.
+
+On an iPhone, open the link, tap **Add to Apple Wallet**, then tap **Add** in Wallet. The page view and the signed pass download are separate from the phone registering an installed pass. `installed_count` on `GET /wallet-passes/{pass_id}` counts current Apple registrations. To confirm a visible update, open the installed card and check the changed field. The phone uses the update address embedded in its pass.
+
+An eligible Android event ticket can show **Add to Google Wallet**. The button prepares a Google Save link and opens Google's save flow. Only the holder can confirm that the ticket appeared in their wallet. Preparing the link contributes no Apple installation or verified charge.
+
+## Usage and prepaid funds
+
+`GET /wallet-passes/usage?month=YYYY-MM` reports the acting account's UTC calendar month. `issued` counts passes issued during the month. `installed` counts passes whose first Apple registration happened during the month. Reinstalling the same pass or adding it to a second phone leaves that first-install month unchanged.
+
+The billing object includes `currency`, `unit_price_micro_usd`, `billable_installs` and `amount_micro_usd`. Only verified historical installs contribute to the billable count and amount. A cent is 10,000 micro-USD. Issuing a pass and recording its first Apple registration create usage records with zero new debits. The **prepaid balance** holds company funds for priced Omni services. **Wallet Passes** creates and updates cards on holders' phones. [Native usage reference](/wallet-passes/reference#monthly-usage)
+
+## Existing Wallet workspace keys
+
+Existing integrations can keep their bare workspace key, the `/api/v1` routes on `wallet.sendblue.com`, their camelCase bodies and offset paging. Their billing fields remain in cents. Keep using the holder link from the response in either API. [Workspace-key guide](/wallet#authentication) · [Workspace-key quickstart](/quickstart/wallet-pass) · [Original reference](/api-reference/wallet-passes/issue-a-personalized-pass)

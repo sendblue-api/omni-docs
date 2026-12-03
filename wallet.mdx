@@ -1,23 +1,21 @@
 ---
-title: Wallet passes
+title: Wallet Passes
 sidebarTitle: Overview
 description: Issue Apple Wallet loyalty cards and appointment or webinar tickets, share one install link per pass, and update it when details change.
 ---
 
-The Sendblue Wallet API issues passes your customers add to their phone's wallet. You create a template with your artwork once, issue a pass per customer, and share its install link in a message you already send. When points, a reward, or an appointment changes, you update the same pass and the installed copy refreshes on the phone.
-
-<Note>
-  The Wallet API is a separate service from the messaging API on this site. It has its own base URL, its own workspace API keys, and its own [guide](https://wallet.sendblue.com/docs). Contact your Sendblue representative to get a Wallet workspace.
-</Note>
+Wallet Passes lets you create a branded template, issue a personal card or ticket, and share an install link in a message you already send. When a balance or appointment changes, edit the issued pass. Use your Omni account and key on `omni-api.sendblue.com`.
 
 <CardGroup cols={2}>
-  <Card title="Issue your first pass" icon="rocket" href="/quickstart/wallet-pass">
-    Upload artwork, create a template, add a pass to an iPhone, and send its first update.
+  <Card title="Issue a pass with an Omni key" icon="rocket" href="/quickstart/wallet-passes">
+    Upload artwork, create a template, add a card on an iPhone and update its balance.
   </Card>
-  <Card title="Wallet API reference" icon="code" href="/api-reference/wallet-passes/issue-a-personalized-pass">
-    Every Wallet endpoint, under **Wallet** in the API reference tab.
+  <Card title="Native Wallet Passes guide" icon="book-open" href="/wallet-passes">
+    Choose key permissions, manage install links and read usage for your account.
   </Card>
 </CardGroup>
+
+If you have a Wallet workspace key, keep using the original API and examples. [Workspace-key quickstart](/quickstart/wallet-pass) · [Workspace API reference](/api-reference/wallet-passes/issue-a-personalized-pass)
 
 ## Use cases
 
@@ -37,20 +35,21 @@ Issue barcode-free loyalty cards for Apple Wallet and appointment or webinar tic
 
 ## Authentication
 
-Wallet requests go to `https://wallet.sendblue.com/api/v1` with a Wallet workspace API key as a bearer token:
+For an existing Wallet workspace, send the key as a bearer token to `https://wallet.sendblue.com/api/v1`.
 
 ```bash
 curl https://wallet.sendblue.com/api/v1/templates \
   -H "Authorization: Bearer $WALLET_API_KEY"
 ```
 
-Wallet keys are not the `SK…` key pairs described in [Authentication](/authentication): messaging credentials do not work on the Wallet API, and Wallet keys do not work on `omni-api.sendblue.com`. Ask your Sendblue representative for a Wallet workspace; Sendblue creates it with its first API key. You can create more keys with `POST /keys` and revoke one with `DELETE /keys/{id}`. All keys in a workspace share its passes, templates, and rate limits.
+Each workspace key has access to that workspace’s passes, templates and rate limits. Create another workspace key with `POST /api/v1/keys` or revoke it with `DELETE /api/v1/keys/{id}` on the same host. For an Omni account, use the scoped key and native host in the [Wallet Passes guide](/wallet-passes#account-and-key).
 
 ## Where to find everything
 
 | Resource | Link |
 | --- | --- |
-| Step-by-step quickstart | [Issue your first Wallet pass](/quickstart/wallet-pass) |
+| Omni quickstart and API conventions | [Issue a pass with an Omni key](/quickstart/wallet-passes) · [Native Wallet Passes reference](/wallet-passes/reference) |
+| Workspace-key quickstart | [Issue your first Wallet pass](/quickstart/wallet-pass) |
 | Integration guide and artwork previewer | [wallet.sendblue.com/docs](https://wallet.sendblue.com/docs) |
 | Endpoint reference | **Wallet** in the [API reference](/api-reference/wallet-passes/issue-a-personalized-pass) |
 | The same guide as Markdown | [wallet.sendblue.com/docs.md](https://wallet.sendblue.com/docs.md) |

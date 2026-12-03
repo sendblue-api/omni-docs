@@ -103,7 +103,7 @@
             "href": "/rcs"
           },
           {
-            "label": "Wallet passes",
+            "label": "Wallet Passes",
             "href": "/wallet"
           }
         ]
@@ -214,9 +214,12 @@
             ]
           },
           {
-            "group": "Wallet passes",
+            "group": "Wallet Passes",
             "pages": [
               "wallet",
+              "wallet-passes",
+              "quickstart/wallet-passes",
+              "wallet-passes/reference",
               "quickstart/wallet-pass"
             ]
           },

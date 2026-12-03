@@ -1,13 +1,14 @@
 ---
 title: Issue your first Wallet pass
-description: Upload your artwork, create a template, issue a loyalty card, add it to an iPhone, and send its first update with a Lock Screen notification.
+sidebarTitle: Use a Wallet workspace key
+description: Use your existing Wallet workspace key to issue a loyalty card, add it to an iPhone, and update its balance.
 ---
 
 This walkthrough takes you from a Wallet API key to a pass on your phone that updates itself. It builds a barcode-free Apple Wallet membership card with a points balance and a reward status, the [loyalty use case](/wallet#use-cases). Appointment and webinar tickets follow the same steps with an `eventTicket` template; the [full Wallet guide](https://wallet.sendblue.com/docs) covers them.
 
-<Warning>
-  The Wallet API has its own host and its own keys. Send every request on this page to `https://wallet.sendblue.com/api/v1` with a Wallet API key. Sendblue messaging credentials (`SK…` keys, `AC…` accounts) and `omni-api.sendblue.com` do not work here, and a Wallet key does not work on the messaging API.
-</Warning>
+<Note>
+  These management requests use your existing Wallet workspace key and `https://wallet.sendblue.com/api/v1`. For an Omni account and key, follow [Issue a pass with an Omni key](/quickstart/wallet-passes).
+</Note>
 
 ## Prerequisites
 
@@ -191,15 +192,15 @@ This walkthrough takes you from a Wallet API key to a pass on your phone that up
       -d '{ "variables": { "points": 315, "rewardStatus": "Your $10 reward is ready." } }'
     ```
 
-    A `200` returns the updated pass. Variables merge with the saved values. Within seconds the pass refreshes on the phone, and because `rewardStatus` changed and has a `changeMessage`, the Lock Screen shows **Your $10 reward is ready.** The `points` change alone would update the pass silently.
+    A `200` returns the updated pass. Variables merge with the saved values. Open the card in Wallet and look for **315** points and **Your $10 reward is ready.** The iPhone fetches the updated pass after a refresh notification. Its connectivity and settings affect when you see the change.
 
     Which updates notify:
 
-    - A field with a `changeMessage` shows a notification when its value changes. The message must contain exactly one `%@`, which Wallet replaces with the new value, for example `"You now have %@ points."`.
+    - A field with a `changeMessage` can show a notification when its value changes. The message must contain exactly one `%@`, which Wallet replaces with the new value, for example `"You now have %@ points."`.
     - A change to a field without one updates the pass silently, and an update that changes no displayed value is silent.
     - iOS decides whether and how to show the notification.
 
-    Sendblue sends the update when the request is accepted. If that delivery doesn't happen, a scheduled job retries it every 15 minutes with a growing delay, up to 8 attempts. See [Updates and notifications](https://wallet.sendblue.com/docs#notifications).
+    Sendblue queues a refresh for each currently registered Apple device and retries transient delivery failures. [Updates and notifications](https://wallet.sendblue.com/docs#notifications)
   </Step>
 
   <Step title="Optional: receive Wallet events">
