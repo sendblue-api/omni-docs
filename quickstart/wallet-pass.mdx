@@ -1,0 +1,236 @@
+---
+title: Issue your first Wallet pass
+description: Upload your artwork, create a template, issue a loyalty card, add it to an iPhone, and send its first update with a Lock Screen notification.
+---
+
+This walkthrough takes you from a Wallet API key to a pass on your phone that updates itself. It builds a barcode-free Apple Wallet membership card with a points balance and a reward status, the [loyalty use case](/wallet#use-cases). Appointment and webinar tickets follow the same steps with an `eventTicket` template; the [full Wallet guide](https://wallet.sendblue.com/docs) covers them.
+
+<Warning>
+  The Wallet API has its own host and its own keys. Send every request on this page to `https://wallet.sendblue.com/api/v1` with a Wallet API key. Sendblue messaging credentials (`SK…` keys, `AC…` accounts) and `omni-api.sendblue.com` do not work here, and a Wallet key does not work on the messaging API.
+</Warning>
+
+## Prerequisites
+
+- A Wallet workspace and its API key (step 1).
+- An iPhone to add the pass to.
+- `curl`, `jq`, and `base64`.
+
+## Step-by-step walkthrough
+
+<Steps>
+  <Step title="Get a Wallet API key">
+    Ask your Sendblue representative for a Wallet workspace. Sendblue creates the workspace together with its first API key and gives you the key. Keep it in a server-side secret store, and send it as a bearer token:
+
+    ```bash
+    export WALLET_API_KEY='your_wallet_workspace_api_key'
+    API=https://wallet.sendblue.com/api/v1
+    ```
+
+    With that key you can create more keys, for example one per server, and revoke them. All keys in a workspace share its artwork, templates, passes, and rate limits.
+
+    ```bash
+    curl "$API/keys" \
+      -H "Authorization: Bearer $WALLET_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{ "label": "Production server" }'
+    ```
+
+    A `201` returns the new key once, in `key`. Store it now; it can't be read again. Revoke a key with `DELETE /keys/{id}`.
+
+    ```json
+    {
+      "id": "6f1c2a8e-3b7d-4c55-9a0e-2d4b8c7f1a90",
+      "label": "Production server",
+      "key": "<returned once>"
+    }
+    ```
+  </Step>
+
+  <Step title="Upload your artwork">
+    A pass needs an `icon` of exactly 29 × 29 pixels and an `icon@2x` of exactly 58 × 58. The pass shows only the artwork you upload. To try the flow first, download the sample icons, then replace them with your own before you share a pass:
+
+    ```bash
+    curl -fsS https://wallet.sendblue.com/examples/event-ticket-icon.png -o icon.png
+    curl -fsS https://wallet.sendblue.com/examples/event-ticket-icon@2x.png -o icon@2x.png
+
+    upload_png() {
+      base64 < "$1" | tr -d '\n' | jq -Rs '{pngBase64: .}' |
+        curl --fail-with-body -sS "$API/assets" \
+          -H "Authorization: Bearer $WALLET_API_KEY" \
+          -H "Content-Type: application/json" --data-binary @-
+    }
+
+    ICON_ID=$(upload_png icon.png | jq -er '.id')
+    ICON_2X_ID=$(upload_png icon@2x.png | jq -er '.id')
+    ```
+
+    Each upload is a single-frame PNG of at most 2 MB. A `201` returns the asset with its measured size:
+
+    ```json
+    {
+      "id": "0d6f5a51-8c3e-4f0a-b1d2-6e7a9c4b2f13",
+      "tenantId": "3a9e1f4c-7b2d-4e8a-9c61-5f0b2d7e8a14",
+      "key": "3a9e1f4c-7b2d-4e8a-9c61-5f0b2d7e8a14/0d6f5a51-8c3e-4f0a-b1d2-6e7a9c4b2f13.png",
+      "width": 29,
+      "height": 29,
+      "bytes": 1342,
+      "createdAt": "2027-01-12T15:04:05.000Z"
+    }
+    ```
+
+    Assets can't be changed or deleted. To change artwork, upload a new asset and reference its ID in a template. For a logo and a strip, see [Custom artwork](#custom-artwork).
+  </Step>
+
+  <Step title="Create a template">
+    A template holds the design: style, colors, artwork, and fields. Fields bind to per-pass values with `{{variable}}`. This membership template shows the tier, points, and reward status, and puts the rewards page on the back. `rewardStatus` has a `changeMessage`, so a change to it notifies the holder.
+
+    ```bash
+    curl -fsS https://wallet.sendblue.com/examples/membership-pass.json -o membership-pass.json
+
+    TEMPLATE_ID=$(
+      jq --arg icon "$ICON_ID" --arg retina "$ICON_2X_ID" \
+        '.images.icon = $icon | .images["icon@2x"] = $retina' membership-pass.json |
+        curl --fail-with-body -sS "$API/templates" \
+          -H "Authorization: Bearer $WALLET_API_KEY" \
+          -H "Content-Type: application/json" --data-binary @- |
+        jq -er '.id'
+    )
+    ```
+
+    The request body is the template itself:
+
+    ```json
+    {
+      "name": "Studio North rewards membership",
+      "style": "storeCard",
+      "organizationName": "Studio North",
+      "description": "Studio North rewards membership",
+      "logoText": "Studio North",
+      "backgroundColor": "rgb(16, 31, 65)",
+      "foregroundColor": "rgb(255, 255, 255)",
+      "labelColor": "rgb(172, 207, 255)",
+      "images": {
+        "icon": "<ICON_ID>",
+        "icon@2x": "<ICON_2X_ID>"
+      },
+      "fields": {
+        "headerFields": [{ "key": "tier", "label": "TIER", "value": "{{tier}}" }],
+        "primaryFields": [{ "key": "title", "value": "Rewards membership" }],
+        "secondaryFields": [
+          { "key": "points", "label": "POINTS", "value": "{{points}}" },
+          { "key": "rewardStatus", "label": "REWARD", "value": "{{rewardStatus}}", "changeMessage": "%@" }
+        ],
+        "backFields": [
+          { "key": "account", "label": "Rewards account", "value": "{{accountUrl}}" }
+        ]
+      }
+    }
+    ```
+
+    Change the name, colors, and fields to your own. A `201` returns `{ id, tenantId, definition, createdAt, updatedAt }`. Save the `id`: you issue every pass of this design from it.
+  </Step>
+
+  <Step title="Issue a pass">
+    Issue one pass per member, with that member's values for every variable in the template:
+
+    ```bash
+    curl "$API/passes" \
+      -H "Authorization: Bearer $WALLET_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "templateId": "'$TEMPLATE_ID'",
+        "variables": {
+          "tier": "Silver",
+          "points": 240,
+          "rewardStatus": "Earn 300 points for a $10 reward.",
+          "accountUrl": "https://example.com/account/rewards"
+        }
+      }'
+    ```
+
+    A `201` returns the pass. These are the fields you use:
+
+    ```json
+    {
+      "id": "8b2e4d71-5f3a-4c09-a6e8-1d7c9b0f2e35",
+      "templateId": "c4a7e2f1-9d3b-4b6e-8f05-2a1d7c6e9b48",
+      "serialNumber": "f3e1a9c2-6b4d-4e7f-9a08-5c2d1b7e4f69",
+      "installUrl": "https://wallet.sendblue.com/studio-north/<token>",
+      "tokenExpiresAt": null,
+      "status": "active",
+      "variables": {
+        "tier": "Silver",
+        "points": 240,
+        "rewardStatus": "Earn 300 points for a $10 reward.",
+        "accountUrl": "https://example.com/account/rewards"
+      },
+      "revision": 42
+    }
+    ```
+
+    Save `id` with your member record. Every successful `POST /passes` creates a new pass, so deduplicate enrollment in your system before you call it again.
+  </Step>
+
+  <Step title="Share the install link">
+    Send `installUrl` to the member privately, for example in a welcome email or an iMessage. Open it on your iPhone: the hosted page shows **Add to Apple Wallet**. Tap it, then **Add**. After the pass is added, Safari returns to the same hosted page; it does not redirect.
+
+    `GET /passes/{id}` now reports `installedCount: 1`, the number of devices that added this pass.
+
+    <Note>
+      One link is one pass. The link doesn't expire unless you set `tokenExpiresAt`, and anyone who opens it can add the pass. Everyone who adds it from the same link sees the same values and receives every update. To give each person their own balance, issue one pass per person. See [One link is one pass](https://wallet.sendblue.com/docs#quickstart).
+    </Note>
+  </Step>
+
+  <Step title="Update a field and see the notification">
+    Lock your iPhone. When the member's balance changes, send the new values to the same pass:
+
+    ```bash
+    curl -X PATCH "$API/passes/$PASS_ID" \
+      -H "Authorization: Bearer $WALLET_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{ "variables": { "points": 315, "rewardStatus": "Your $10 reward is ready." } }'
+    ```
+
+    A `200` returns the updated pass. Variables merge with the saved values. Within seconds the pass refreshes on the phone, and because `rewardStatus` changed and has a `changeMessage`, the Lock Screen shows **Your $10 reward is ready.** The `points` change alone would update the pass silently.
+
+    Which updates notify:
+
+    - A field with a `changeMessage` shows a notification when its value changes. The message must contain exactly one `%@`, which Wallet replaces with the new value, for example `"You now have %@ points."`.
+    - A change to a field without one updates the pass silently, and an update that changes no displayed value is silent.
+    - iOS decides whether and how to show the notification.
+
+    Sendblue sends the update when the request is accepted. If that delivery doesn't happen, a scheduled job retries it every 15 minutes with a growing delay, up to 8 attempts. See [Updates and notifications](https://wallet.sendblue.com/docs#notifications).
+  </Step>
+
+  <Step title="Optional: receive Wallet events">
+    Subscribe an HTTPS endpoint to hear when a pass is added (`pass.installed`), removed (`pass.removed`), or its page is viewed (`pass.viewed`):
+
+    ```bash
+    curl "$API/webhooks" \
+      -H "Authorization: Bearer $WALLET_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{ "url": "https://example.com/wallet-events" }'
+    ```
+
+    A `201` returns `{ id, url, secret }`, with the signing secret shown once. Each delivery carries `X-Sendblue-Timestamp`, `X-Sendblue-Event-Id`, and `X-Sendblue-Signature: v1=<hex>`, an HMAC-SHA256 with the secret over the timestamp, a period, and the raw body. Verify it, deduplicate on the event ID, and answer `2xx`. The endpoint must be HTTPS on port 443, and its host must resolve only to public IP addresses. Wallet webhooks are separate from the messaging [webhooks](/webhooks). See [Receive Wallet webhooks](https://wallet.sendblue.com/docs#usage) for timing and retries.
+  </Step>
+</Steps>
+
+## Custom artwork
+
+The pass carries your artwork only. Sizes at 1×; a `@2x` or `@3x` variant is that size times 2 or 3, and needs its 1× image in the same template.
+
+| Image | Size at 1× | Styles |
+| --- | --- | --- |
+| `icon`, `icon@2x` | Exactly 29 × 29 and 58 × 58, both required | All |
+| `logo` | Up to 160 × 50 | All |
+| `strip` | Exactly 375 × 144 on `storeCard` and `coupon`, 375 × 98 on `eventTicket` | Not `generic` |
+| `thumbnail` | Up to 90 × 90, aspect ratio 2:3 to 3:2 | `generic` and `eventTicket`, instead of a strip |
+
+On a store card, Apple Wallet draws the primary field on top of the strip, so leave that area free of text. Try a design in the [pass previewer](https://wallet.sendblue.com/docs#pass-previewer) before you upload it, and see [Build an event ticket](https://wallet.sendblue.com/docs#customization) in the full guide for the rules.
+
+## Next steps
+
+- [Wallet passes](/wallet): what the Wallet API does and its use cases.
+- [Full Wallet guide](https://wallet.sendblue.com/docs): appointment and webinar tickets, registration upserts, events and attendance, and the pass previewer.
+- API reference: every Wallet endpoint, under **Wallet** in the API reference tab, starting with [Issue pass](/api-reference/wallet-passes/issue-a-personalized-pass).
