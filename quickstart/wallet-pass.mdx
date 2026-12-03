@@ -20,7 +20,7 @@ This walkthrough takes you from a Wallet API key to a pass on your phone that up
 
 <Steps>
   <Step title="Get a Wallet API key">
-    Ask your Sendblue representative for a Wallet workspace. Sendblue creates the workspace together with its first API key and gives you the key. Keep it in a server-side secret store, and send it as a bearer token:
+    Start with the key issued for your Wallet workspace. Keep it in a server-side secret store and send it as a bearer token.
 
     ```bash
     export WALLET_API_KEY='your_wallet_workspace_api_key'
@@ -83,7 +83,7 @@ This walkthrough takes you from a Wallet API key to a pass on your phone that up
   </Step>
 
   <Step title="Create a template">
-    A template holds the design: style, colors, artwork, and fields. Fields bind to per-pass values with `{{variable}}`. This membership template shows the tier, points, and reward status, and puts the rewards page on the back. `rewardStatus` has a `changeMessage`, so a change to it notifies the holder.
+    A template holds the style, colors, artwork and fields. Fields bind to per-pass values with `{{variable}}`. This membership template shows the tier, points and reward status, and puts the rewards page on the back. Its `rewardStatus` field includes a `changeMessage` that Wallet can display when the reward changes.
 
     ```bash
     curl -fsS https://wallet.sendblue.com/examples/membership-pass.json -o membership-pass.json

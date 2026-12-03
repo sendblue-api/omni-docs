@@ -14,6 +14,7 @@ import sys
 import yaml
 from reference_navigation import build_navigation, operations, uncatalogued
 import build_wallet_reference as wallet
+import check_wallet_docs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 errors = []
@@ -64,6 +65,12 @@ try:
     labeled_wallet = copy.deepcopy(wallet_spec)
     if wallet_groups != [wallet.navigation(labeled_wallet)] or labeled_wallet != wallet_spec:
         errors.append("Wallet reference navigation is stale; run scripts/build_wallet_reference.py")
+except ValueError as error:
+    errors.append(str(error))
+
+try:
+    check_wallet_docs.check()
+    check_wallet_docs.bookmark_map()
 except ValueError as error:
     errors.append(str(error))
 

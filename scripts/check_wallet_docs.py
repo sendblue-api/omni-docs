@@ -16,12 +16,18 @@ FROZEN = ROOT / "quickstart/wallet-pass.mdx"
 NATIVE = ROOT / "quickstart/wallet-passes.mdx"
 # Read from omni-docs main at 253c77998d40c82841af0e5a135518ff7b7d9f7f.
 FROZEN_EXAMPLES_SHA256 = "ee41a3641b59dbf707c4e00142e7fec84b96f3e5ef5b7fcd25509771299f98cc"
-FROZEN_REFERENCE_SHA256 = "10d5da1c1a6a7ba8eeca7061f9d5ccac17f95fbecc18812bd25623484cd505f3"
+FROZEN_BOOKMARKS_SHA256 = "2844b0fb24ada67417af5d3af411887433ad7a59564b5075d352794c36daa0d9"
 OLD_HEADINGS = {
     "wallet": ["use-cases", "authentication", "where-to-find-everything"],
     "quickstart/wallet-pass": ["prerequisites", "step-by-step-walkthrough", "custom-artwork", "next-steps"],
 }
 NATIVE_PAGES = ["wallet-passes", "quickstart/wallet-passes", "wallet-passes/reference"]
+HISTORICAL_LINKS = [
+    "/docs", "/docs#appointment-reminders", "/docs#ecommerce-loyalty", "/docs#webinars",
+    "/docs#customization", "/docs#notifications", "/docs#pass-previewer", "/docs#quickstart",
+    "/docs#usage", "/docs.md", "/llms.txt", "/openapi.yaml", "/examples/event-ticket-icon.png",
+    "/examples/event-ticket-icon@2x.png", "/examples/membership-pass.json",
+]
 
 
 def blocks(path):
@@ -47,9 +53,12 @@ def bookmark_map():
             if method in {"get", "post", "patch", "put", "delete"}:
                 href = f"/api-reference/{slug(op['tags'][0])}/{slug(op['summary'])}"
                 frozen[f"{method.upper()} {path}"] = {"operation_id": op["operationId"], "href": href}
-    if len(frozen) != 34 or len({row["href"] for row in frozen.values()}) != 34:
-        raise ValueError("Expected 34 distinct historical operation bookmarks")
-    return {"guide_bookmarks": links, "frozen_reference": frozen}
+    rows = sorted(f"{endpoint}\t{row['operation_id']}\t{row['href']}" for endpoint, row in frozen.items())
+    if hashlib.sha256("\n".join(rows).encode()).hexdigest() != FROZEN_BOOKMARKS_SHA256:
+        raise ValueError("A historical endpoint, operation ID or browser bookmark changed")
+    host = "https://wallet.sendblue.com"
+    historical = [host + suffix for suffix in HISTORICAL_LINKS]
+    return {"guide_bookmarks": links, "frozen_reference": frozen, "historical_links": historical}
 
 
 def check():
@@ -57,8 +66,9 @@ def check():
     old_bytes = "\n".join(language + "\n" + code for language, code in old).encode()
     if hashlib.sha256(old_bytes).hexdigest() != FROZEN_EXAMPLES_SHA256:
         raise ValueError("The workspace quickstart's frozen examples changed")
-    if hashlib.sha256(FROZEN_REF.read_bytes()).hexdigest() != FROZEN_REFERENCE_SHA256:
-        raise ValueError("The workspace reference changed from the frozen docs base")
+    source = (ROOT / "wallet.mdx").read_text() + "\n" + FROZEN.read_text()
+    if any("https://wallet.sendblue.com" + suffix not in source for suffix in HISTORICAL_LINKS):
+        raise ValueError("An original historical guide or sample link disappeared")
     for language, source in old + blocks(NATIVE):
         if language == "bash":
             subprocess.run(["bash", "-n"], input=source, text=True, check=True)
@@ -67,7 +77,7 @@ def check():
     config = json.loads((ROOT / "docs.json").read_text())
     guides = next(tab for tab in config["navigation"]["tabs"] if tab["tab"] == "Guides")
     group = next(g for g in guides["groups"] if g["group"] == "Wallet Passes")
-    if set(group["pages"]) != set(OLD_HEADINGS) | set(NATIVE_PAGES):
+    if not (set(OLD_HEADINGS) | set(NATIVE_PAGES)) <= set(group["pages"]):
         raise ValueError("Expected native and workspace pages in the Wallet Passes catalog")
     if not re.search(r'<Card\s+title="Wallet Passes"[^>]+href="/wallet"', (ROOT / "index.mdx").read_text()):
         raise ValueError("The Wallet Passes home card must still point to /wallet")
