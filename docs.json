@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "Sendblue Omni API",
-  "description": "Messaging and calling with SMS, iMessage, WhatsApp, voice, recordings, and webhooks.",
+  "description": "Messaging and calling with SMS, iMessage, WhatsApp, RCS, voice, recordings, and webhooks.",
   "logo": {
     "light": "/logo/sendblue-mark.svg",
     "dark": "/logo/sendblue-mark.svg",
@@ -97,6 +97,10 @@
           {
             "label": "WhatsApp",
             "href": "/whatsapp"
+          },
+          {
+            "label": "RCS business messaging",
+            "href": "/rcs"
           }
         ]
       },
