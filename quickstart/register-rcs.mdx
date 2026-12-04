@@ -3,7 +3,7 @@ title: Register an RCS brand and agent
 description: Register your business and a branded RCS agent in Sendblue, then send a test message to an invited phone.
 ---
 
-RCS (Rich Communication Services) lets you text US phones from a branded **RCS agent** instead of a 10-digit SMS phone number. Recipients see your business name, logo, banner image, description, and contact options in their phone's messaging app, and you get `sent`, `delivered`, and `read` receipts. Only US numbers (`+1`) on phones and mobile networks with RCS enabled can receive RCS messages. There is no SMS fallback: a send to a phone that cannot receive RCS—or to an uninvited phone while the agent is `testing`—ends `failed` with `failure` `carrier_rejected` (refused when sent) or `carrier_delivery_failed` (refused later), the hold is `released`, and nothing is sent as SMS.
+RCS (Rich Communication Services) lets you text from a branded business sender called an **RCS agent**. On phones and mobile networks that support RCS, the conversation can display your business name, logo, banner, description, and contact links. Sendblue reports delivery and read status when it receives those updates. Send to a US number in the form `+1` followed by 10 digits. While testing, send only to a phone that has accepted your invitation. Sendblue never falls back to SMS. If the carrier refuses the send, it can report `failed` with `carrier_rejected` or `carrier_delivery_failed`. If Sendblue cannot confirm an outcome, it can report `unknown`. Sendblue releases a hold that is still open when the message fails or becomes unknown.
 
 Register a **brand** (your legal business) and an **agent** (the branded sender your customers will see). Invite test phones and use the API to send them test messages. To start in the Beta Dashboard, a workspace admin can create the workspace's Sendblue API account in **Settings > RCS** and fund its wallet. The first brand enrolls the account for RCS registration. **You can register your brand and agent and send messages to accepted test phones today. Carrier vetting and public launch are not available yet.**
 
@@ -181,7 +181,7 @@ Pick the option that matches your US tax registration:
   </Step>
 
   <Step title="Invite a test phone">
-    While the agent is `testing`, it can message test phones whose owners accepted its invitation via [`POST /rcs/agents/{agent_id}/test_devices`](/api-reference/messages/invite-a-handset-to-test-an-rcs-agent-before-launch). The carrier does not accept T-Mobile or AT&T numbers as test devices; the phone's owner must accept the invitation in their messaging app before the agent can message it, and `test_devices` shows `accepted` once they have. (Sending to an uninvited or unaccepted phone while `testing` ends `failed` with `carrier_rejected` or `carrier_delivery_failed`, and the hold is released.)
+    While the agent is `testing`, it can message test phones whose owners accepted its invitation via [`POST /rcs/agents/{agent_id}/test_devices`](/api-reference/messages/invite-a-handset-to-test-an-rcs-agent-before-launch). The carrier does not accept T-Mobile or AT&T numbers as test devices; the phone's owner must accept the invitation in their messaging app before the agent can message it, and `test_devices` shows `accepted` once they have. Send only to accepted test phones.
 
     ```bash
     curl https://omni-api.sendblue.com/rcs/agents/$AGENT_ID/test_devices \
@@ -217,7 +217,7 @@ Pick the option that matches your US tax registration:
       }'
     ```
 
-    Each message is charged at your RCS message price (see [Fees](#fees)). On the phone, check that the conversation shows your name and logo, then reply STOP, START, and HELP to see your replies. Record the screen while you do: the launch application asks for a video of the agent answering START, STOP, and HELP on a test device.
+    Each test send uses the same hold and charge rules as other outbound RCS messages. On the phone, check that the conversation shows your name and logo, then reply STOP, START, and HELP to see your replies. Record the screen while you do: the launch application asks for a video of the agent answering START, STOP, and HELP on a test device.
   </Step>
 </Steps>
 

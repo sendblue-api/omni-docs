@@ -4,9 +4,7 @@ sidebarTitle: Overview
 description: Send branded RCS text from your business's agent, receive replies, and track delivery and read receipts.
 ---
 
-RCS (Rich Communication Services) lets your business message US phones from a branded **RCS agent** instead of a 10-digit phone number. Unlike SMS, the conversation in the recipient's built-in messaging app shows your business name, logo, banner image, description, and contact links, and reports when each message is `sent`, `delivered`, and `read`.
-
-Only US numbers (`+1`) on phones and mobile networks with RCS enabled can receive RCS messages. There is no SMS fallback: a send to a phone that cannot receive RCS—or to an uninvited phone while the agent is `testing`—ends `failed` with `failure` `carrier_rejected` (refused when sent) or `carrier_delivery_failed` (refused later), the hold is `released`, and nothing is sent as SMS (or `unknown` if the carrier never confirmed an outcome).
+RCS (Rich Communication Services) lets you text from a branded business sender called an **RCS agent**. On phones and mobile networks that support RCS, the conversation can display your business name, logo, banner, description, and contact links. Sendblue reports delivery and read status when it receives those updates. Send to a US number in the form `+1` followed by 10 digits. While testing, send only to a phone that has accepted your invitation. Sendblue never falls back to SMS. If the carrier refuses the send, it can report `failed` with `carrier_rejected` or `carrier_delivery_failed`. If Sendblue cannot confirm an outcome, it can report `unknown`. Sendblue releases a hold that is still open when the message fails or becomes unknown.
 
 <Note>
   **New to RCS? Start with [Register an RCS brand and agent](/quickstart/register-rcs).** You register your own brand and agent—with no request to Sendblue—in the Dashboard or through the API. The guide walks you through registration, testing, and the costs of testing.
@@ -35,8 +33,8 @@ Only US numbers (`+1`) on phones and mobile networks with RCS enabled can receiv
 | --- | --- |
 | **Sender** | Your RCS agent, identified by `agent_id`. No phone number is involved. |
 | **Recipients** | US numbers in E.164 form (`+1` followed by 10 digits, such as `+14155550101`) on phones and mobile networks that support RCS. |
-| **Content** | Plain text, up to 160 UTF-8 bytes (160 standard ASCII characters; emojis and accented characters take 2–4 bytes each). Rich cards and buttons are not available yet. |
-| **Fallback** | None. A message to a phone that cannot receive RCS (or an uninvited phone while `testing`) ends `failed` with `carrier_rejected` or `carrier_delivery_failed`, its hold is `released`, and nothing is sent as SMS. |
+| **Content** | Plain text, up to 160 UTF-8 bytes (up to 160 plain ASCII characters, or fewer with multibyte characters such as accented letters or emoji). Rich cards and buttons are not available yet. |
+| **Fallback** | None. Check `status` and `failure` for the outcome. |
 | **Receipts** | `sent`, `delivered`, and `read`. |
 | **Replies** | Inbound texts arrive as `rcs.message.received` events. |
 | **Billing** | One fixed price per outbound message (0.022 US dollars by default; see [Fees](/quickstart/register-rcs#fees)), held when accepted and charged once the carrier confirms it was sent. Inbound messages and automatic keyword replies are free. |
@@ -93,7 +91,7 @@ Only US numbers (`+1`) on phones and mobile networks with RCS enabled can receiv
       -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
     ```
 
-    `status` moves through `queued` → `sent` → `delivered` → `read`. A message can also end as `failed`, with the reason in `failure`, or as `unknown` when the carrier never confirmed an outcome.
+    Check `status` for the latest outcome. Carrier updates can move a message from `queued` directly to `delivered` or `read`. A failed send reports its reason in `failure`. `unknown` means Sendblue could not confirm the outcome.
   </Step>
 </Steps>
 
@@ -109,7 +107,7 @@ Only US numbers (`+1`) on phones and mobile networks with RCS enabled can receiv
 | `unknown` | The outcome could not be confirmed. |
 | `received` | An inbound message from the recipient. |
 
-`billing` is `held` while the message is in flight, `charged` once the carrier confirms it was sent, delivered, or read, and `released` when the message fails or ends as `unknown`. Inbound messages have `billing: null`.
+An accepted outbound send starts with `billing: held`. Sendblue charges the hold on a sent, delivered, or read confirmation, and releases a hold that is still open when a send fails or becomes unknown. A later failure does not reverse a charge already made. Inbound messages and Sendblue's automatic HELP replies have `billing: null`.
 
 ## Webhooks
 
@@ -141,7 +139,7 @@ The keyword message itself still arrives as an `rcs.message.received` event. An 
 
 | Response | Cause |
 | --- | --- |
-| `400 invalid_request` | `body` is empty or longer than 160 bytes, or `to` is not a US number in E.164 form. |
+| `400 invalid_request` | The text is blank, exceeds 160 UTF-8 bytes, uses unsupported control characters, or the recipient is outside the US number format. The error can also identify a malformed request or missing idempotency key. |
 | `402 insufficient_funds` | Your balance, your spending limit, or unpaid debt doesn't cover the message. |
 | `404 not_found` | The `agent_id` isn't one of your account's agents that has reached `testing`. |
 | `409 idempotency_conflict` | The `Idempotency-Key` was already used for a different request. |
