@@ -56,6 +56,10 @@ def build_navigation(spec, catalog=None):
     if catalog is None:
         catalog = yaml.safe_load(CATALOG.read_text())
     available = operations(spec)
+    # Keep a pending section out until its spec arrives. Once any endpoint
+    # exists, the same strict placement checks apply to the whole section.
+    catalog = [section for section in catalog
+               if not section.get("pending") or available.keys() & _placed([section]).keys()]
     counts = _placed(catalog)
     duplicates = sorted(key for key, count in counts.items() if count != 1)
     missing = sorted(available.keys() - counts.keys())
