@@ -17,8 +17,9 @@ NATIVE = ROOT / "quickstart/wallet-passes.mdx"
 # Read from omni-docs main at 253c77998d40c82841af0e5a135518ff7b7d9f7f.
 FROZEN_EXAMPLES_SHA256 = "ee41a3641b59dbf707c4e00142e7fec84b96f3e5ef5b7fcd25509771299f98cc"
 FROZEN_BOOKMARKS_SHA256 = "2844b0fb24ada67417af5d3af411887433ad7a59564b5075d352794c36daa0d9"
+# Anchors on the two workspace pages that the built-docs probe checks.
 OLD_HEADINGS = {
-    "wallet": ["use-cases", "authentication", "where-to-find-everything"],
+    "wallet": ["existing-wallet-customers", "use-cases", "authentication", "where-to-find-everything"],
     "quickstart/wallet-pass": ["prerequisites", "step-by-step-walkthrough", "custom-artwork", "next-steps"],
 }
 NATIVE_PAGES = ["wallet-passes", "quickstart/wallet-passes", "wallet-passes/reference", "wallet-passes/webhooks"]
