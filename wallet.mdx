@@ -1,0 +1,60 @@
+---
+title: Wallet passes
+sidebarTitle: Overview
+description: Issue Apple Wallet loyalty cards and appointment or webinar tickets, share one install link per pass, and update it when details change.
+---
+
+The Sendblue Wallet API issues passes your customers add to their phone's wallet. You create a template with your artwork once, issue a pass per customer, and share its install link in a message you already send. When points, a reward, or an appointment changes, you update the same pass and the installed copy refreshes on the phone.
+
+<Note>
+  The Wallet API is a separate service from the messaging API on this site. It has its own base URL, its own workspace API keys, and its own [guide](https://wallet.sendblue.com/docs). Contact your Sendblue representative to get a Wallet workspace.
+</Note>
+
+<CardGroup cols={2}>
+  <Card title="Issue your first pass" icon="rocket" href="/quickstart/wallet-pass">
+    Upload artwork, create a template, add a pass to an iPhone, and send its first update.
+  </Card>
+  <Card title="Wallet API reference" icon="code" href="/api-reference/wallet-passes/issue-a-personalized-pass">
+    Every Wallet endpoint, under **Wallet** in the API reference tab.
+  </Card>
+</CardGroup>
+
+## Use cases
+
+<CardGroup cols={3}>
+  <Card title="Ecommerce loyalty and rewards" href="https://wallet.sendblue.com/docs#ecommerce-loyalty">
+    A barcode-free Apple Wallet membership card that shows a member's tier, points, and reward status.
+  </Card>
+  <Card title="Appointment reminders" href="https://wallet.sendblue.com/docs#appointment-reminders">
+    One event ticket per booking with the start time on the front and arrival details on the back.
+  </Card>
+  <Card title="Webinars" href="https://wallet.sendblue.com/docs#webinars">
+    One ticket per attendee with a personal join link, updated when the session moves.
+  </Card>
+</CardGroup>
+
+Issue barcode-free loyalty cards for Apple Wallet and appointment or webinar tickets for Apple Wallet and Google Wallet.
+
+## Authentication
+
+Wallet requests go to `https://wallet.sendblue.com/api/v1` with a Wallet workspace API key as a bearer token:
+
+```bash
+curl https://wallet.sendblue.com/api/v1/templates \
+  -H "Authorization: Bearer $WALLET_API_KEY"
+```
+
+Wallet keys are not the `SK…` key pairs described in [Authentication](/authentication): messaging credentials do not work on the Wallet API, and Wallet keys do not work on `omni-api.sendblue.com`. Ask your Sendblue representative for a Wallet workspace; Sendblue creates it with its first API key. You can create more keys with `POST /keys` and revoke one with `DELETE /keys/{id}`. All keys in a workspace share its passes, templates, and rate limits.
+
+## Where to find everything
+
+| Resource | Link |
+| --- | --- |
+| Step-by-step quickstart | [Issue your first Wallet pass](/quickstart/wallet-pass) |
+| Integration guide and artwork previewer | [wallet.sendblue.com/docs](https://wallet.sendblue.com/docs) |
+| Endpoint reference | **Wallet** in the [API reference](/api-reference/wallet-passes/issue-a-personalized-pass) |
+| The same guide as Markdown | [wallet.sendblue.com/docs.md](https://wallet.sendblue.com/docs.md) |
+| OpenAPI 3.1 specification | [wallet.sendblue.com/openapi.yaml](https://wallet.sendblue.com/openapi.yaml) |
+| Index for AI agents | [wallet.sendblue.com/llms.txt](https://wallet.sendblue.com/llms.txt) |
+
+To send install links by text or iMessage, use the [messaging API](/overview) on this site.
