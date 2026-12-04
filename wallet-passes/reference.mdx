@@ -11,7 +11,6 @@ description: Choose the correct host and credentials, retry native mutations, pa
 | Native management | `https://omni-api.sendblue.com/wallet-passes` | `Bearer <Omni key ID>.<secret>` | `template_id`, `install_url`, `next_cursor` |
 | Existing workspace management | `https://wallet.sendblue.com/api/v1` | `Bearer <Wallet workspace key>` | `templateId`, `installUrl`, `limit`, `offset` |
 | Install page | The returned `https://wallet.sendblue.com/<client>/<token>` | The personal link gives access | HTML page with platform-specific controls |
-| Apple updates | `https://sendblue-wallet-api.vercel.app/api/passkit` | Apple Wallet uses the credentials embedded in the pass for registration and fetch | Apple protocol responses and signed pass bytes |
 
 Manage native keys on the Omni host. `POST /admin/keys` returns `201` with the key ID and its one-time secret. An authorized retry with the same idempotency key and input returns `200` and the original key metadata. If you lose the secret, revoke the key with `DELETE /admin/keys/{key_id}` and create a replacement with a fresh idempotency key. [Create a scoped key](/quickstart/wallet-passes#create-a-scoped-key)
 
