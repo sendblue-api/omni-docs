@@ -1,0 +1,42 @@
+---
+title: Wallet Passes webhooks
+sidebarTitle: Webhooks
+description: Subscribe to Wallet Passes events and verify signed deliveries.
+---
+
+## Register a webhook
+
+Prepare a receiver at an HTTPS URL on port 443 without embedded credentials. For a DNS hostname, all resolved addresses must be public, with at least one public IPv4 address. Deliveries use IPv4. Use a direct URL because delivery does not follow redirects.
+
+Create a scoped Omni key with `wallet_passes:webhooks`. Send `POST /wallet-passes/webhooks` on `https://omni-api.sendblue.com` with `Authorization: Bearer <key_id>.<secret>`, `Content-Type: application/json`, an `Idempotency-Key` and this body with your receiver's URL.
+
+```json
+{
+  "url": "https://example.com/wallet-events"
+}
+```
+
+A `201` returns `id`, `url` and the one-time signing `secret`. Save the secret in your receiver's secret store. A matching retry returns `200` with the original `id` and `url` and omits the secret. Use `GET /wallet-passes/webhooks` to list subscriptions and `DELETE /wallet-passes/webhooks/{webhook_id}` to remove one. Deletion returns `204`. A workspace can have up to five enabled subscriptions. Creating a sixth returns `409 conflict`.
+
+## Events
+
+| Event | When it occurs |
+| --- | --- |
+| `pass.viewed` | A holder opens the install page. View events have a 60-second per-pass cooldown. |
+| `pass.installed` | An Apple device creates a new registration for the pass. |
+| `pass.removed` | An Apple device unregisters an existing registration for the pass. |
+
+The receiver gets a JSON `POST`. The body has `id`, `type`, `createdAt` and `data`. The payload uses `data.passId` and, for a registrant pass, also includes `data.registrationId` and `data.eventId`.
+
+## Verify the signature
+
+1. Read `X-Sendblue-Timestamp` as Unix seconds and take the exact request body bytes before parsing JSON.
+2. Compute HMAC-SHA256 with the signing secret as text. The signed bytes are the timestamp text, a literal period, then the raw body.
+3. Encode the digest as lowercase hex and prefix it with `v1=`. Compare the result with `X-Sendblue-Signature` using a constant-time comparison.
+4. After verification, parse the JSON and deduplicate by its `id`. `X-Sendblue-Event-Id` carries the same event ID. A retry can arrive after your receiver already processed the event.
+
+## Acknowledge delivery
+
+Return a `2xx` after accepting the event. Failed deliveries can be attempted up to eight times total. After a failed attempt, the next attempt becomes eligible after 30 seconds, then 60, 120, 240, 480, 960 and 1,920 seconds for subsequent retries. Actual delivery time depends on when the attempt runs.
+
+Keep the destination URL at or below 65,534 bytes. This is a delivery limit. A longer stored URL counts as a failed attempt with `Delivery failed` before Sendblue sends a request. [API errors and limits](/wallet-passes/reference#limits-and-quotas)

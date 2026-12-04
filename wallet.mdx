@@ -15,7 +15,7 @@ Wallet Passes lets you create a branded template, issue a personal card or ticke
   </Card>
 </CardGroup>
 
-If you have a Wallet workspace key, keep using the original API and examples. [Workspace-key quickstart](/quickstart/wallet-pass) · [Workspace API reference](/api-reference/wallet-passes/issue-a-personalized-pass)
+If you already use the Wallet workspace API, keep your key, host, request format and existing install links. You can continue using the same integration. [Workspace-key quickstart](/quickstart/wallet-pass) · [Workspace API reference](/api-reference/wallet-passes/issue-a-personalized-pass)
 
 ## Use cases
 
@@ -31,7 +31,7 @@ If you have a Wallet workspace key, keep using the original API and examples. [W
   </Card>
 </CardGroup>
 
-Issue barcode-free loyalty cards for Apple Wallet and appointment or webinar tickets for Apple Wallet and Google Wallet.
+Issue loyalty cards for Apple Wallet and appointment or webinar tickets for Apple Wallet. Eligible event tickets can also show a Google Wallet option on Android. [Install links and phones](/wallet-passes#install-links-and-phones)
 
 ## Authentication
 
@@ -43,6 +43,8 @@ curl https://wallet.sendblue.com/api/v1/templates \
 ```
 
 Each workspace key has access to that workspace’s passes, templates and rate limits. Create another workspace key with `POST /api/v1/keys` or revoke it with `DELETE /api/v1/keys/{id}` on the same host. For an Omni account, use the scoped key and native host in the [Wallet Passes guide](/wallet-passes#account-and-key).
+
+Keep using camelCase, offset paging and billing values in cents on `/api/v1`. For webhook receivers, make sure the destination resolves to a public IPv4 address and fits the delivery URL limit. Creating a webhook in a workspace without webhook access returns `403` with `{"error":"Webhooks are not enabled for this workspace"}`. [Wallet delivery requirements](/wallet-passes/webhooks#register-a-webhook) · [Delivery URL limit](/wallet-passes/webhooks#acknowledge-delivery)
 
 ## Where to find everything
 

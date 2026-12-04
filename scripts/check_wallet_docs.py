@@ -21,7 +21,7 @@ OLD_HEADINGS = {
     "wallet": ["use-cases", "authentication", "where-to-find-everything"],
     "quickstart/wallet-pass": ["prerequisites", "step-by-step-walkthrough", "custom-artwork", "next-steps"],
 }
-NATIVE_PAGES = ["wallet-passes", "quickstart/wallet-passes", "wallet-passes/reference"]
+NATIVE_PAGES = ["wallet-passes", "quickstart/wallet-passes", "wallet-passes/reference", "wallet-passes/webhooks"]
 HISTORICAL_LINKS = [
     "/docs", "/docs#appointment-reminders", "/docs#ecommerce-loyalty", "/docs#webinars",
     "/docs#customization", "/docs#notifications", "/docs#pass-previewer", "/docs#quickstart",
@@ -69,7 +69,8 @@ def check():
     source = (ROOT / "wallet.mdx").read_text() + "\n" + FROZEN.read_text()
     if any("https://wallet.sendblue.com" + suffix not in source for suffix in HISTORICAL_LINKS):
         raise ValueError("An original historical guide or sample link disappeared")
-    for language, source in old + blocks(NATIVE):
+    native = [block for path in NATIVE_PAGES for block in blocks(ROOT / f"{path}.mdx")]
+    for language, source in old + native:
         if language == "bash":
             subprocess.run(["bash", "-n"], input=source, text=True, check=True)
         else:
@@ -83,7 +84,7 @@ def check():
         raise ValueError("The Wallet Passes home card must still point to /wallet")
     if not any(item["href"] == "/wallet" for group in config["footer"]["links"] for item in group["items"]):
         raise ValueError("The footer's Wallet bookmark is missing")
-    print(f"Checked {len(old)} frozen example blocks, {len(blocks(NATIVE))} native shell blocks and the Wallet catalog")
+    print(f"Checked {len(old)} frozen example blocks, {len(native)} native example blocks and the Wallet catalog")
 
 
 def main():

@@ -220,6 +220,7 @@
               "wallet-passes",
               "quickstart/wallet-passes",
               "wallet-passes/reference",
+              "wallet-passes/webhooks",
               "quickstart/wallet-pass"
             ]
           },
