@@ -9,9 +9,10 @@ info:
     The Sendblue API: messages, numbers, calls, recordings, media, 10DLC
     registration, billing and webhooks for US messaging and calling.
 
-    Every operation on this page is live. Requests and responses are JSON with
-    `snake_case` names, at the root of the host with no version prefix. See the
-    guides for [authentication](/authentication), [idempotency](/idempotency),
+    Operations on this page are live unless their description says otherwise,
+    and each description explains any account, pricing, or rollout requirements.
+    Requests and responses are JSON with `snake_case` names, at the root of the
+    host with no version prefix. See the guides for [authentication](/authentication), [idempotency](/idempotency),
     [errors](/errors), [pagination](/pagination) and [webhooks](/webhooks).
   contact:
     name: Sendblue
@@ -6725,9 +6726,12 @@ paths:
           maximum: 1600
       - in: query
         name: include
-        description: '`rcs` also lists `rcs.agent.vetting` and `rcs.agent.carrier_approval` for an account
-          enrolled in RCS registration. Without it the list never contains them, so readers that predate
-          those products are unaffected.'
+        description: '`rcs` adds the account''s `rcs.agent.vetting`, `rcs.agent.carrier_approval` and
+          `rcs.agent.us.month` rates when the account and company are enrolled in RCS registration with
+          the carrier organization serving the request. Each is listed only when a rate resolves for the
+          account (its own, its root account''s or the default), as one whole quote; a product without
+          a rate is omitted. An enrollment with another organization lists none of them. The default list
+          omits these products.'
         schema:
           type: string
           enum:
@@ -7226,7 +7230,7 @@ paths:
           $ref: '#/components/responses/Error'
       x-mint:
         metadata:
-          sidebarTitle: Register an RCS agent under a brand
+          sidebarTitle: Register RCS agent
     get:
       operationId: listRcsAgents
       tags:
@@ -7281,7 +7285,7 @@ paths:
         Required permission: `campaigns:read`. Accepted credentials: a signed-in person, an API key, the account token.
       x-mint:
         metadata:
-          sidebarTitle: Read one RCS agent, with its test devic…
+          sidebarTitle: Get RCS agent
   /rcs/agents/{agent_id}/subscription:
     parameters:
     - name: agent_id
@@ -7298,25 +7302,51 @@ paths:
       description: |
         The carrier bills a monthly fee for every agent submitted for launch.
         Sendblue charges it to the wallet one calendar month at a time, once the
-        carrier has accepted the agent's launch. The months start when the
-        launch was submitted: the first is charged at acceptance, then each
-        month on the same day and time in UTC. The price is
-        the account's price for SKU `rcs.agent.us.month` in effect when the
-        first priced month began, kept for the agent's life; a month that
-        began with no price in effect is never charged. Each charge is a
-        `rcs_agent_fee` entry in `GET /admin/billing/transactions`.
+        carrier has accepted the agent's launch. The months start when Sendblue
+        recorded that acceptance. The first month is due at that acceptance. Later
+        months are due on its UTC anniversary, clipped to the last day of a shorter month.
+        A key or account token of a suspended account, or of a subaccount whose root
+        account is suspended, is refused with `401` (`unauthenticated`) before the
+        subscription is read. An authorized read answers `404` until a subscription
+        exists for an accepted launch. The price is
+        the recurring quote agreed at launch. For a historical accepted order
+        without recorded consent, no month is charged. When the monthly fee worker reaches such a subscription before it has ended, it alerts an operator and parks it or, when the account or its root account is closed and no month's charge is waiting, ends it. Each charge and any confirmed-end reversal is a wallet transaction. From reader version 2026-12-03
+        its type is `rcs_agent_fee` and a reversal entry carries `reversed_transaction_id` naming the charge transaction it reverses. Earlier readers receive `capture` for a charge and `funding` for a reversal credit, without that link.
 
         What the wallet cannot pay becomes debt, which blocks new billable
         activity until it is repaid. With an automatic refill set up, Sendblue
         first gives the refill five minutes to start, and an unresolved
         payment at most an hour, to fund the month (`awaiting_refill`).
 
-        When the agent is rejected or fails, the subscription ends before
-        its next month (`ending`, then `ended`); a month that had already
-        begun is not refunded. There is no way to stop the fee of a live
-        agent through the API: the carrier offers none.
+        While your account is suspended, no monthly fee is charged for a month
+        that passes entirely during the suspension. When the account is
+        reactivated, the fee resumes with the month in progress. Closing the
+        account ends the fee. Sendblue checks each subscription periodically. A
+        check is an assessment that completes and whose transaction commits,
+        and a month is charged only if a check found the account, and for a
+        subaccount its root account, active inside that month. An assessment
+        that found the account active but stopped on a fault before the month's
+        charge was recorded (the ledger not yet accepting the fee, or recorded
+        terms that disagree with the agreed price) is not a check: if the fault
+        lasts past the month, that month is not charged. A month that no check
+        found active, such as one reactivated minutes before the next month
+        begins, one whose assessment was still reading the account when the next
+        month began, or one that passed while checks were not running, is not
+        charged then or later. A launch without recorded monthly consent is
+        never charged: its subscription is parked if it is still open when Sendblue
+        assesses a month that is due.
 
-        `404` until the carrier has accepted the agent's launch.
+        When the agent is rejected or fails, or the account is closed, the
+        subscription ends. It can read `ending` first, while a month already
+        incurred is still owed or until the next check, or go straight to
+        `ended`. A closed account is not charged for any month whose charge had
+        not begun (a charge awaiting refill has begun) when Sendblue saw the
+        closure, whatever end the carrier confirms. A month already incurred is
+        not refunded by the rejection or the closure alone. When carrier
+        support confirms an earlier end time, any month beginning at or after
+        that confirmed end is voided if unposted or reversed once if already
+        posted. There is no way to stop the fee of a live agent through the API:
+        the carrier offers none.
 
         Required permission: `campaigns:read`. Accepted credentials: a signed-in person, an API key, the account token.
       responses:
@@ -7333,7 +7363,7 @@ paths:
           $ref: '#/components/responses/Error'
       x-mint:
         metadata:
-          sidebarTitle: Read the monthly fee of a launched RCS…
+          sidebarTitle: Get RCS monthly fee
   /rcs/agents/{agent_id}/test_devices:
     parameters:
     - name: agent_id
@@ -7411,7 +7441,7 @@ paths:
           $ref: '#/components/responses/Error'
       x-mint:
         metadata:
-          sidebarTitle: Invite a handset to test an RCS agent b…
+          sidebarTitle: Invite RCS test device
   /rcs/agents/{agent_id}/test_devices/{device_id}:
     parameters:
     - name: agent_id
@@ -7448,7 +7478,7 @@ paths:
           $ref: '#/components/responses/Error'
       x-mint:
         metadata:
-          sidebarTitle: Withdraw a test device from an RCS agent
+          sidebarTitle: Remove RCS test device
   /rcs/agents/{agent_id}/vetting:
     parameters:
     - name: agent_id
@@ -7479,14 +7509,16 @@ paths:
         refuses a submission until each is accepted, declined or deleted.
         An agent that was rejected or failed, its brand's end included, is
         refused with `rcs_agent_closed`.
-        Send the price `GET /prices` lists; another answers `409` with
-        `price_changed`. Without a price the request is refused with
-        `not_offered`. One vetting order per agent, unless the last was
-        `refused` or `failed` (`409` with `rcs_agent_already_ordered`).
+        Send the price `GET /prices?include=rcs` lists; another answers `409` with
+        `price_changed`. When no `rcs.agent.vetting` rate is published for the
+        account, a new order answers `422 unprocessable` with
+        `error.details.reason: not_offered` and takes no hold. One vetting
+        order per agent, unless the last was
+        `refused` (`409` with `rcs_agent_already_ordered`).
 
-        An `Idempotency-Key` is required. The same key and body answers `200`
-        with `Sendblue-Idempotent-Replay: true`, before anything else is
-        checked; the same key with another body answers `409
+        Supply an `Idempotency-Key`. Replaying the same order with the same
+        request details returns `200` and `Sendblue-Idempotent-Replay: true`.
+        Reusing the key with different order details returns `409
         idempotency_conflict`.
 
         Required permission: `campaigns:write`. Accepted credentials: a signed-in person, an API key, the account token.
@@ -7521,7 +7553,7 @@ paths:
           $ref: '#/components/responses/Error'
       x-mint:
         metadata:
-          sidebarTitle: Submit a registered RCS agent's basics…
+          sidebarTitle: Submit RCS vetting
   /rcs/agents/{agent_id}/launch:
     parameters:
     - name: agent_id
@@ -7536,26 +7568,43 @@ paths:
       - messages
       summary: Submit a vetted RCS agent for launch with its campaign and test evidence.
       description: |
+        A new launch requires both the carrier approval and recurring monthly quotes from
+        `GET /prices?include=rcs`. A missing monthly field returns `400 invalid_request`.
+        A changed quote returns `409 conflict` with reason `price_changed`. When either rate
+        is not published for the account, a new launch answers `422 unprocessable` with
+        `error.details.reason: not_offered`. These refusals take no hold.
+        The accepted request fixes the rate of the agent's monthly subscription.
         Validates and stores the campaign description and test evidence,
         holds the `rcs.agent.carrier_approval` price on the wallet, and
         answers `202` with the order in `pending`. Sendblue submits the
-        launch. When the carrier accepts it the order reads `submitted` and
-        the agent's monthly agent fee starts, its first month charged at once:
-        the carrier charges that fee from the launch, and a rejection of the
-        agent or a section does not stop or refund it. The held carrier fee
-        waits for a fee-charging carrier (T-Mobile, with U.S. Cellular):
-        charged on its approval, released when it rejects, when the agent or
-        its campaign or testing section is rejected, or after 90 days without
-        its decision.
-        If the carrier does not report each carrier's decision, the fee hold
-        is released when the launch is accepted and the fee is not passed
-        through. An agent has one launch: a rejected section is resolved with
-        Sendblue support, as the carrier directs.
+        launch. When the carrier accepts it the order reads `submitted`. An
+        accepted launch is the prerequisite for monthly billing: Sendblue
+        creates the agent's monthly subscription after acceptance.
+        An agent rejection or failure stops future months while keeping months
+        already incurred; a rejected campaign or testing section stops
+        nothing and refunds nothing. The carrier approval hold is charged when
+        the carrier partner reports a qualifying T-Mobile or U.S. Cellular
+        approval dated after the launch was sent; in the decision on a held
+        fee that approval takes precedence over every release below, including
+        a later agent rejection or failure. Otherwise it is released when a fee-charging
+        network rejects the agent, or when the agent is rejected or fails.
+        When the carrier partner's acceptance does not report per-network
+        decisions, the hold is returned at acceptance (`carrier_fee`
+        `unreported`, `carrier_approval_not_reported`), unless Sendblue
+        recorded the acceptance from the carrier partner's records, which
+        keeps it held; after acceptance only
+        an explicit report that decisions are not reported returns it that
+        way, and a read that does not say keeps it held. Sendblue may settle
+        a held fee from the carrier partner's records, charging or releasing
+        it. A pending decision keeps the fee held, with no time limit, and a
+        rejected section does not release it. An agent has one launch:
+        a rejected section is resolved with Sendblue support, as the carrier
+        directs.
 
         The agent's vetting order must be `submitted` (`rcs_agent_vetting_required`).
         The keyword replies the carrier reviews are the agent's registered
         ones. The same price, key and replay rules as vetting apply; one
-        launch order per agent unless the last was `refused` or `failed`.
+        launch order per agent unless the last was `refused`.
         An agent that was rejected or failed is refused with
         `rcs_agent_closed`.
 
@@ -7570,7 +7619,7 @@ paths:
               $ref: '#/components/schemas/RcsAgentLaunchCreate'
       responses:
         '202':
-          description: The order, its fees held.
+          description: The order, its carrier approval fee held.
           headers:
             Request-Id:
               $ref: '#/components/headers/RequestId'
@@ -7591,7 +7640,7 @@ paths:
           $ref: '#/components/responses/Error'
       x-mint:
         metadata:
-          sidebarTitle: Submit a vetted RCS agent for launch wi…
+          sidebarTitle: Launch RCS agent
   /rcs/brands:
     post:
       operationId: createRcsBrand
@@ -7685,7 +7734,7 @@ paths:
           $ref: '#/components/responses/Error'
       x-mint:
         metadata:
-          sidebarTitle: Submit a business for RCS brand verific…
+          sidebarTitle: Register RCS brand
     get:
       operationId: listRcsBrands
       tags:
@@ -7740,7 +7789,7 @@ paths:
         Required permission: `brands:read`. Accepted credentials: a signed-in person, an API key, the account token.
       x-mint:
         metadata:
-          sidebarTitle: Read one RCS brand
+          sidebarTitle: Get RCS brand
   /rcs/messages:
     post:
       operationId: createRcsMessage
@@ -7748,10 +7797,12 @@ paths:
       - messages
       summary: Send branded RCS text using an enrolled agent.
       description: |
-        An operator must enable the agent for this account and assign an RCS
-        price. The request holds the price of one text and queues a send.
-        Send and reply events use the rcs.message event types. RCS text sends
-        on this route use the named agent and have no automatic SMS fallback.
+        Send from a configured RCS agent on your account. A self-serve
+        registration automatically enables its sender when the agent reaches
+        `testing`. While testing, send only to phones that accepted its
+        invitation. An applicable RCS message rate is required. Sendblue holds
+        the price of one text and queues the send. Send and reply events use
+        `rcs.message.*`. Sendblue does not fall back to SMS.
 
         Required permission: `messages:send`. Accepted credentials: a signed-in person, an API key, the account token.
       parameters:
@@ -9520,7 +9571,7 @@ components:
           description: '`pending` until the carrier''s review ends. `rejected` when the carrier refused
             the details or its review rejected them. `failed` when the registration closed without a rejection,
             for the reason recorded in `failure_code`: the carrier''s review failed it (`carrier_review`),
-            or Sendblue closed it (`outcome_unknown`, `carrier_unavailable`, `carrier_missing`).'
+            or Sendblue closed it (`outcome_unknown`, `carrier_unavailable`, `carrier_missing`, `registration_state`).'
         review_stage:
           type:
           - string
@@ -9536,8 +9587,9 @@ components:
             the one create ended without a known outcome. The brand stays pending while a worker can still
             hand over its receipt. `carrier_unavailable`: Sendblue could not confirm the step with the
             carrier within its attempts; the carrier may still hold an unused brand from it, and creating
-            the brand again is safe. `carrier_missing`: the carrier no longer has it. The carrier''s own
-            wording is not returned, because it can repeat the sealed details; ask support for it.'
+            the brand again is safe. `carrier_missing`: the carrier no longer has it. `registration_state`:
+            Sendblue closed the registration after finding an unexpected internal state. The carrier''s
+            own wording is not returned, because it can repeat the sealed details; ask support for it.'
         failure_field:
           type:
           - string
@@ -9767,39 +9819,57 @@ components:
           - delayed
           - ending
           - ended
-          description: '`active`: each month is charged when it begins. `awaiting_refill`: the wallet
-            cannot pay the month that began and an automatic refill has a few minutes to fund it (at most
-            an hour while a payment is unresolved) before the shortfall becomes debt. `unpriced`: no monthly
-            price was in effect when the current month began, and nothing is charged until a month begins
-            with one. `delayed`: a fault of this subscription''s accounting delayed the charge, which
-            is tried again hourly; `next_charge_at` can be in the past. `ending`: the agent was rejected
-            or failed; nothing more is charged once the current month ends. `ended`: nothing more is charged.'
+          description: '`active`: a month has been assessed at the agreed price (`monthly_price` is set)
+            and none of the states below applies; a month whose debit meets lock contention also reads
+            `active` for its first five attempts (retried after 2, 4, 8, 16 and 32 seconds), because its
+            terms are already recorded. A suspension alone does not change the status: the schedule keeps
+            the state it had, such as `active`, `delayed` or `awaiting_refill`, and a key or account token
+            of the suspended account cannot read it (`401`). A month is charged only if a committed check
+            found the account active inside that month. `awaiting_refill`: the wallet cannot pay the month
+            that began and an automatic refill has a few minutes to fund it (at most an hour while a payment
+            is unresolved) before the shortfall becomes debt. `unpriced`: the historical launch has no
+            recorded monthly consent, so no month is charged. `delayed`: no month has been assessed yet,
+            lock contention continued past those five attempts (retried with back-off doubling from 64
+            seconds up to an hour), or a missing wallet or an accounting fault delayed the charge (retried
+            hourly). `next_charge_at` can be in the past. `ending`: the agent was rejected or failed,
+            the account was closed, or an end was recorded, and the subscription has not ended yet, because
+            an earlier incurred month is still owed or no check has run since; nothing more is charged
+            once that month settles (not set on suspension). `ending` is optional: a subscription can
+            go straight to `ended`. `ended`: nothing more is charged.'
         monthly_price:
-          description: The price of the next month. Null while `unpriced`.
+          description: The monthly rate agreed at launch, once assessed. Null while unpriced or awaiting
+            the initial assessment. Historical launches without a saved quote have no collectible rate.
           oneOf:
           - $ref: '#/components/schemas/Price'
           - type: 'null'
         started_at:
           type: string
           format: date-time
-          description: When the accepted launch was submitted to the carrier
-          which is when the first month began.: null
+          description: When Sendblue recorded the carrier's acceptance of the launch, which is when the
+            first month began.
         next_charge_at:
           type:
           - string
           - 'null'
           format: date-time
-          description: When the next month begins and is charged. Null once `ended`.
+          description: The start of the month the schedule is on. It moves to the next month's start once
+            that month is charged, or skipped because no committed check found the account active inside
+            it; until then, including while the account is suspended, a refill is awaited or the charge
+            is delayed, it stays on that month's start, which can be in the past. Null when the launch
+            has no recorded monthly consent (`unpriced`) and once `ended`.
         ended_at:
           type:
           - string
           - 'null'
           format: date-time
-          description: When the agent's registration ended. Null until `ended`.
+          description: Carrier-confirmed end time of the agent's fee. Null until `ended`, and null when
+            the end was inferred from a registration rejection/failure or account closure without a carrier-confirmed
+            time (the subscription still ends and future months are not charged).
         charges:
           type: array
           maxItems: 12
-          description: The most recent charged months, newest first.
+          description: The most recent charged months, newest first; months reversed after a carrier-confirmed
+            end are omitted.
           items:
             type: object
             additionalProperties: false
@@ -9892,7 +9962,8 @@ components:
             The pending agent and its waiting invitations remain pending during receipt handover. `keyword_reply_refused`:
             the carrier refused a keyword reply for a reason other than its text. `keyword_reply_unconfirmed`:
             Sendblue''s confirming read did not show both requested keyword replies. `keyword_reply_conflict`,
-            `agent_conflict`: the carrier holds a conflicting resource; contact support. For every `failed`
+            `agent_conflict`: the carrier holds a conflicting resource; contact support. `registration_state`:
+            Sendblue closed the registration after finding an unexpected internal state. For every `failed`
             code, create the agent again under a new key. Null until the agent ends.'
         failure_field:
           type:
@@ -10037,9 +10108,8 @@ components:
         price_micro_usd:
           type: integer
           format: int64
-          description: 'The fee held at the request: for vetting, charged once a read of the agent shows
-            this order''s submission; for a launch, the carrier approval fee, charged on a fee-charging
-            carrier''s approval.'
+          description: 'The fee held at the request: for vetting, charged when the carrier accepts the
+            submission; for a launch, the carrier approval fee, charged on a fee-charging carrier''s approval.'
         charged:
           type: boolean
           description: Whether `price_micro_usd` was charged.
@@ -10050,24 +10120,32 @@ components:
           - charged
           - released
           - unreported
-          description: 'Launch only, once submitted: `held` until a fee-charging carrier (T-Mobile, with
-            U.S. Cellular) decides; `charged` on its approval; `released` when it rejects, the agent or
-            a campaign or testing section is rejected, or 90 days pass without its decision.'
+          description: 'Launch only, once submitted; absent while the launch is being sent, although its
+            price is already held. `held` means the fee is still reserved. `charged` means the approval
+            fee was charged: a qualifying approval dated after the send was reported, which in the decision
+            on a held fee takes precedence over every release, or Sendblue settled it from the carrier
+            partner''s records. `released` means the hold was returned: a fee-charging network rejected
+            the agent (`carrier_rejected`), the agent was rejected or failed (`carrier_review`), or Sendblue
+            settled it from the carrier partner''s records. `unreported` means the hold was returned because
+            per-network decisions were not reported (`carrier_approval_not_reported`): at an acceptance
+            the carrier partner reported when its report is absent or negative, later only when it is
+            explicitly negative. A pending decision keeps it `held`, with no time limit; a rejected section
+            does not release it.'
         failure_code:
           type:
           - string
           - 'null'
           description: 'From a fixed list. `refused`: `missing`, `too_long`, `too_short`, `invalid_format`,
-            `invalid_url`, `image_unavailable`, `agent_closed`, `agent_not_ready`, `not_enabled`, `carrier_did_not_take`.
-            `in_review`: `confirming_with_carrier`. A launch whose carrier fee was released: `carrier_approval_not_reported`
+            `invalid_url`, `image_unavailable`, `agent_closed`, `agent_not_ready`, `not_enabled`, `account_inactive`
+            (the account or its root was suspended before the send), `carrier_did_not_take`. `in_review`:
+            `confirming_with_carrier`. A launch whose carrier fee was released: `carrier_approval_not_reported`
             (the carrier does not report each carrier''s decision, so the fee is not passed through),
             `carrier_rejected`, `carrier_review`.'
         failure_field:
           type:
           - string
           - 'null'
-          description: The request member, by its name in this API, or the rejected section (`campaign`,
-            `testing`).
+          description: The request member the carrier refused, by its name in this API.
         created_at:
           $ref: '#/components/schemas/Timestamp'
         updated_at:
@@ -10082,12 +10160,13 @@ components:
           type: integer
           format: int64
           minimum: 1
-          description: The `rcs.agent.vetting` price from `GET /prices`.
+          description: The `rcs.agent.vetting` price from `GET /prices?include=rcs`.
     RcsAgentLaunchCreate:
       type: object
       additionalProperties: false
       required:
       - expected_price_micro_usd
+      - expected_monthly_price_micro_usd
       - campaign
       - testing
       properties:
@@ -10095,7 +10174,13 @@ components:
           type: integer
           format: int64
           minimum: 1
-          description: The `rcs.agent.carrier_approval` price from `GET /prices`.
+          description: The one-time `rcs.agent.carrier_approval` quote from `GET /prices?include=rcs`.
+        expected_monthly_price_micro_usd:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The recurring `rcs.agent.us.month` quote from `GET /prices?include=rcs`. Launch
+            consent fixes this monthly rate.
         campaign:
           type: object
           additionalProperties: false
@@ -11242,6 +11327,13 @@ components:
       type: string
       description: |
         The catalogue of error codes, with the status each is sent with.
+
+        For RCS launch, a missing recurring quote returns `invalid_request` with
+        `details.field=expected_monthly_price_micro_usd`. An unavailable approval or
+        monthly product returns `unprocessable` with `details.reason=not_offered`.
+        A changed approval or monthly quote returns `conflict` with
+        `details.reason=price_changed`. A different quote on a stored key returns
+        `idempotency_conflict`.
 
         | Code | Status | Meaning |
         | --- | --- | --- |
@@ -13023,11 +13115,14 @@ components:
             Meta's WhatsApp charges, which Meta bills to the customer's
             WhatsApp Business account. It is listed only while WhatsApp is
             enabled for the account.
-            `rcs.agent.vetting` and `rcs.agent.carrier_approval` are the
-            carrier's fees for submitting an RCS agent's basics for vetting
-            and for a fee-charging carrier's approval of the launched agent,
-            passed through at the carrier's cost. They are listed only with
-            `include=rcs`, to an account enrolled in RCS registration. More
+            `rcs.agent.vetting` is the one-time rate for submitting an RCS
+            agent's basics for vetting. `rcs.agent.carrier_approval` is the
+            one-time rate held at launch and charged on a fee-charging
+            carrier's approval. `rcs.agent.us.month` is the monthly rate of a
+            launched agent. These products are listed only with `include=rcs`,
+            for an account and company enrolled in RCS registration with the
+            carrier organization serving the request, and only when a rate
+            resolves. More
             products can be added: a client shows a product it does not know
             as written.
           enum:
@@ -13035,6 +13130,7 @@ components:
           - brand.vetting
           - rcs.agent.vetting
           - rcs.agent.carrier_approval
+          - rcs.agent.us.month
           - campaign.registration
           - campaign.monthly
           - number.purchase
@@ -15537,9 +15633,13 @@ components:
         `release` returns a whole hold; `reversal` takes back reversed
         funding; `number_renewal` is a number's monthly charge.
         `campaign_renewal` is the capture for one campaign renewal period.
-        `rcs_agent_fee` is one month of a launched RCS agent; what the
-        wallet could not pay shows as `debt_change`. More types can be added:
-        a client shows a type it does not know as written.
+        `rcs_agent_fee` is one month of a launched RCS agent or its confirmed-end
+        reversal credit; what the wallet could not pay shows as `debt_change`.
+        A client that sends `Sendblue-Version: 2026-12-03` or later receives
+        `rcs_agent_fee`, and a reversal carries `reversed_transaction_id` naming
+        the charge entry it reverses. Earlier readers receive the monthly debit
+        as `capture` and a reversal credit as `funding`, without
+        `reversed_transaction_id`.
       enum:
       - funding
       - reserve
@@ -15574,6 +15674,10 @@ components:
           including after closure.: null
         usage:
           $ref: '#/components/schemas/MessageUsage'
+        reversed_transaction_id:
+          type: string
+          description: The `id` of the charge entry this refund reverses, when this entry is a confirmed-end
+            RCS agent fee reversal. Sent only to a reader whose `Sendblue-Version` is 2026-12-03 or later.
         available_change:
           $ref: '#/components/schemas/Money'
           description: Signed change to the available funds.

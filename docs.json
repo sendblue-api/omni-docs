@@ -296,7 +296,18 @@
                 "expanded": false,
                 "pages": [
                   "POST /rcs/messages",
-                  "GET /rcs/messages/{message_id}"
+                  "GET /rcs/messages/{message_id}",
+                  "POST /rcs/brands",
+                  "GET /rcs/brands",
+                  "GET /rcs/brands/{brand_id}",
+                  "POST /rcs/agents",
+                  "GET /rcs/agents",
+                  "GET /rcs/agents/{agent_id}",
+                  "POST /rcs/agents/{agent_id}/test_devices",
+                  "DELETE /rcs/agents/{agent_id}/test_devices/{device_id}",
+                  "POST /rcs/agents/{agent_id}/vetting",
+                  "POST /rcs/agents/{agent_id}/launch",
+                  "GET /rcs/agents/{agent_id}/subscription"
                 ]
               },
               {
@@ -642,28 +653,6 @@
                 "pages": [
                   "GET /admin/team",
                   "GET /admin/team/{member_id}"
-                ]
-              }
-            ]
-          },
-          {
-            "group": "Other",
-            "pages": [
-              {
-                "group": "Uncategorized",
-                "expanded": false,
-                "pages": [
-                  "DELETE /rcs/agents/{agent_id}/test_devices/{device_id}",
-                  "GET /rcs/agents",
-                  "GET /rcs/agents/{agent_id}",
-                  "GET /rcs/agents/{agent_id}/subscription",
-                  "GET /rcs/brands",
-                  "GET /rcs/brands/{brand_id}",
-                  "POST /rcs/agents",
-                  "POST /rcs/agents/{agent_id}/launch",
-                  "POST /rcs/agents/{agent_id}/test_devices",
-                  "POST /rcs/agents/{agent_id}/vetting",
-                  "POST /rcs/brands"
                 ]
               }
             ]
