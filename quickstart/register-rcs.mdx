@@ -62,7 +62,7 @@ In the Sendblue [Beta Dashboard](https://beta.sendblue.com), open **Settings > R
     2. Complete **Tax ID, address and contact**: **US tax ID (EIN)**, **Street address**, optional **Address line 2**, **City**, **State or region**, **Postal code**, **Country** (two letters, defaults to `US`), **Contact first name**, **Contact last name**, optional **Contact job title**, **Contact email**, and **Contact phone**. These fields are sealed and never shown again after submission (only the last four digits of your EIN appear).
     3. Click **Submit brand**.
 
-    The brand page opens with status **In review** (`pending`). Sendblue checks the carrier for updates every few minutes; statuses change on their own, with no action from you, to **Verified**, **Rejected**, or **Failed**. You do not need to wait for **Verified** to continue—you can register and test an agent right away. If a brand ends **Rejected** or **Failed**, click **Correct and submit again**.
+    The brand page opens with status **In review** (`pending`). Sendblue checks the carrier for updates every few minutes; statuses change on their own, with no action from you, to **Verified**, **Rejected**, or **Failed**. You do not need to wait for **Verified** to continue—you can register and test an agent right away. If a brand ends **Rejected** or **Failed**, click **Correct and submit again**. This opens a new registration. The original record still counts toward the limit. If the brand ended, submit the replacement brand before registering a new agent under it.
   </Step>
 
   <Step title="Register an agent">
@@ -73,7 +73,7 @@ In the Sendblue [Beta Dashboard](https://beta.sendblue.com), open **Settings > R
     3. Under **Keyword replies**, enter **Opt-out reply (STOP)**, **Opt-in reply (START)**, and **Help reply (HELP)** (up to 160 UTF-8 bytes each—160 standard ASCII characters, or fewer when using emojis or accented characters; line breaks are sent as typed).
     4. Click **Submit agent**.
 
-    The agent page opens showing **Agent ID `<uuid>`, the agent_id of an RCS send**, and its status badge moves from **Registering** (`pending`) to **Testing** (`testing`). If an agent ends **Rejected** or **Failed**, click **Correct and submit again** (or **Correct the brand** when its brand ended).
+    The agent page opens showing **Agent ID `<uuid>`, the agent_id of an RCS send**, and its status badge moves from **Registering** (`pending`) to **Testing** (`testing`). If an agent ends **Rejected** or **Failed**, click **Correct and submit again** (or **Correct the brand** when its brand ended). This opens a new registration. The original record still counts toward the limit. If the brand ended, submit the replacement brand before registering a new agent under it.
   </Step>
 
   <Step title="Invite a test phone">
@@ -83,7 +83,7 @@ In the Sendblue [Beta Dashboard](https://beta.sendblue.com), open **Settings > R
   </Step>
 </Steps>
 
-To send your first test message once a phone reads **Accepted**, copy the **Agent ID** shown at the top of the agent page and call [`POST /rcs/messages`](/api-reference/messages/send-branded-rcs-text-using-an-enrolled-agent) with a server-side API key (see **Send your first message** below, and [Set up your account](/quickstart/setup#2-get-a-server-side-api-key) to get a key; `Idempotency-Key` can be any unique string per message, such as a UUID, so a retry never sends twice). Record your phone's screen while testing `START`, `STOP`, and `HELP`—the launch application requires that video. **You can register your brand and agent and send messages to accepted test phones today. Carrier vetting and public launch are not available yet.**
+After a test phone shows **Accepted** and the agent shows **Testing**, copy the **Agent ID** from the agent page. Sending a test message requires the API. Get a [server-side API key](/quickstart/setup#2-get-a-server-side-api-key), then follow [Send a message](/rcs#send-a-message). Use a new `Idempotency-Key` for each new message. A key must have 1–128 visible ASCII characters. If you retry the same send with identical details, reuse its original key. Save a screen recording of the phone showing the agent's START, STOP, and HELP replies if you plan to apply for launch later. **You can register your brand and agent and send messages to accepted test phones today. Carrier vetting and public launch are not available yet.**
 
 ## Brand field values
 
@@ -105,6 +105,8 @@ Pick the option that matches your US tax registration:
 | `government` | **Government** | A federal, state, local, or tribal government entity. |
 
 ## Set up with the API
+
+Open a terminal and set `SENDBLUE_KEY_ID` and `SENDBLUE_KEY_SECRET` as shown in [Get a server-side API key](/quickstart/setup#2-get-a-server-side-api-key). In the examples, replace the placeholder business details, image and policy links, and phone number with your own. After each create request, save the returned `id` as `BRAND_ID` or `AGENT_ID` before using the next command. To withdraw a test phone, use its `id` from the agent's `test_devices` as `DEVICE_ID`.
 
 <Steps>
   <Step title="Register your brand">

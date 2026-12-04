@@ -44,12 +44,12 @@ RCS (Rich Communication Services) lets you text from a branded business sender c
 ### Prerequisites
 
 - A server-side API key or credential with `messages:send` (a standard key includes it; see [Set up your account](/quickstart/setup#2-get-a-server-side-api-key) and [Authentication](/authentication)).
-- The `id` of your agent once it reads `testing`—shown as **Agent ID** at the top of your agent's page in **Settings > RCS**, or returned by [Register an RCS brand and agent](/quickstart/register-rcs). While it is `testing`, send only to its accepted test devices.
+- The ID of an agent in `testing` or `live`. In the Dashboard, copy **Agent ID** from **Settings > RCS**. While testing, use a phone that shows **Accepted**.
 - Available balance to cover the message hold when accepted.
 
 <Steps>
   <Step title="Send the text">
-    Include a unique `Idempotency-Key` header so network retries never send duplicates:
+    Replace the example `agent_id` and `to` with your own. Use a new `Idempotency-Key` for a new message, and reuse the same key and request details when retrying that message.
 
     ```bash
     curl https://omni-api.sendblue.com/rcs/messages \
@@ -141,8 +141,8 @@ The keyword message itself still arrives as an `rcs.message.received` event. An 
 | --- | --- |
 | `400 invalid_request` | The text is blank, exceeds 160 UTF-8 bytes, uses unsupported control characters, or the recipient is outside the US number format. The error can also identify a malformed request or missing idempotency key. |
 | `402 insufficient_funds` | Your balance, your spending limit, or unpaid debt doesn't cover the message. |
-| `404 not_found` | The `agent_id` isn't one of your account's agents that has reached `testing`. |
+| `404 not_found` | The agent ID does not identify a configured sender in your account, or the sender has not finished registering. |
 | `409 idempotency_conflict` | The `Idempotency-Key` was already used for a different request. |
-| `422 unprocessable` | Check `details.reason`: `recipient_opted_out` (the recipient opted out), `rcs_agent_disabled` (the agent was rejected or failed), or `rcs_price_missing` (your account has no RCS message price). |
+| `422 unprocessable` | Check `details.reason`: `recipient_opted_out` (the recipient opted out), `rcs_agent_disabled` (the sender is disabled), or `rcs_price_missing` (your account has no RCS message price). |
 
 See [Errors](/errors) for the full error format.
