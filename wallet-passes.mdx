@@ -10,7 +10,7 @@ Follow the [iPhone quickstart](/quickstart/wallet-passes) to create a loyalty ca
 
 ## Account and key
 
-Send management requests to `https://omni-api.sendblue.com/wallet-passes`. Create a server-side Omni key with `POST /admin/keys` for the account that owns the artwork and passes. The issuing credential needs `keys:manage` and the permissions it delegates. Send the new key as `Authorization: Bearer <key_id>.<secret>`. A signed-in person can select an acting account with `Sendblue-Account`. [Authentication](/authentication)
+Send management requests to `https://omni-api.sendblue.com/wallet-passes`. Create a server-side Omni key with `POST /admin/keys` for the account that owns the artwork and passes. The issuing credential needs `keys:manage` and the permissions it delegates. Send the new key as `Authorization: Bearer <key_id>.<secret>`. A signed-in person can select an acting account with `Sendblue-Account`. [Authentication](/authentication) Wallet Passes is not available to companies that use HIPAA mode.
 
 | Permission | What the key can do |
 | --- | --- |

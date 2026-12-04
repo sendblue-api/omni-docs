@@ -35,7 +35,7 @@ Native errors contain an `error` object with `code`, `message` and optional `det
 | --- | --- | --- |
 | `400` | `invalid_request` | Check the JSON, request fields, cursor and any required `Idempotency-Key`. |
 | `401` | `unauthenticated` | Check the credential and bearer token format. |
-| `403` | `permission_denied` | Check the key's permissions for the operation. |
+| `403` | `permission_denied` | Check the key's permissions for the operation. Wallet Passes is not available to companies that use HIPAA mode. |
 | `404` | `not_found` | Check the resource ID and the acting account. |
 | `405` | `method_not_allowed` | Check the HTTP method for the route. |
 | `409` | `idempotency_conflict` | The key for this operation was used with a different target or input. Retry with the original input or use a fresh key for a new change. |
