@@ -19,9 +19,9 @@ Brand registration, agent registration, and test-phone invitations are free. You
 
 ## Prerequisites
 
-- **A Sendblue workspace or API account, with at least one wallet payment:** In the [Beta dashboard](https://beta.sendblue.com), a workspace admin can create the workspace's Sendblue API account and private registration key right in **Settings > RCS** (**Set up RCS**) and make the first payment there (**Fund your wallet for RCS**). If you call the API directly, enable a [Sendblue API account](/quickstart/setup) first. Either way, your company must have paid into its wallet balance at least once, with a top-up or an automatic refill; credit granted by Sendblue doesn't count. Until it has, your first [`POST /rcs/brands`](/api-reference/messages/submit-a-business-for-rcs-brand-verification) answers `422` with `rcs_registration_payment_required` and stores nothing; add funds with a payment, then send it again (the same `Idempotency-Key` works). RCS registration is not available for HIPAA workspaces (`422` `rcs_registration_unavailable`).
+- **A Sendblue workspace or API account, with at least one wallet payment:** A workspace admin with a supported Sendblue workspace can use **Settings > RCS** in the [Beta Dashboard](https://beta.sendblue.com) to set up RCS. If prompted, choose **Set up RCS** to create the workspace's Sendblue API account and private registration key. If you already have an API account and are using the API directly, use its server-side credentials. Either way, your company must have paid into its wallet balance at least once, with a top-up or an automatic refill; credit granted by Sendblue doesn't count. Until it has, your first [`POST /rcs/brands`](/api-reference/messages/submit-a-business-for-rcs-brand-verification) answers `422` with `rcs_registration_payment_required` and stores nothing; add funds with a payment, then send it again (the same `Idempotency-Key` works). RCS registration is not available for HIPAA workspaces (`422` `rcs_registration_unavailable`).
 - A US business with an Employer Identification Number (EIN).
-- **An API key or credential (for API setup, sending messages, and the paid steps):** Needs `brands:write` and `brands:read` for the brand, `campaigns:write` and `campaigns:read` for the agent, its test devices, and the paid steps, and `messages:send` to send. These are the permissions SMS registration uses, and a standard key has them all (see [Set up your account](/quickstart/setup#2-get-a-server-side-api-key)). In the Beta dashboard, **Settings > RCS** uses its own registration key for the free setup steps.
+- **API credentials:** To register through the API, use a server-side credential with `brands:write` and `brands:read` for brands, and `campaigns:write` and `campaigns:read` for agents and test phones. Sending a test message needs `messages:send`, and reading its status needs `messages:read`. See [Get a server-side API key](/quickstart/setup#2-get-a-server-side-api-key). The Dashboard uses its own registration key for the steps in **Settings > RCS**.
 - A named contact at the business with a work email address. The carrier refuses shared mailboxes and free mail providers.
 - Two images at public HTTPS addresses: a logo of 224 by 224 pixels (PNG or JPEG, at most 50 KB) and a banner of 1440 by 448 pixels (PNG or JPEG, at most 200 KB).
 - A brand color with a contrast of at least 4.5 to 1 against white, your privacy policy URL, and your terms URL.
@@ -46,13 +46,13 @@ Review these details before you submit. Each brand or agent Sendblue accepts for
 
 ## Set up in the dashboard
 
-In the Sendblue [Beta dashboard](https://beta.sendblue.com), open **Settings > RCS** (under **Workspace**). Workspace admins create and edit registrations; managers can view brands, agents, and test phones.
+In the Sendblue [Beta Dashboard](https://beta.sendblue.com), open **Settings > RCS** under **Workspace**. Workspace admins can register brands and agents and manage test phones. Managers with RCS access can view registrations. If the page says a workspace administrator must complete setup, ask an admin to open it.
 
 <Steps>
   <Step title="Set up and fund your workspace (first time only)">
-    If your workspace does not have a Sendblue API account yet (**This workspace does not have a Sendblue API account yet**), click **Set up RCS** to create the account and its private registration key (or **Resume setup** if an earlier attempt was interrupted, or **Issue a new registration key** if a key was revoked).
+    If you see **This workspace does not have a Sendblue API account yet**, click **Set up RCS**. An unfinished setup shows **Resume setup**. A revoked RCS registration key shows **Issue a new registration key**. If setup could not be confirmed, click **Check again**.
 
-    If your workspace has not yet paid into its wallet (**A wallet payment is required** / **Fund your wallet for RCS**), enter a **Top-up amount (USD)** within the shown range, click **Start checkout**, follow **Open $… checkout** in the new tab to complete payment, then return and click **Check wallet status**. (If your workspace already had an API account before paying, submitting the brand form shows a **Wallet page** link that opens `/settings/wallet` in a new tab so your typed details stay in place.)
+    On **Fund your wallet for RCS**, enter a **Top-up amount (USD)** within the displayed range and choose **Start checkout**. When **Open $… checkout** appears, click it to open checkout in a new tab. Complete payment, return, and choose **Check wallet status**. If **Resume $… checkout** appears, use it to continue. If the brand form instead shows a first-payment error and a **Wallet page** link, open it, add funds, then return to the original tab and submit the brand again.
   </Step>
 
   <Step title="Register a brand">
@@ -79,7 +79,7 @@ In the Sendblue [Beta dashboard](https://beta.sendblue.com), open **Settings > R
   <Step title="Invite a test phone">
     On the agent's page, under **Test phones**, enter a US phone number (for example `+14155550100`) and click **Invite**. The carrier does not accept T-Mobile or AT&T numbers as test devices, so use a US number on another mobile network.
 
-    Once the agent reaches **Testing**, the carrier sends an invitation to the phone's messaging app after a few minutes. When the phone's owner accepts, the badge changes from **Invitation pending** to **Accepted** (or **Declined**). To send a fresh invitation, click **Withdraw**, wait a few minutes for withdrawal to finish, and invite the number again.
+    While the invitation shows **Invitation pending**, ask the phone's owner to look for and accept the invitation in their messaging app. Wait for **Accepted** before sending. If they decline or the invitation never arrives, choose **Withdraw** to remove it and then invite the number again. If the Dashboard says withdrawal is still in progress, try again later.
   </Step>
 </Steps>
 
@@ -192,7 +192,7 @@ Pick the option that matches your US tax registration:
 
     The phone receives an invitation in its messaging app. When its owner accepts, the device reads `accepted` in the agent's `test_devices`; when the owner declines, it reads `declined`.
 
-    The carrier needs several minutes after an agent is registered before it takes invitations, so the device stays `pending` until then. To send a fresh invitation, for example after a decline or when one never arrived, delete the device with [`DELETE /rcs/agents/{agent_id}/test_devices/{device_id}`](/api-reference/messages/withdraw-a-test-device-from-an-rcs-agent) and add the number again:
+    Invitations are queued until the carrier is ready. The device stays `pending` until the owner answers or the invitation is withdrawn or refused. To send a fresh invitation, for example after a decline or when one never arrived, delete the device with [`DELETE /rcs/agents/{agent_id}/test_devices/{device_id}`](/api-reference/messages/withdraw-a-test-device-from-an-rcs-agent) and add the number again:
 
     ```bash
     curl -X DELETE https://omni-api.sendblue.com/rcs/agents/$AGENT_ID/test_devices/$DEVICE_ID \
@@ -242,7 +242,7 @@ curl https://omni-api.sendblue.com/rcs/agents/$AGENT_ID \
 
 | Agent `status` | Meaning | What you can do |
 | --- | --- | --- |
-| `pending` | Sendblue is registering the agent with the carrier. | Wait. You can already invite test phones; they stay `pending` until the carrier takes invitations. |
+| `pending` | Sendblue is registering the agent with the carrier. | Wait. You can already invite test phones; invitations are queued until the carrier is ready. |
 | `testing` | Registered with the carrier. | Send test messages to phones that accepted the invitation. |
 | `in_review` | The carrier is reviewing the agent. | Read `sections` on the agent for section status. |
 | `live` | The carrier made the agent live. | An agent with this status can send to the public. Public launch is not available for new agents yet. |
