@@ -50,7 +50,7 @@ In the Sendblue [Beta Dashboard](https://beta.sendblue.com), open **Settings > R
 
 <Steps>
   <Step title="Set up and fund your workspace (first time only)">
-    If you see **This workspace does not have a Sendblue API account yet**, click **Set up RCS**. An unfinished setup shows **Resume setup**. A revoked RCS registration key shows **Issue a new registration key**. If setup could not be confirmed, click **Check again**.
+    If you see **This workspace does not have a Sendblue API account yet**, click **Set up RCS**. An unfinished setup shows **Finish setting up your workspace for RCS** with **Resume setup**. A revoked RCS registration key shows **Issue a new registration key**. If setup could not be confirmed, click **Check again**.
 
     On **Fund your wallet for RCS**, enter a **Top-up amount (USD)** within the displayed range and choose **Start checkout**. When **Open $… checkout** appears, click it to open checkout in a new tab. Complete payment, return, and choose **Check wallet status**. If **Resume $… checkout** appears, use it to continue. If the brand form instead shows a first-payment error and a **Wallet page** link, open it, add funds, then return to the original tab and submit the brand again.
   </Step>
@@ -73,7 +73,7 @@ In the Sendblue [Beta Dashboard](https://beta.sendblue.com), open **Settings > R
     3. Under **Keyword replies**, enter **Opt-out reply (STOP)**, **Opt-in reply (START)**, and **Help reply (HELP)** (up to 160 UTF-8 bytes each—160 standard ASCII characters, or fewer when using emojis or accented characters; line breaks are sent as typed).
     4. Click **Submit agent**.
 
-    The agent page opens showing **Agent ID `<uuid>`, the agent_id of an RCS send**, and its status badge moves from **Registering** (`pending`) to **Testing** (`testing`). If an agent ends **Rejected** or **Failed**, click **Correct and submit again** (or **Correct the brand** when its brand ended). This opens a new registration. The original record still counts toward the limit. If the brand ended, submit the replacement brand before registering a new agent under it.
+    The agent page opens showing **Agent ID** followed by the agent's ID (the `agent_id` of an RCS send), and its status badge moves from **Registering** (`pending`) to **Testing** (`testing`). If an agent ends **Rejected** or **Failed**, click **Correct and submit again** (or **Correct the brand** when its brand ended). This opens a new registration. The original record still counts toward the limit. If the brand ended, submit the replacement brand before registering a new agent under it.
   </Step>
 
   <Step title="Invite a test phone">
@@ -83,7 +83,7 @@ In the Sendblue [Beta Dashboard](https://beta.sendblue.com), open **Settings > R
   </Step>
 </Steps>
 
-After a test phone shows **Accepted** and the agent shows **Testing**, copy the **Agent ID** from the agent page. Sending a test message requires the API. Get a [server-side API key](/quickstart/setup#2-get-a-server-side-api-key), then follow [Send a message](/rcs#send-a-message). Use a new `Idempotency-Key` for each new message. A key must have 1–128 visible ASCII characters. If you retry the same send with identical details, reuse its original key. Save a screen recording of the phone showing the agent's START, STOP, and HELP replies if you plan to apply for launch later. **You can register your brand and agent and send messages to accepted test phones today. Carrier vetting and public launch are not available yet.**
+After a test phone shows **Accepted** and the agent shows **Testing**, copy the **Agent ID** from the agent page. Sending a test message requires the API. Get a [server-side API key](/quickstart/setup#2-get-a-server-side-api-key), then follow [Send a message](/rcs#send-a-message). Use a new `Idempotency-Key` for each new message. A key must have 1–128 visible ASCII characters. If you retry the same send with identical details, reuse its original key. Save a screen recording of the phone showing the agent's START, STOP, and HELP replies if you plan to apply for launch later. The brand and agent pages show **Vetting, launch and fees** as **Not available yet.** **You can register your brand and agent and send messages to accepted test phones today. Carrier vetting and public launch are not available yet.**
 
 ## Brand field values
 
