@@ -647,6 +647,28 @@
             ]
           },
           {
+            "group": "Other",
+            "pages": [
+              {
+                "group": "Uncategorized",
+                "expanded": false,
+                "pages": [
+                  "DELETE /rcs/agents/{agent_id}/test_devices/{device_id}",
+                  "GET /rcs/agents",
+                  "GET /rcs/agents/{agent_id}",
+                  "GET /rcs/agents/{agent_id}/subscription",
+                  "GET /rcs/brands",
+                  "GET /rcs/brands/{brand_id}",
+                  "POST /rcs/agents",
+                  "POST /rcs/agents/{agent_id}/launch",
+                  "POST /rcs/agents/{agent_id}/test_devices",
+                  "POST /rcs/agents/{agent_id}/vetting",
+                  "POST /rcs/brands"
+                ]
+              }
+            ]
+          },
+          {
             "group": "Wallet",
             "openapi": "api-reference/wallet-openapi.yaml",
             "pages": [
