@@ -100,7 +100,7 @@ def main():
         hrefs = mapping["guide_bookmarks"] + [row["href"] for row in mapping["frozen_reference"].values()]
         args.link_probe.write_text("---\ntitle: Wallet bookmark check\n---\n\n" +
                                    "\n".join(f"- [{href}]({href})" for href in hrefs) + "\n")
-    print(f"{len(mapping['guide_bookmarks'])} guide bookmarks and 34 frozen endpoint URLs")
+    print(f"{len(mapping['guide_bookmarks'])} guide bookmarks and {len(mapping['frozen_reference'])} frozen endpoint URLs")
 
 
 if __name__ == "__main__":
