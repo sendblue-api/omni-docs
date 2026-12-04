@@ -78,7 +78,7 @@ In the Sendblue [Beta dashboard](https://beta.sendblue.com), open **Settings > R
     2. Complete **Tax ID, address and contact**: **US tax ID (EIN)**, **Street address**, optional **Address line 2**, **City**, **State or region**, **Postal code**, **Country** (two letters, defaults to `US`), **Contact first name**, **Contact last name**, optional **Contact job title**, **Contact email**, and **Contact phone**. These fields are sealed and never shown again after submission (only the last four digits of your EIN appear).
     3. Click **Submit brand**.
 
-    The brand page opens with status **In review** (`pending`) and moves on its own to **Verified**, **Rejected**, or **Failed**. You do not need to wait for **Verified** to continue—you can register and test an agent right away. If a brand ends **Rejected** or **Failed**, click **Correct and submit again**.
+    The brand page opens with status **In review** (`pending`). Sendblue checks the carrier for updates every few minutes; statuses change on their own, with no action from you, to **Verified**, **Rejected**, or **Failed**. You do not need to wait for **Verified** to continue—you can register and test an agent right away. If a brand ends **Rejected** or **Failed**, click **Correct and submit again**.
   </Step>
 
   <Step title="Register an agent">
@@ -86,20 +86,20 @@ In the Sendblue [Beta dashboard](https://beta.sendblue.com), open **Settings > R
 
     1. Complete **Register an agent**: **Agent name** (up to 40 characters), **What it sends** (**One-time passcodes**, **Transactional**, **Promotional**, or **Several of these**), **Description** (up to 100 characters), **Colour** (six-digit hex such as `#006CCB`, at least 4.5:1 contrast against white), **Logo image address**, **Banner image address**, **Privacy policy**, and **Terms of service**.
     2. Under **How recipients reach you**, fill in at least one contact pair: **Phone** and **Phone label**, **Website** and **Website label**, or **Email** and **Email label** (labels up to 25 characters).
-    3. Under **Keyword replies**, enter **Opt-out reply (STOP)**, **Opt-in reply (START)**, and **Help reply (HELP)** (up to 160 UTF-8 bytes each; line breaks are sent as typed).
+    3. Under **Keyword replies**, enter **Opt-out reply (STOP)**, **Opt-in reply (START)**, and **Help reply (HELP)** (up to 160 UTF-8 bytes each—160 standard ASCII characters, or fewer when using emojis or accented characters; line breaks are sent as typed).
     4. Click **Submit agent**.
 
     The agent page opens showing **Agent ID `<uuid>`, the agent_id of an RCS send**, and its status badge moves from **Registering** (`pending`) to **Testing** (`testing`). If an agent ends **Rejected** or **Failed**, click **Correct and submit again** (or **Correct the brand** when its brand ended).
   </Step>
 
   <Step title="Invite a test phone">
-    On the agent's page, under **Test phones**, enter a US phone number (for example `+14155550100`) and click **Invite**.
+    On the agent's page, under **Test phones**, enter a US phone number (for example `+14155550100`) and click **Invite**. The carrier does not accept T-Mobile or AT&T numbers as test devices, so use a US number on another mobile network.
 
     Once the agent reaches **Testing**, the carrier sends an invitation to the phone's messaging app after a few minutes. When the phone's owner accepts, the badge changes from **Invitation pending** to **Accepted** (or **Declined**). To send a fresh invitation, click **Withdraw**, wait a few minutes for withdrawal to finish, and invite the number again.
   </Step>
 </Steps>
 
-To send your first test message once a phone reads **Accepted**, copy the **Agent ID** shown at the top of the agent page and call [`POST /rcs/messages`](/api-reference/messages/send-branded-rcs-text-using-an-enrolled-agent) with a server-side API key (see **Send your first message** below, and [Set up your account](/quickstart/setup#2-get-a-server-side-api-key) to get a key). The paid steps (carrier review and launch) are done through the API today.
+To send your first test message once a phone reads **Accepted**, copy the **Agent ID** shown at the top of the agent page and call [`POST /rcs/messages`](/api-reference/messages/send-branded-rcs-text-using-an-enrolled-agent) with a server-side API key (see **Send your first message** below, and [Set up your account](/quickstart/setup#2-get-a-server-side-api-key) to get a key; `Idempotency-Key` can be any unique string per message, such as a UUID, so a retry never sends twice). Record your phone's screen while testing `START`, `STOP`, and `HELP`—the launch application requires that video. The paid steps (carrier review and launch) are done through the API today.
 
 ## Brand field values
 

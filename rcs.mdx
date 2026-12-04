@@ -34,8 +34,8 @@ Only US numbers (`+1`) on phones and mobile networks with RCS enabled can receiv
 | Capability | Details |
 | --- | --- |
 | **Sender** | Your RCS agent, identified by `agent_id`. No phone number is involved. |
-| **Recipients** | US numbers in E.164 form (`+1…`) on phones and mobile networks that support RCS. |
-| **Content** | Plain text, up to 160 UTF-8 bytes. Rich cards and buttons are not available yet. |
+| **Recipients** | US numbers in E.164 form (`+1` followed by 10 digits, such as `+14155550101`) on phones and mobile networks that support RCS. |
+| **Content** | Plain text, up to 160 UTF-8 bytes (160 standard ASCII characters; emojis and accented characters take 2–4 bytes each). Rich cards and buttons are not available yet. |
 | **Fallback** | None. A message to a phone that cannot receive RCS (or an uninvited phone while `testing`) ends `failed` with `carrier_rejected` or `carrier_delivery_failed`, its hold is `released`, and nothing is sent as SMS. |
 | **Receipts** | `sent`, `delivered`, and `read`. |
 | **Replies** | Inbound texts arrive as `rcs.message.received` events. |
@@ -45,8 +45,8 @@ Only US numbers (`+1`) on phones and mobile networks with RCS enabled can receiv
 
 ### Prerequisites
 
-- A credential with `messages:send` (see [Authentication](/authentication)).
-- The `id` of your agent once it reads `testing` (see [Register an RCS brand and agent](/quickstart/register-rcs)). While it is `testing`, send only to its accepted test devices.
+- A server-side API key or credential with `messages:send` (a standard key includes it; see [Set up your account](/quickstart/setup#2-get-a-server-side-api-key) and [Authentication](/authentication)).
+- The `id` of your agent once it reads `testing`—shown as **Agent ID** at the top of your agent's page in **Settings > RCS**, or returned by [Register an RCS brand and agent](/quickstart/register-rcs). While it is `testing`, send only to its accepted test devices.
 - Available balance to cover the message hold when accepted.
 
 <Steps>
