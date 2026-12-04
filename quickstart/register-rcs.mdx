@@ -19,7 +19,7 @@ Brand registration, agent registration, and test-phone invitations are free. You
 
 Read your workspace's vetting, carrier approval, and monthly quotes in `GET /prices?include=rcs` after the first brand enrolls the account. The response includes assigned rates available for the account. Vetting holds its one-time quote at submission. Launch holds its separate carrier approval quote and locks in the monthly rate. The first monthly period is due when Sendblue records that the carrier accepted the launch, which can be before the agent can message the public. Make sure your balance covers the applicable holds and charges. Outbound messages are billed separately.
 
-For example, with quotes of {{PRICE: vetting}} for vetting, {{PRICE: approval hold}} for network approval, and {{PRICE: monthly}} for the month, the total for vetting, network approval, and the first month is {{PRICE: vetting}} + {{PRICE: approval hold}} + {{PRICE: monthly}} if the {{PRICE: approval hold}} hold is charged, or {{PRICE: vetting}} + {{PRICE: monthly}} if that hold is released. You may still need to cover the {{PRICE: approval hold}} hold while the first monthly charge is due. Test sends are billed separately.
+For example, with quotes of `{{PRICE: vetting}}` for vetting, `{{PRICE: approval hold}}` for network approval, and `{{PRICE: monthly}}` for the month, the total for vetting, network approval, and the first month is `{{PRICE: vetting}}` + `{{PRICE: approval hold}}` + `{{PRICE: monthly}}` if the `{{PRICE: approval hold}}` hold is charged, or `{{PRICE: vetting}}` + `{{PRICE: monthly}}` if that hold is released. You may still need to cover the `{{PRICE: approval hold}}` hold while the first monthly charge is due. Test sends are billed separately.
 
 ## Prerequisites
 
