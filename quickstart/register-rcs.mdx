@@ -406,6 +406,33 @@ Read the agent's `vetting`, `launch` and `sections` fields for progress. Subscri
 
 Every fee movement is also an entry in `GET /admin/billing/transactions` (which needs `billing:history` on the root account): `reserve` when a fee is held, `capture` when it is charged, and `release` when the hold is returned.
 
+### The monthly agent fee
+
+Sendblue bills the recurring quote agreed at launch, one month at a time from the recorded acceptance. Later months start on the same UTC calendar anniversary, clipped to the last day in shorter months. While your account is suspended, no monthly fee is charged for a month that passes entirely during the suspension. When the account is reactivated, the fee resumes with the month in progress. Closing the account ends the fee.
+
+#### Shortfalls and ending
+
+- **Not covered.** A chargeable month your balance can't pay is still charged, and the unpaid part becomes debt, even if the account is reactivated after a suspension. Debt blocks new billable activity until a payment repays it: an RCS message or order then answers `402` `insufficient_funds`. If you have an automatic refill set up, Sendblue first gives it five minutes to start, and an unresolved payment up to an hour, to fund the month. The agent is not ended.
+- **Ending.** A rejected or failed agent stops accruing new months. Contact Sendblue support if you need help ending a live agent. There is no customer cancellation endpoint.
+
+Read [`GET /rcs/agents/{agent_id}/subscription`](/api-reference/messages/read-the-monthly-fee-of-a-launched-rcs-agent) after the subscription is created. Before the worker enrolls the accepted launch, this request returns `404`.
+
+```bash
+curl https://omni-api.sendblue.com/rcs/agents/$AGENT_ID/subscription \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
+```
+
+The answer shows `status`, `monthly_price`, `started_at`, `next_charge_at`, `ended_at`, and the twelve most recent `charges`, each with its `price` and the part that became `debt`. `ended_at` is null until the subscription has ended, and stays null when Sendblue found that the registration ended without learning when. In `GET /admin/billing/transactions`, readers sending `Sendblue-Version: 2026-12-03` or later see `rcs_agent_fee`. Earlier readers see `capture` for charges and `funding` for reversal credits.
+
+| Subscription `status` | Meaning |
+| --- | --- |
+| `active` | The monthly schedule is active. See the subscription dates and account suspension terms above. |
+| `awaiting_refill` | Your balance can't pay the month that began, and an automatic refill has a few minutes (at most an hour while a payment is unresolved) to fund it before the shortfall becomes debt. |
+| `unpriced` | The historical launch has no recorded monthly consent, so Sendblue does not collect a monthly fee for it. |
+| `delayed` | The first assessment is pending or an accounting issue delayed a charge. `next_charge_at` can be in the past. |
+| `ending` | The agent was rejected or failed, or the account was closed. No new month begins. |
+| `ended` | No further monthly fees are due. |
+
 ## Opt-outs and keywords
 
 See [Opt-outs and keywords](/rcs#opt-outs-and-keywords) for what happens when someone replies STOP, START, or HELP, and how opting out applies across senders.
