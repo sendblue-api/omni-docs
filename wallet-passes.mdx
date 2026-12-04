@@ -43,7 +43,7 @@ Subscribe to receive events when a holder opens an install page or an Apple devi
 
 `GET /wallet-passes/usage?month=YYYY-MM` reports the acting account's UTC calendar month. `issued` counts passes issued during the month. `installed` counts passes whose first Apple registration happened during the month. Reinstalling the same pass or adding it to a second phone leaves that first-install month unchanged.
 
-The billing object includes `currency`, `unit_price_micro_usd`, `billable_installs` and `amount_micro_usd`. `billable_installs` and `amount_micro_usd` include only installs that were verified for billing by the original Wallet service. New issues and first Apple registrations are counted in `issued` and `installed` and are not charged. Wallet Passes does not draw from your Omni prepaid balance. [Monthly usage fields](/wallet-passes/reference#monthly-usage)
+The billing object includes `currency`, `unit_price_micro_usd`, `billable_installs` and `amount_micro_usd`. `billable_installs` and `amount_micro_usd` report only historical installs that were already verified for billing; new installs do not add to them. New issues and first Apple registrations are counted in `issued` and `installed` and are not charged. Wallet Passes does not draw from your Omni prepaid balance. [Monthly usage fields](/wallet-passes/reference#monthly-usage)
 
 ## Existing Wallet workspace keys
 

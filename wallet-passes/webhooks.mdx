@@ -8,9 +8,9 @@ Wallet Passes events go only to the subscriptions on this page. They are separat
 
 ## Register a webhook
 
-Prepare a receiver at an HTTPS URL on port 443 without embedded credentials. For a DNS hostname, all resolved addresses must be public, with at least one public IPv4 address. Deliveries use IPv4. Use a direct URL because delivery does not follow redirects.
+Prepare a receiver at an HTTPS URL on port 443 without embedded credentials. For a DNS hostname, all resolved addresses must be public, with at least one public IPv4 address. Deliveries use IPv4. Use a direct URL because delivery does not follow redirects. Sendblue does not publish fixed source IP addresses for Wallet Passes deliveries; verify the signature instead of allowlisting addresses.
 
-Create a scoped Omni key with `wallet_passes:webhooks` using the [key creation steps](/quickstart/wallet-passes#create-a-scoped-key). The credential that creates it needs `keys:manage` and must itself hold `wallet_passes:webhooks`: use an account token, an administrator session or a key that was granted it. Send `POST /wallet-passes/webhooks` on `https://omni-api.sendblue.com` with `Authorization: Bearer <key_id>.<secret>`, `Content-Type: application/json` and an `Idempotency-Key`. Replace the URL in this request body with your receiver's URL.
+Create a scoped Omni key with `wallet_passes:webhooks` using the [key creation steps](/quickstart/wallet-passes#create-a-scoped-key). For example, send `{"name":"Wallet webhooks","permissions":["wallet_passes:webhooks"]}` to `POST /admin/keys`. The credential that creates it needs `keys:manage` and must itself hold `wallet_passes:webhooks`: use an account token, an administrator session or a key that was granted it. Send `POST /wallet-passes/webhooks` on `https://omni-api.sendblue.com` with `Authorization: Bearer <key_id>.<secret>`, `Content-Type: application/json` and an `Idempotency-Key`. Replace the URL in this request body with your receiver's URL.
 
 ```json
 {
@@ -31,6 +31,8 @@ Use `GET /wallet-passes/webhooks` to list subscriptions. To remove one, put its 
 | `pass.removed` | An Apple device unregisters an existing registration for the pass. |
 
 The receiver gets a JSON `POST`. The body has `id`, `type`, `createdAt` and `data`. The payload uses `data.passId` and, for a registrant pass, also includes `data.registrationId` and `data.eventId`.
+
+If an account has about 10,000 undelivered Wallet Passes events, or about 100 undelivered `pass.viewed` events, new events of that kind are skipped rather than queued.
 
 ## Verify the signature
 

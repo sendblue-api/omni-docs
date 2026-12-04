@@ -169,7 +169,7 @@ This walkthrough takes you from a Wallet API key to a pass on your phone that up
     }
     ```
 
-    Save `id` with your member record. Set `PASS_ID` in your shell to that value before the update step. Every successful `POST /passes` creates a new pass, so deduplicate enrollment in your system before you call it again.
+    Save `id` with your member record. Set `PASS_ID` to that `id` before the update step, for example `PASS_ID=<your pass id>`. Every successful `POST /passes` creates a new pass, so deduplicate enrollment in your system before you call it again.
   </Step>
 
   <Step title="Share the install link">
