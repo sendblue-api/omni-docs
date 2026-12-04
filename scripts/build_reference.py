@@ -49,9 +49,10 @@ DESCRIPTION = """\
 The Sendblue API: messages, numbers, calls, recordings, media, 10DLC
 registration, billing and webhooks for US messaging and calling.
 
-Every operation on this page is live. Requests and responses are JSON with
-`snake_case` names, at the root of the host with no version prefix. See the
-guides for [authentication](/authentication), [idempotency](/idempotency),
+Operations on this page are live unless their description says otherwise,
+and each description explains any account, pricing, or rollout requirements.
+Requests and responses are JSON with `snake_case` names, at the root of the
+host with no version prefix. See the guides for [authentication](/authentication), [idempotency](/idempotency),
 [errors](/errors), [pagination](/pagination) and [webhooks](/webhooks).
 """
 
