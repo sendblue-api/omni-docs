@@ -34,13 +34,13 @@ The receiver gets a JSON `POST`. The body has `id`, `type`, `createdAt` and `dat
 
 ## Verify the signature
 
-1. Read `X-Sendblue-Timestamp` as Unix seconds and take the exact request body bytes before parsing JSON.
+1. Read `X-Sendblue-Timestamp` as Unix seconds and reject the delivery if it differs from your clock by more than five minutes. Each attempt is signed with a fresh timestamp. Take the exact request body bytes before parsing JSON.
 2. Compute HMAC-SHA256 with the signing secret as text. The signed bytes are the timestamp text, a literal period, then the raw body.
 3. Encode the digest as lowercase hex and prefix it with `v1=`. Compare the result with `X-Sendblue-Signature` using a constant-time comparison.
 4. After verification, parse the JSON and deduplicate by its `id`. `X-Sendblue-Event-Id` carries the same event ID. A retry can arrive after your receiver already processed the event.
 
 ## Acknowledge delivery
 
-Return a `2xx` after accepting the event. A delivery can have up to eight attempts. After a failure, the delays before retries become eligible are 30, 60, 120, 240, 480, 960 and 1,920 seconds, in order.
+Return a `2xx` as soon as the event is stored, within 8 seconds. An attempt fails if the response stalls for 8 seconds or takes longer than 20 seconds in total, and it is then retried. A delivery can have up to eight attempts. After a failure, the delays before retries become eligible are 30, 60, 120, 240, 480, 960 and 1,920 seconds, in order.
 
 Keep the destination URL at or below 65,534 bytes. This is a delivery limit. A longer stored URL counts as a failed attempt with `Delivery failed` before Sendblue sends a request. [API errors and limits](/wallet-passes/reference#limits-and-quotas)
