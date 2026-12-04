@@ -31,19 +31,19 @@ RCS (Rich Communication Services) lets you text from a branded business sender c
 
 | Capability | Details |
 | --- | --- |
-| **Sender** | Your RCS agent, identified by `agent_id`. No phone number is involved. |
+| **Sender** | Your branded sender is identified by `agent_id`. |
 | **Recipients** | US numbers in E.164 form (`+1` followed by 10 digits, such as `+14155550101`) on phones and mobile networks that support RCS. |
-| **Content** | Plain text, up to 160 UTF-8 bytes (up to 160 plain ASCII characters, or fewer with multibyte characters such as accented letters or emoji). Rich cards and buttons are not available yet. |
+| **Content** | Up to 160 UTF-8 bytes (up to 160 plain ASCII characters, or fewer with multibyte characters such as accented letters or emoji). The send endpoint accepts plain text. |
 | **Fallback** | None. Check `status` and `failure` for the outcome. |
 | **Receipts** | `sent`, `delivered`, and `read`. |
 | **Replies** | Inbound texts arrive as `rcs.message.received` events. |
-| **Billing** | One fixed price per outbound message (0.022 US dollars by default; see [Fees](/quickstart/register-rcs#fees)), held when accepted and charged once the carrier confirms it was sent. Inbound messages and automatic keyword replies are free. |
+| **Billing** | One fixed price per outbound message (0.022 US dollars by default; see [Fees](/quickstart/register-rcs#fees)), held when accepted and charged once the carrier confirms it was sent. Sendblue doesn't charge for inbound RCS messages or its automatic HELP reply. The carrier handles STOP and START responses. |
 
 ## Send a message
 
 ### Prerequisites
 
-- A server-side API key or credential with `messages:send` (a standard key includes it; see [Set up your account](/quickstart/setup#2-get-a-server-side-api-key) and [Authentication](/authentication)).
+- A server-side API key or credential with `messages:send` (a standard key includes it; see [Set up your account](/quickstart/setup#2-get-a-server-side-api-key) and [Authentication](/authentication)). Reading message status requires `messages:read`.
 - The ID of an agent in `testing` or `live`. In the Dashboard, copy **Agent ID** from **Settings > RCS**. While testing, use a phone that shows **Accepted**.
 - Available balance to cover the message hold when accepted.
 
@@ -103,7 +103,7 @@ RCS (Rich Communication Services) lets you text from a branded business sender c
 | `sent` | The carrier sent the message toward the recipient's phone. |
 | `delivered` | The recipient's phone confirmed delivery. |
 | `read` | The recipient opened the message. |
-| `failed` | The message was not delivered. `failure` says why, for example `carrier_rejected`, `carrier_delivery_failed`, `recipient_opted_out`, or `sender_disabled`. |
+| `failed` | Sendblue or the carrier reported a failure. See `failure` for the reason. |
 | `unknown` | The outcome could not be confirmed. |
 | `received` | An inbound message from the recipient. |
 

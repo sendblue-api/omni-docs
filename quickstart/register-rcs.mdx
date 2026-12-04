@@ -28,7 +28,7 @@ Brand registration, agent registration, and test-phone invitations are free. You
 - A test phone with a US number that can receive RCS. The carrier does not accept T-Mobile or AT&T numbers as test devices; invite a US number on another mobile network, and have the phone's owner accept the invitation in their messaging app before sending (`test_devices` shows `accepted` once they have).
 
 <Tip>
-  Subscribe a [webhook endpoint](/webhooks) to `rcs.brand.updated` and `rcs.agent.updated` so you hear about each change instead of polling.
+  Subscribe a [webhook endpoint](/webhooks) to `rcs.brand.updated` and `rcs.agent.updated` to receive registration status updates.
 </Tip>
 
 ## Before you submit
@@ -261,8 +261,8 @@ A brand or an agent that reads `rejected` or `failed` is final. Correct the deta
 
 | `failure_code` | Meaning |
 | --- | --- |
-| `missing`, `too_long`, `too_short`, `invalid_format`, `invalid_url` | The carrier refused the member named in `failure_field`. |
-| `invalid_image_dimensions`, `image_unavailable` | The logo or banner in `failure_field` has the wrong size or could not be fetched. |
+| `missing`, `too_long`, `too_short`, `invalid_format`, `invalid_url` | The carrier refused a request value. If the carrier named a member, `failure_field` identifies it. |
+| `invalid_image_dimensions`, `image_unavailable` | An image had the wrong dimensions or could not be fetched. Check `failure_field` if present. |
 | `carrier_refused` | The carrier refused the request for another reason. |
 | `carrier_review` | The carrier's review rejected or failed the brand or agent. |
 | `brand_rejected` | The carrier rejected the agent's brand. |
@@ -276,7 +276,7 @@ A brand or an agent that reads `rejected` or `failed` is final. Correct the deta
 | `keyword_reply_conflict`, `agent_conflict` | The carrier holds a conflicting resource. Contact Sendblue support. |
 | `registration_state` | Sendblue closed the registration after finding an unexpected internal state. Contact Sendblue support with the registration ID. |
 
-The carrier's own explanation of a rejection is not returned by the API, because it can repeat your tax identifier or contact details. Ask Sendblue support for it.
+The carrier's own explanation of a rejection is not returned by the API, because it can repeat your tax identifier or contact details. Ask Sendblue support whether it is available.
 
 ## Limits
 
