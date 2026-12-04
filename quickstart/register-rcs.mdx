@@ -1,11 +1,11 @@
 ---
 title: Register an RCS brand and agent
-description: Register your business and a branded RCS agent, test it on invited phones, then submit it for carrier vetting and launch. Every fee is listed here.
+description: Register your business and a branded RCS agent in Sendblue, then send a test message to an invited phone.
 ---
 
 RCS (Rich Communication Services) lets you text US phones from a branded **RCS agent** instead of a 10-digit SMS phone number. Recipients see your business name, logo, banner image, description, and contact options in their phone's messaging app, and you get `sent`, `delivered`, and `read` receipts. Only US numbers (`+1`) on phones and mobile networks with RCS enabled can receive RCS messages. There is no SMS fallback: a send to a phone that cannot receive RCS—or to an uninvited phone while the agent is `testing`—ends `failed` with `failure` `carrier_rejected` (refused when sent) or `carrier_delivery_failed` (refused later), the hold is `released`, and nothing is sent as SMS.
 
-To get started, you register a **brand** (your legal business) and one or more **agents** (your branded senders) under it, invite test phones, and send test messages. To message the public, you then submit the agent for vetting and launch. Nobody at Sendblue needs to enable your account: in **Settings > RCS** in the Beta dashboard a workspace admin can create the workspace's Sendblue API account and fund its wallet, and your first brand enrolls the account for RCS registration.
+Register a **brand** (your legal business) and an **agent** (the branded sender your customers will see). Invite test phones and use the API to send them test messages. To start in the Beta Dashboard, a workspace admin can create the workspace's Sendblue API account in **Settings > RCS** and fund its wallet. The first brand enrolls the account for RCS registration. **You can register your brand and agent and send messages to accepted test phones today. Carrier vetting and public launch are not available yet.**
 
 **Who reviews what:** Sendblue submits your brand, agent, test-phone invitations, vetting, and launch to our carrier partner (referred to throughout this guide as **the carrier**), which verifies your business and reviews your agent's profile, campaign, and test video. Individual **mobile networks** (such as T-Mobile, which carries U.S. Cellular, and AT&T) deliver RCS messages to their subscribers, approve launched agents on their networks, and set network rules for test phones and approval fees.
 
@@ -99,7 +99,7 @@ In the Sendblue [Beta dashboard](https://beta.sendblue.com), open **Settings > R
   </Step>
 </Steps>
 
-To send your first test message once a phone reads **Accepted**, copy the **Agent ID** shown at the top of the agent page and call [`POST /rcs/messages`](/api-reference/messages/send-branded-rcs-text-using-an-enrolled-agent) with a server-side API key (see **Send your first message** below, and [Set up your account](/quickstart/setup#2-get-a-server-side-api-key) to get a key; `Idempotency-Key` can be any unique string per message, such as a UUID, so a retry never sends twice). Record your phone's screen while testing `START`, `STOP`, and `HELP`—the launch application requires that video. The paid steps (carrier review and launch) are done through the API today.
+To send your first test message once a phone reads **Accepted**, copy the **Agent ID** shown at the top of the agent page and call [`POST /rcs/messages`](/api-reference/messages/send-branded-rcs-text-using-an-enrolled-agent) with a server-side API key (see **Send your first message** below, and [Set up your account](/quickstart/setup#2-get-a-server-side-api-key) to get a key; `Idempotency-Key` can be any unique string per message, such as a UUID, so a retry never sends twice). Record your phone's screen while testing `START`, `STOP`, and `HELP`—the launch application requires that video. **You can register your brand and agent and send messages to accepted test phones today. Carrier vetting and public launch are not available yet.**
 
 ## Brand field values
 

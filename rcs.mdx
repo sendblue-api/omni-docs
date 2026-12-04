@@ -9,7 +9,7 @@ RCS (Rich Communication Services) lets your business message US phones from a br
 Only US numbers (`+1`) on phones and mobile networks with RCS enabled can receive RCS messages. There is no SMS fallback: a send to a phone that cannot receive RCS—or to an uninvited phone while the agent is `testing`—ends `failed` with `failure` `carrier_rejected` (refused when sent) or `carrier_delivery_failed` (refused later), the hold is `released`, and nothing is sent as SMS (or `unknown` if the carrier never confirmed an outcome).
 
 <Note>
-  **New to RCS? Start with [Register an RCS brand and agent](/quickstart/register-rcs).** You register your own brand and agent—with no request to Sendblue—in the Dashboard or through the API. That guide walks through every step and lists every fee.
+  **New to RCS? Start with [Register an RCS brand and agent](/quickstart/register-rcs).** You register your own brand and agent—with no request to Sendblue—in the Dashboard or through the API. The guide walks you through registration, testing, and the costs of testing.
 </Note>
 
 ## How it works
@@ -19,7 +19,7 @@ Only US numbers (`+1`) on phones and mobile networks with RCS enabled can receiv
     An RCS agent is your branded sender: a display name, logo, banner image, description, and contact details. You [register your business and the agent](/quickstart/register-rcs), and Sendblue registers them with our carrier partner (referred to below as **the carrier**).
   </Step>
   <Step title="Test on invited phones">
-    While the agent is `testing`, it can message phones you invite as test devices, once each owner accepts the invitation in their messaging app. To message the public across US mobile networks, it then goes through carrier vetting and launch ([Go live](/quickstart/register-rcs#go-live)).
+    While the agent is `testing`, it can message phones you invite as test devices, once each owner accepts the invitation in their messaging app. **You can register your brand and agent and send messages to accepted test phones today. Carrier vetting and public launch are not available yet.**
   </Step>
   <Step title="Send messages">
     Call [`POST /rcs/messages`](/api-reference/messages/send-branded-rcs-text-using-an-enrolled-agent) with the `agent_id`, a US recipient, and the text.
