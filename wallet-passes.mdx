@@ -29,11 +29,11 @@ Issuing a pass takes a snapshot of its template. Replacing the template affects 
 
 ## Install links and phones
 
-Give the intended holder the exact `install_url` from the issue response. The link uses `https://wallet.sendblue.com/<client>/<token>` and opens without a management key. Anyone with it can download the personalized pass. Share it privately.
+Give the intended holder the exact `install_url` from the issue response. The link uses `https://wallet.sendblue.com/<client>/<token>` and opens without a management key. Anyone with it can download the personalized pass, so share it privately. To set a deadline for the install link, supply a future `token_expires_at` when issuing the pass.
 
 On an iPhone, open the link, tap **Add to Apple Wallet**, then tap **Add** in Wallet. On desktop, open the same link on the iPhone or scan the QR code with the iPhone camera if the page shows one. The page view, signed pass download and phone registration are separate actions. Read `installed_count` on `GET /wallet-passes/{pass_id}` for the number of current Apple registrations. To confirm a visible update, open the installed card and check the changed field.
 
-On Android, the install page can show **Add to Google Wallet** for an active, barcode-free event ticket with a valid `startsAt` variable when Google Wallet is enabled for the workspace. Tap the button to open Google's save flow. The holder can check whether the ticket appears in Google Wallet. If the install page says Google Wallet is temporarily unavailable, try the button again.
+On Android, the install page can show **Add to Google Wallet** for an active, barcode-free event ticket with a valid `startsAt` variable when Google Wallet is enabled for the workspace. Tap the button to open Google's save flow. The holder can check whether the ticket appears in Google Wallet. Opening the save flow leaves the Apple installation count unchanged. If the page says Google Wallet is temporarily unavailable, try the button again.
 
 ## Webhooks
 

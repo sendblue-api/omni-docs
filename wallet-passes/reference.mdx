@@ -13,7 +13,7 @@ description: Choose the correct host and credentials, retry native mutations, pa
 | Install page | The returned `https://wallet.sendblue.com/<client>/<token>` | The personal link gives access | HTML page with platform-specific controls |
 | Apple updates | `https://sendblue-wallet-api.vercel.app/api/passkit` | Apple Wallet uses the credentials embedded in the pass for registration and fetch | Apple protocol responses and signed pass bytes |
 
-Manage native keys through `/admin/keys` on the Omni host. A successful creation returns `201` with the key ID and its one-time secret. An authorized retry with the same idempotency key and input returns `200` and the original key metadata. If you lose the secret, revoke that key and create a replacement with a fresh idempotency key. [Create a scoped key](/quickstart/wallet-passes#create-a-scoped-key)
+Manage native keys on the Omni host. `POST /admin/keys` returns `201` with the key ID and its one-time secret. An authorized retry with the same idempotency key and input returns `200` and the original key metadata. If you lose the secret, revoke the key with `DELETE /admin/keys/{key_id}` and create a replacement with a fresh idempotency key. [Create a scoped key](/quickstart/wallet-passes#create-a-scoped-key)
 
 ## Retrying a mutation
 
@@ -52,7 +52,7 @@ On the workspace API, errors use a string such as `{"error":"Invalid API key"}`.
 
 | Limit | Value |
 | --- | --- |
-| JSON body on Wallet Passes management routes | 3,000,000 bytes. |
+| JSON body on native Wallet Passes management routes | 3,000,000 bytes. |
 | Artwork | One single-frame PNG per multipart upload, up to 2,000,000 bytes and 4,000,000 pixels. |
 | Artwork uploads | 20 per workspace per minute. |
 | Pass writes | 120 per workspace per minute. Issuing and editing draw from the same quota. |

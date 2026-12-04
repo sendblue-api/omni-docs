@@ -8,7 +8,7 @@ description: Subscribe to Wallet Passes events and verify signed deliveries.
 
 Prepare a receiver at an HTTPS URL on port 443 without embedded credentials. For a DNS hostname, all resolved addresses must be public, with at least one public IPv4 address. Deliveries use IPv4. Use a direct URL because delivery does not follow redirects.
 
-Create a scoped Omni key with `wallet_passes:webhooks`. Send `POST /wallet-passes/webhooks` on `https://omni-api.sendblue.com` with `Authorization: Bearer <key_id>.<secret>`, `Content-Type: application/json`, an `Idempotency-Key` and this body with your receiver's URL.
+Create a scoped Omni key with `wallet_passes:webhooks` using the [key creation steps](/quickstart/wallet-passes#create-a-scoped-key). Send `POST /wallet-passes/webhooks` on `https://omni-api.sendblue.com` with `Authorization: Bearer <key_id>.<secret>`, `Content-Type: application/json` and an `Idempotency-Key`. Replace the URL in this request body with your receiver's URL.
 
 ```json
 {
@@ -16,7 +16,9 @@ Create a scoped Omni key with `wallet_passes:webhooks`. Send `POST /wallet-passe
 }
 ```
 
-A `201` returns `id`, `url` and the one-time signing `secret`. Save the secret in your receiver's secret store. A matching retry returns `200` with the original `id` and `url` and omits the secret. Use `GET /wallet-passes/webhooks` to list subscriptions and `DELETE /wallet-passes/webhooks/{webhook_id}` to remove one. Deletion returns `204`. A workspace can have up to five enabled subscriptions. Creating a sixth returns `409 conflict`.
+A `201` returns `id`, `url` and the one-time signing `secret`. Save the secret in your receiver's secret store. A matching retry returns `200` with the original `id` and `url` and omits the secret. If you lose the secret, delete the subscription and create a new one with a fresh idempotency key.
+
+Use `GET /wallet-passes/webhooks` to list subscriptions. To remove one, put its ID in `DELETE /wallet-passes/webhooks/{webhook_id}`. Deletion returns `204`. A workspace can have up to five enabled subscriptions. Creating a sixth returns `409 conflict`.
 
 ## Events
 
@@ -37,6 +39,6 @@ The receiver gets a JSON `POST`. The body has `id`, `type`, `createdAt` and `dat
 
 ## Acknowledge delivery
 
-Return a `2xx` after accepting the event. Failed deliveries can be attempted up to eight times total. After a failed attempt, the next attempt becomes eligible after 30 seconds, then 60, 120, 240, 480, 960 and 1,920 seconds for subsequent retries. Actual delivery time depends on when the attempt runs.
+Return a `2xx` after accepting the event. A delivery can have up to eight attempts. After a failure, the delays before retries become eligible are 30, 60, 120, 240, 480, 960 and 1,920 seconds, in order.
 
 Keep the destination URL at or below 65,534 bytes. This is a delivery limit. A longer stored URL counts as a failed attempt with `Delivery failed` before Sendblue sends a request. [API errors and limits](/wallet-passes/reference#limits-and-quotas)

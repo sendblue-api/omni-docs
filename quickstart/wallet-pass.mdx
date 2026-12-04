@@ -27,7 +27,7 @@ This walkthrough takes you from a Wallet API key to a pass on your phone that up
     API=https://wallet.sendblue.com/api/v1
     ```
 
-    With that key you can create more keys, for example one per server, and revoke them. All keys in a workspace share its artwork, templates, passes, and rate limits.
+    The next request creates an additional key for the same workspace. You can skip it and keep using `WALLET_API_KEY` for the walkthrough. All keys in a workspace share its artwork, templates, passes and rate limits.
 
     ```bash
     curl "$API/keys" \
@@ -169,16 +169,16 @@ This walkthrough takes you from a Wallet API key to a pass on your phone that up
     }
     ```
 
-    Save `id` with your member record. Every successful `POST /passes` creates a new pass, so deduplicate enrollment in your system before you call it again.
+    Save `id` with your member record. Set `PASS_ID` in your shell to that value before the update step. Every successful `POST /passes` creates a new pass, so deduplicate enrollment in your system before you call it again.
   </Step>
 
   <Step title="Share the install link">
-    Send `installUrl` to the member privately, for example in a welcome email or an iMessage. Open it on your iPhone: the hosted page shows **Add to Apple Wallet**. Tap it, then **Add**. After the pass is added, Safari returns to the same hosted page; it does not redirect.
+    Send `installUrl` to the member privately, for example in a welcome email or an iMessage. Open the link on your iPhone, tap **Add to Apple Wallet**, then tap **Add** in Wallet.
 
-    `GET /passes/{id}` now reports `installedCount: 1`, the number of devices that added this pass.
+    After the iPhone registers the pass, `GET /passes/{id}` includes it in `installedCount`, the number of current Apple device registrations.
 
     <Note>
-      One link is one pass. The link doesn't expire unless you set `tokenExpiresAt`, and anyone who opens it can add the pass. Everyone who adds it from the same link sees the same values and receives every update. To give each person their own balance, issue one pass per person. See [One link is one pass](https://wallet.sendblue.com/docs#quickstart).
+      One link is one pass. The link expires only if you set `tokenExpiresAt`. Anyone with the link can add the same pass and see the same values. To give each person their own balance, issue one pass per person. See [One link is one pass](https://wallet.sendblue.com/docs#quickstart).
     </Note>
   </Step>
 
@@ -213,7 +213,7 @@ This walkthrough takes you from a Wallet API key to a pass on your phone that up
       -d '{ "url": "https://example.com/wallet-events" }'
     ```
 
-    A `201` returns `{ id, url, secret }`, with the signing secret shown once. Each delivery carries `X-Sendblue-Timestamp`, `X-Sendblue-Event-Id`, and `X-Sendblue-Signature: v1=<hex>`, an HMAC-SHA256 with the secret over the timestamp, a period, and the raw body. Verify it, deduplicate on the event ID, and answer `2xx`. The endpoint must be HTTPS on port 443, and its host must resolve only to public IP addresses. Wallet webhooks are separate from the messaging [webhooks](/webhooks). See [Receive Wallet webhooks](https://wallet.sendblue.com/docs#usage) for timing and retries.
+    A `201` returns `{ id, url, secret }`, with the signing secret shown once. Verify the signature, deduplicate on the event ID and answer `2xx`. The receiver must use HTTPS on port 443 and resolve only to public IP addresses, including at least one public IPv4 address. [Signature verification and delivery limits](/wallet-passes/webhooks#verify-the-signature) · [Receive Wallet webhooks](https://wallet.sendblue.com/docs#usage)
   </Step>
 </Steps>
 

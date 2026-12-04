@@ -128,7 +128,7 @@ unset PAGE
 
 Deliver the personal `INSTALL_URL` to your iPhone in a private message. On macOS, `printf '%s' "$INSTALL_URL" | pbcopy` copies the link without printing it. Open the link, tap **Add to Apple Wallet**, then **Add** on the pass preview. Open the card in Wallet and check that it shows **240 points**.
 
-Read the pass after installation. `installed_count` counts current Apple registrations. A count of at least one means a phone registered this pass. Downloading the attachment alone leaves this count unchanged.
+Read the pass after installation. `installed_count` counts current Apple registrations. If it is zero, open the card in Wallet and check the count again before moving on. Downloading the attachment alone leaves this count unchanged.
 
 ```bash
 curl --fail -sS "$API/wallet-passes/$PASS_ID" \
