@@ -449,15 +449,23 @@ For a `422`, and for a `409` other than `idempotency_conflict`, the name below i
 | `422` `rcs_brand_limit`, `rcs_company_brand_limit`, `rcs_agent_limit`, `rcs_company_agent_limit`, `rcs_test_device_limit`, `rcs_test_device_rate_limit` | A [limit](#limits) was reached. |
 | `422` `rcs_brand_rejected` | The agent names a brand the carrier rejected. |
 | `422` `rcs_brand_failed` | The agent names a brand that failed. Create a new brand and register the agent under it. |
-| `422` `rcs_agent_closed` | The agent or its brand ended. It cannot take a new test-phone invitation. |
+| `422` `rcs_agent_closed` | The agent or its brand ended. It cannot take a new test-phone invitation, vetting, or launch. |
+| `422` `not_offered` | A vetting, carrier approval, or monthly quote is not available for your account. Nothing was held. |
+| `422` `rcs_test_device_pending` | A test device has not answered its invitation. Wait for its answer or delete it. |
+| `422` `rcs_agent_not_registered` | The agent is not registered with the carrier yet. Wait until it reads `testing`. |
+| `422` `rcs_agent_already_submitted` | The carrier already has this agent's basics. |
+| `422` `rcs_agent_vetting_required` | The agent's vetting order must read `submitted` before its launch. |
+| `402` `insufficient_funds` | Your balance, your spending limit, or unpaid debt doesn't cover the fee. Nothing was held. |
+| `409` `price_changed` | A quote changed. Read `GET /prices?include=rcs` and send the new amounts. |
+| `409` `rcs_agent_already_ordered` | The agent already has this order. Read the agent to follow it. |
 | `409` `rcs_test_device_withdrawing` | The number's earlier invitation is still being withdrawn. Try again shortly. |
 | `409` `idempotency_conflict` | The `Idempotency-Key` was used before with different details. |
-| `404` `not_found` | The brand, agent, or test device could not be found in your account. |
+| `404` `not_found` | The brand, agent, or test device could not be found in your account. For `/subscription`, Sendblue has not created the agent's subscription yet. |
 | `400` `invalid_request` | Check the error message and `error.details.field` if present. |
 
 ## What to do next
 
-Once your agent reaches `testing` and an invited phone shows `accepted`:
+Once your agent reaches `testing` and an invited phone shows `accepted`, or once it reads `live`:
 
 - **Send messages and read status:** Call `POST /rcs/messages` and `GET /rcs/messages/{message_id}` as shown in [Send a message](/rcs#send-a-message). If a send ends as `failed`, your application can decide whether to message that recipient over [SMS](/quickstart/send-sms) instead.
 - **Receive delivery receipts and replies:** Register a [webhook endpoint](/webhooks) for `rcs.message.sent`, `rcs.message.delivered`, `rcs.message.read`, `rcs.message.failed`, and `rcs.message.received` (see [Webhooks](/rcs#webhooks)), alongside `rcs.brand.updated` and `rcs.agent.updated`.
