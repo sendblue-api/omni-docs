@@ -43,4 +43,4 @@ The receiver gets a JSON `POST`. The body has `id`, `type`, `createdAt` and `dat
 
 Return a `2xx` as soon as the event is stored, within 8 seconds. An attempt fails if the response stalls for 8 seconds or takes longer than 20 seconds in total, and it is then retried. A delivery can have up to eight attempts. After a failure, the delays before retries become eligible are 30, 60, 120, 240, 480, 960 and 1,920 seconds, in order.
 
-Keep the destination URL at or below 65,534 bytes. This is a delivery limit. A longer stored URL counts as a failed attempt with `Delivery failed` before Sendblue sends a request. [API errors and limits](/wallet-passes/reference#limits-and-quotas)
+Keep the destination URL at or below 65,534 bytes. Sendblue does not deliver to a longer URL. [API errors and limits](/wallet-passes/reference#limits-and-quotas)
