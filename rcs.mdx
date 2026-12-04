@@ -6,7 +6,7 @@ description: Send branded RCS text from your business's agent, receive replies, 
 
 RCS (Rich Communication Services) lets your business message US phones from a branded **RCS agent** instead of a 10-digit phone number. Unlike SMS, the conversation in the recipient's built-in messaging app shows your business name, logo, banner image, description, and contact links, and reports when each message is `sent`, `delivered`, and `read`.
 
-Only US numbers (`+1`) on phones and mobile networks with RCS enabled can receive RCS messages. There is no SMS fallback: if a recipient's phone or mobile network cannot receive RCS, the message is never resent as SMS. Its `status` ends as `failed` (with the reason in `failure`, such as `carrier_rejected` or `carrier_delivery_failed`) or `unknown`, and the held message price is `released`.
+Only US numbers (`+1`) on phones and mobile networks with RCS enabled can receive RCS messages. There is no SMS fallback: a send to a phone that cannot receive RCS—or to an uninvited phone while the agent is `testing`—ends `failed` with `failure` `carrier_rejected` (refused when sent) or `carrier_delivery_failed` (refused later), the hold is `released`, and nothing is sent as SMS (or `unknown` if the carrier never confirmed an outcome).
 
 <Note>
   **New to RCS? Start with [Register an RCS brand and agent](/quickstart/register-rcs).** You register your own brand and agent—with no request to Sendblue—in the Dashboard or through the API. That guide walks through every step and lists every fee.
@@ -36,7 +36,7 @@ Only US numbers (`+1`) on phones and mobile networks with RCS enabled can receiv
 | **Sender** | Your RCS agent, identified by `agent_id`. No phone number is involved. |
 | **Recipients** | US numbers in E.164 form (`+1…`) on phones and mobile networks that support RCS. |
 | **Content** | Plain text, up to 160 UTF-8 bytes. Rich cards and buttons are not available yet. |
-| **Fallback** | None. A message to a phone that cannot receive RCS is never resent as SMS; it ends as `failed` (for example `carrier_rejected` or `carrier_delivery_failed`) or `unknown`, and its hold is `released`. |
+| **Fallback** | None. A message to a phone that cannot receive RCS (or an uninvited phone while `testing`) ends `failed` with `carrier_rejected` or `carrier_delivery_failed`, its hold is `released`, and nothing is sent as SMS. |
 | **Receipts** | `sent`, `delivered`, and `read`. |
 | **Replies** | Inbound texts arrive as `rcs.message.received` events. |
 | **Billing** | One fixed price per outbound message (0.022 US dollars by default; see [Fees](/quickstart/register-rcs#fees)), held when accepted and charged once the carrier confirms it was sent. Inbound messages and automatic keyword replies are free. |
