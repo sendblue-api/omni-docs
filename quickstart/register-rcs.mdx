@@ -7,10 +7,10 @@ RCS (Rich Communication Services) lets you text from a branded business sender c
 
 Register a **brand** (your legal business) and an **agent** (the branded sender your customers will see). Invite test phones and use the API to send them test messages. To start in the Beta Dashboard, a workspace admin can create the workspace's Sendblue API account in **Settings > RCS** and fund its wallet. The first brand enrolls the account for RCS registration. **You can register your brand and agent and send messages to accepted test phones today. Carrier vetting and public launch are not available yet.**
 
-**Who reviews what:** Sendblue submits your brand, agent, test-phone invitations, vetting, and launch to our carrier partner (referred to throughout this guide as **the carrier**), which verifies your business and reviews your agent's profile, campaign, and test video. Individual **mobile networks** (such as T-Mobile, which carries U.S. Cellular, and AT&T) deliver RCS messages to their subscribers, approve launched agents on their networks, and set network rules for test phones and approval fees.
+Sendblue's carrier partner is Telnyx. Telnyx handles brand and agent registration, test invitations, and agent review. Mobile networks such as T-Mobile and AT&T connect recipients' phones. The test-phone restriction is explained below.
 
 <Warning>
-  A brand or agent registered with the carrier can't be deleted, by you or by Sendblue, and rejected or failed ones count toward your [limits](#limits) for good. Check every detail in [Before you submit](#before-you-submit) first.
+  You can't edit or delete a submitted brand or agent in the Dashboard or API. Register a new one to correct the details. Accepted submissions count toward your [limits](#limits), including entries that later fail or are rejected. Check [Before you submit](#before-you-submit) first.
 </Warning>
 
 ## Fees
@@ -33,9 +33,9 @@ Brand registration, agent registration, and test-phone invitations are free. You
 
 ## Before you submit
 
-Nothing submitted to the carrier can be edited or deleted—by you or by Sendblue—and every brand or agent you submit counts toward your lifetime [limits](#limits) (10 brands per account and 25 per company; 10 agents per brand and 50 per company), even if it is rejected or fails. Check every item below before step 1:
+Review these details before you submit. Each brand or agent Sendblue accepts for registration counts toward your [limits](#limits), even if it later fails or is rejected.
 
-- [ ] **Exact legal name and US EIN:** `legal_name` and `tax_id` (`12-3456789` or nine digits) must match your IRS tax records character for character. Sendblue sends them straight to the carrier with no manual review first.
+- [ ] **Legal name and US EIN:** Use the legal business name and EIN from your IRS records. Enter the EIN as nine digits or in the form `12-3456789`. Sendblue passes these details to Telnyx without a separate manual review.
 - [ ] **Named contact with a work email:** Use a real person's first name, last name, phone number, and personal email at your business domain (for example `ada@example.com`). The carrier refuses shared mailboxes (`support@`, `info@`) and free email providers (`gmail.com`, `yahoo.com`).
 - [ ] **Logo image (`logo_url`):** Publicly reachable over `https://` with no sign-in, PNG or JPEG, **224 × 224 pixels**, at most **50 KB**.
 - [ ] **Banner image (`hero_url`):** Publicly reachable over `https://` with no sign-in, PNG or JPEG, **1440 × 448 pixels**, at most **200 KB**.
