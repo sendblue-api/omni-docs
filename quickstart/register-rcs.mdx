@@ -295,9 +295,116 @@ Each brand or agent Sendblue accepts for registration counts toward these limits
 
 ## Go live
 
-Carrier vetting and public launch are not available yet. You can use your agent to test on accepted test phones.
+To message the public, an agent goes through two paid steps: carrier vetting of its basics (its public profile), then launch with its campaign description and test evidence. Each step is an order, placed with an `Idempotency-Key`, that holds its fee on your balance when you place it. Sendblue does not give an estimated review time.
 
-When the paid API steps open, [carrier vetting](/api-reference/messages/submit-a-registered-rcs-agents-basics-for-carrier-vetting) will review the agent's public profile. [Launch](/api-reference/messages/submit-a-vetted-rcs-agent-for-launch-with-its-campaign-and-test-evidence) will ask how you get permission to text recipients, for example messages, and for a test video showing the START, STOP, and HELP replies. The [subscription endpoint](/api-reference/messages/read-the-monthly-fee-of-a-launched-rcs-agent) is for agents with an accepted launch.
+<Steps>
+  <Step title="Read the prices">
+    ```bash
+    curl "https://omni-api.sendblue.com/prices?include=rcs" \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
+    ```
+
+    Once your first brand has enrolled your account in RCS registration, `include=rcs` adds the assigned `rcs.agent.vetting`, `rcs.agent.carrier_approval`, and `rcs.agent.us.month` rates to the list. For vetting, use the `rcs.agent.vetting` amount as `expected_price_micro_usd`. For launch, use `rcs.agent.carrier_approval` as `expected_price_micro_usd` and `rcs.agent.us.month` as `expected_monthly_price_micro_usd`. Use `price.amount_micro_usd` for each amount. If a quote changes, read the prices again before submitting a new request.
+
+    The examples below read these amounts from `VETTING_PRICE`, `APPROVAL_PRICE`, and `MONTHLY_PRICE`: set each to the matching `price.amount_micro_usd`. A quote that has changed since answers `409` with `price_changed`, and a quote that is not available for your account answers `422` with `not_offered`. Neither takes a hold.
+  </Step>
+
+  <Step title="Submit the agent for vetting">
+    Sendblue requires a registered agent in testing with no unanswered invitations. If an invitation is still pending, Sendblue returns `422` with reason `rcs_test_device_pending`.
+
+    ```bash
+    curl https://omni-api.sendblue.com/rcs/agents/$AGENT_ID/vetting \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+      -H "Idempotency-Key: rcs-vetting-acme-0001" \
+      -H "Content-Type: application/json" \
+      -d '{ "expected_price_micro_usd": '$VETTING_PRICE' }'
+    ```
+
+    A `202` returns the order with `kind: "vetting"`, `status: "pending"`, and `charged: false`.
+
+    **The vetting fee (what normally happens).** It is held on your balance when the `202` is returned, and Sendblue submits the agent's basics to the carrier once. When the carrier accepts vetting, the order reads `submitted` with `charged: true`. The agent's status and `sections.basics` update as Sendblue reads the carrier's review.
+
+    **Edge cases and exceptions**
+
+    - An invitation you send after placing the order makes the order wait until that invitation is answered or deleted.
+    - **Not covered.** If your balance, your spending limit, or unpaid debt doesn't allow the hold, the request answers `402` `insufficient_funds`. Nothing is held and no order is created.
+    - **Returned.** Sendblue releases the hold if a definite carrier validation refusal occurs or the order is closed before sending. This can happen if the agent ends, the enrollment is disabled, or the account is no longer active. The order reads `refused` with `failure_code` saying why, and you can place a new order.
+    - **Not confirmed.** When the carrier's answer doesn't say whether it took the submission, the order reads `in_review` with `failure_code` `confirming_with_carrier`. The hold stays, nothing is sent again, and no second vetting order can be placed until Sendblue settles it from the carrier's records: `submitted` and charged if the carrier took it, `refused` and released if it did not.
+    - **Not refunded** once charged, including when the carrier later rejects the basics.
+    - To correct and resubmit a rejected section, contact Sendblue support.
+  </Step>
+
+  <Step title="Submit the agent for launch">
+    Once the vetting order reads `submitted`, submit the launch with your campaign description and test evidence. Before that, the request answers `422` `rcs_agent_vetting_required`.
+
+    ```bash
+    curl https://omni-api.sendblue.com/rcs/agents/$AGENT_ID/launch \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+      -H "Idempotency-Key: rcs-launch-acme-0001" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "expected_price_micro_usd": '$APPROVAL_PRICE',
+        "expected_monthly_price_micro_usd": '$MONTHLY_PRICE',
+        "campaign": {
+          "company_overview": "Acme Works sells home hardware online and ships across the US.",
+          "agent_overview": "Order confirmations, shipping updates, and support replies for Acme Works customers.",
+          "interactions": [
+            { "type": "transactional_updates" },
+            { "type": "customer_support" }
+          ],
+          "message_examples": [
+            "Your Acme Works order 1042 is confirmed.",
+            "Your Acme Works order 1042 has shipped and arrives Thursday.",
+            "Thanks for contacting Acme Works support. How can we help?"
+          ],
+          "consent": {
+            "opt_in_methods": [{ "type": "website" }],
+            "call_to_action": "Check the box at checkout to get order updates from Acme Works by text. Reply STOP to opt out.",
+            "call_to_action_url": "https://example.com/checkout",
+            "call_to_action_media_url": "https://example.com/rcs/checkout-opt-in.png",
+            "double_opt_in": false
+          }
+        },
+        "testing": {
+          "video_url": "https://example.com/rcs/keyword-test.mp4",
+          "notes": "Recorded on an accepted test device."
+        }
+      }'
+    ```
+
+    - `expected_price_micro_usd` and `expected_monthly_price_micro_usd`: your workspace's assigned carrier approval and monthly quotes. Submitting the launch agrees to that monthly rate for the agent.
+    - `interactions`: one to seven, each `type` at most once, from `transactional_updates`, `customer_support`, `loyalty_or_reward`, `marketing_or_promotional`, `account_alerts`, `two_way_conversation`, and `other` (which needs a `description`).
+    - `message_examples`: three to twenty.
+    - `consent.opt_in_methods`: one to six, each `type` at most once, from `sms`, `website`, `mobile_app`, `qr_code`, `sale_point`, and `other` (which needs a `description`). A `website` opt-in needs `call_to_action_url` and `call_to_action_media_url`; a `mobile_app` opt-in needs `call_to_action_media_url`. Give `double_opt_in_message` when, and only when, `double_opt_in` is `true`.
+    - `testing.video_url`: a public HTTPS video of the agent answering START, STOP, and HELP on a test device.
+    - Each overview, description, example, and message is at most 2,000 characters. Sendblue allows up to 24 KiB of serialized campaign and testing data. The keyword replies the carrier reviews are the agent's registered `opt_in_message`, `help_message`, and `opt_out_message`.
+
+    A `202` returns the order, as for vetting, with `kind: "launch"`. When the carrier takes the launch, its order reads `submitted`. Sendblue starts the monthly billing schedule from the recorded acceptance once the subscription worker enrolls it. See [The monthly agent fee](#the-monthly-agent-fee).
+
+    **The carrier approval fee (what normally happens).** It is held on your balance when the `202` is returned. A launch hold is charged when the carrier partner reports a qualifying T-Mobile or U.S. Cellular approval dated after the launch was sent, or when Sendblue confirms the fee from the carrier partner's records. The order's `carrier_fee` then reads `charged`. An agent has one launch: `sections.campaign` and `sections.testing` follow the carrier's review, and the agent reads `live` once the carrier makes it live.
+
+    **Edge cases and exceptions**
+
+    - **Returned.** Sendblue releases the hold on a qualifying network refusal, terminal agent rejection or failure, or when the fee is unreported or confirmed uncharged. It also releases the hold if a definite carrier validation refusal occurs or the order is closed before sending; the order then reads `refused`.
+    - **Not covered.** If your balance, your spending limit, or unpaid debt doesn't allow the hold, the request answers `402` `insufficient_funds`. Nothing is held and no order is created.
+    - **Not confirmed.** When the carrier's answer doesn't say whether it took the launch, the order reads `in_review` with `failure_code` `confirming_with_carrier`. The hold stays and nothing is sent again. If Sendblue confirms that the partner took an otherwise unconfirmed launch, the approval hold remains open while Sendblue determines its outcome. If it did not, the order reads `refused` and the hold is released.
+    - **Pending.** An unresolved approval can keep the fee held.
+    - A rejected section is resolved with Sendblue support, as the carrier directs.
+  </Step>
+</Steps>
+
+### Follow an order
+
+Read the agent's `vetting`, `launch` and `sections` fields for progress. Subscribe to `rcs.agent.updated` for saved updates.
+
+| Order `status` | Meaning |
+| --- | --- |
+| `pending` | The fee is held and Sendblue is sending the order. |
+| `in_review` | `failure_code` `confirming_with_carrier`: Sendblue is confirming with the carrier whether it took the order. The hold is kept, nothing is sent again, and no second order of this kind can be placed meanwhile. |
+| `submitted` | The carrier took the order. `charged` says whether the fee was charged. |
+| `refused` | The carrier refused the order, it was never sent, or Sendblue confirmed the carrier did not take it. The hold was released and a new order may be placed. |
+
+Every fee movement is also an entry in `GET /admin/billing/transactions` (which needs `billing:history` on the root account): `reserve` when a fee is held, `capture` when it is charged, and `release` when the hold is returned.
 
 ## Opt-outs and keywords
 
