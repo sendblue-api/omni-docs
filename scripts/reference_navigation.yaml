@@ -79,6 +79,12 @@
       title: Invite RCS test device
     - endpoint: DELETE /rcs/agents/{agent_id}/test_devices/{device_id}
       title: Remove RCS test device
+    - endpoint: POST /rcs/agents/{agent_id}/vetting
+      title: Submit RCS vetting
+    - endpoint: POST /rcs/agents/{agent_id}/launch
+      title: Launch RCS agent
+    - endpoint: GET /rcs/agents/{agent_id}/subscription
+      title: Get RCS monthly fee
   - group: Opt-outs
     endpoints:
     - endpoint: GET /opt_outs
