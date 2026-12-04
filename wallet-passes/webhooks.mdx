@@ -10,7 +10,7 @@ Wallet Passes events go only to the subscriptions on this page. They are separat
 
 Prepare a receiver at an HTTPS URL on port 443 without embedded credentials. For a DNS hostname, all resolved addresses must be public, with at least one public IPv4 address. Deliveries use IPv4. Use a direct URL because delivery does not follow redirects.
 
-Create a scoped Omni key with `wallet_passes:webhooks` using the [key creation steps](/quickstart/wallet-passes#create-a-scoped-key). Send `POST /wallet-passes/webhooks` on `https://omni-api.sendblue.com` with `Authorization: Bearer <key_id>.<secret>`, `Content-Type: application/json` and an `Idempotency-Key`. Replace the URL in this request body with your receiver's URL.
+Create a scoped Omni key with `wallet_passes:webhooks` using the [key creation steps](/quickstart/wallet-passes#create-a-scoped-key). The credential that creates it needs `keys:manage` and must itself hold `wallet_passes:webhooks`: use an account token, an administrator session or a key that was granted it. Send `POST /wallet-passes/webhooks` on `https://omni-api.sendblue.com` with `Authorization: Bearer <key_id>.<secret>`, `Content-Type: application/json` and an `Idempotency-Key`. Replace the URL in this request body with your receiver's URL.
 
 ```json
 {
