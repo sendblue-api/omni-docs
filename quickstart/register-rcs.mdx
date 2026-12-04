@@ -1,11 +1,11 @@
 ---
 title: Register an RCS brand and agent
-description: Register your business and a branded RCS agent in Sendblue, then send a test message to an invited phone.
+description: Register your business and a branded RCS agent in Sendblue, test it on invited phones, then submit it for carrier vetting and launch.
 ---
 
 RCS (Rich Communication Services) lets you text from a branded business sender called an **RCS agent**. On phones and mobile networks that support RCS, the conversation can display your business name, logo, banner, description, and contact links. Sendblue reports delivery and read status when it receives those updates. Send to a US number in the form `+1` followed by 10 digits. While testing, send only to a phone that has accepted your invitation. Sendblue never falls back to SMS. If the carrier refuses the send, it can report `failed` with `carrier_rejected` or `carrier_delivery_failed`. If Sendblue cannot confirm an outcome, it can report `unknown`. Sendblue releases a hold that is still open when the message fails or becomes unknown.
 
-Register a **brand** (your legal business) and an **agent** (the branded sender your customers will see). Invite test phones and use the API to send them test messages. To start in the Beta Dashboard, a workspace admin can create the workspace's Sendblue API account in **Settings > RCS** and fund its wallet. The first brand enrolls the account for RCS registration. **You can register your brand and agent and send messages to accepted test phones today. Carrier vetting and public launch are not available yet.**
+Register a **brand** (your legal business) and an **agent** (the branded sender your customers will see). Invite test phones and use the API to send them test messages. To start in the Beta Dashboard, a workspace admin can create the workspace's Sendblue API account in **Settings > RCS** and fund its wallet. The first brand enrolls the account for RCS registration. To message the public, submit the agent for carrier vetting and launch through the API (see [Go live](#go-live)).
 
 Sendblue's carrier partner is Telnyx. Telnyx handles brand and agent registration, test invitations, and agent review. Mobile networks such as T-Mobile and AT&T connect recipients' phones. The test-phone restriction is explained below.
 
@@ -15,13 +15,17 @@ Sendblue's carrier partner is Telnyx. Telnyx handles brand and agent registratio
 
 ## Fees
 
-Brand registration, agent registration, and test-phone invitations are free. Your company still needs one paid wallet top-up or automatic refill before registering its first brand. Each outbound test message uses your account's RCS message rate, which is $0.022 by default. Sendblue holds the price when it accepts a send and charges it when the carrier confirms the send. Inbound RCS messages and the automatic HELP reply are free. Vetting, launch, and monthly billing are not open for new agents.
+Brand registration, agent registration, and test-phone invitations are free. Your company still needs one paid wallet top-up or automatic refill before registering its first brand. Each outbound test message uses your account's RCS message rate, which is $0.022 by default. Sendblue holds the price when it accepts a send and charges it when the carrier confirms the send. Inbound RCS messages and the automatic HELP reply are free.
+
+Read your workspace's vetting, carrier approval, and monthly quotes in `GET /prices?include=rcs` after the first brand enrolls the account. The response includes assigned rates available for the account. Vetting holds its one-time quote at submission. Launch holds its separate carrier approval quote and locks in the monthly rate. The first monthly period is due when Sendblue records that the carrier accepted the launch, which can be before the agent can message the public. Make sure your balance covers the applicable holds and charges. Outbound messages are billed separately.
+
+For example, with quotes of {{PRICE: vetting}} for vetting, {{PRICE: approval hold}} for network approval, and {{PRICE: monthly}} for the month, the total for vetting, network approval, and the first month is {{PRICE: vetting}} + {{PRICE: approval hold}} + {{PRICE: monthly}} if the {{PRICE: approval hold}} hold is charged, or {{PRICE: vetting}} + {{PRICE: monthly}} if that hold is released. You may still need to cover the {{PRICE: approval hold}} hold while the first monthly charge is due. Test sends are billed separately.
 
 ## Prerequisites
 
 - **A Sendblue workspace or API account, with at least one wallet payment:** A workspace admin with a supported Sendblue workspace can use **Settings > RCS** in the [Beta Dashboard](https://beta.sendblue.com) to set up RCS. If prompted, choose **Set up RCS** to create the workspace's Sendblue API account and private registration key. If you already have an API account and are using the API directly, use its server-side credentials. Either way, your company must have paid into its wallet balance at least once, with a top-up or an automatic refill; credit granted by Sendblue doesn't count. Until it has, your first [`POST /rcs/brands`](/api-reference/messages/submit-a-business-for-rcs-brand-verification) answers `422` with `rcs_registration_payment_required` and stores nothing; add funds with a payment, then send it again (the same `Idempotency-Key` works). RCS registration is not available for HIPAA workspaces (`422` `rcs_registration_unavailable`).
 - A US business with an Employer Identification Number (EIN).
-- **API credentials:** To register through the API, use a server-side credential with `brands:write` and `brands:read` for brands, and `campaigns:write` and `campaigns:read` for agents and test phones. Sending a test message needs `messages:send`, and reading its status needs `messages:read`. See [Get a server-side API key](/quickstart/setup#2-get-a-server-side-api-key). The Dashboard uses its own registration key for the steps in **Settings > RCS**.
+- **API credentials:** To register through the API, use a server-side credential with `brands:write` and `brands:read` for brands, and `campaigns:write` and `campaigns:read` for agents and test phones. Sending a test message needs `messages:send`, and reading its status needs `messages:read`. See [Get a server-side API key](/quickstart/setup#2-get-a-server-side-api-key). The Dashboard uses its own registration key for the steps in **Settings > RCS**. Vetting and launch orders need `campaigns:write`, reading their prices needs `prices:read`, and reading the monthly fee needs `campaigns:read`.
 - The named contact, logo and banner images, brand color, and web pages listed in [Before you submit](#before-you-submit).
 - A test phone with a US number that can receive RCS. The carrier does not accept T-Mobile or AT&T numbers as test devices; invite a US number on another mobile network, and have the phone's owner accept the invitation in their messaging app before sending (`test_devices` shows `accepted` once they have).
 
@@ -81,7 +85,7 @@ In the Sendblue [Beta Dashboard](https://beta.sendblue.com), open **Settings > R
   </Step>
 </Steps>
 
-After a test phone shows **Accepted** and the agent shows **Testing**, copy the **Agent ID** from the agent page. Sending a test message requires the API. Get a [server-side API key](/quickstart/setup#2-get-a-server-side-api-key), then follow [Send a message](/rcs#send-a-message). Use a new `Idempotency-Key` for each new message. A key must have 1–128 visible ASCII characters. If you retry the same send with identical details, reuse its original key. Save a screen recording of the phone showing the agent's START, STOP, and HELP replies if you plan to apply for launch later. The brand and agent pages show **Vetting, launch and fees** as **Not available yet.** **You can register your brand and agent and send messages to accepted test phones today. Carrier vetting and public launch are not available yet.**
+After a test phone shows **Accepted** and the agent shows **Testing**, copy the **Agent ID** from the agent page. Sending a test message requires the API. Get a [server-side API key](/quickstart/setup#2-get-a-server-side-api-key), then follow [Send a message](/rcs#send-a-message). Use a new `Idempotency-Key` for each new message. A key must have 1–128 visible ASCII characters. If you retry the same send with identical details, reuse its original key. Save a screen recording of the phone showing the agent's START, STOP, and HELP replies if you plan to apply for launch later. The brand and agent pages show **Vetting, launch and fees** as **Not available yet.** Submit vetting and launch through the API; see [Go live](#go-live).
 
 ## Brand field values
 
@@ -217,7 +221,7 @@ Open a terminal and set `SENDBLUE_KEY_ID` and `SENDBLUE_KEY_SECRET` as shown in 
       }'
     ```
 
-    Each test send uses the same hold and charge rules as other outbound RCS messages. On the phone, check that the conversation shows your name and logo, then reply STOP, START, and HELP to see your replies. If you plan to apply for launch later, record the screen while you do.
+    Each test send uses the same hold and charge rules as other outbound RCS messages. On the phone, check that the conversation shows your name and logo, then reply STOP, START, and HELP to see your replies. Record the screen while you do: launch asks for a video showing the START, STOP, and HELP replies.
   </Step>
 </Steps>
 
@@ -243,9 +247,9 @@ curl https://omni-api.sendblue.com/rcs/agents/$AGENT_ID \
 | Agent `status` | Meaning | What you can do |
 | --- | --- | --- |
 | `pending` | Sendblue is registering the agent with the carrier. | Wait. You can already invite test phones; invitations are queued until the carrier is ready. |
-| `testing` | Registered with the carrier. | Send test messages to phones that accepted the invitation. |
-| `in_review` | The carrier is reviewing the agent. | Read `sections` on the agent for section status. |
-| `live` | The carrier made the agent live. | An agent with this status can send to the public. Public launch is not available for new agents yet. |
+| `testing` | Registered with the carrier. | Send test messages to phones that accepted the invitation, then submit the agent for vetting (see [Go live](#go-live)). |
+| `in_review` | The carrier is reviewing the agent. | Read `sections` on the agent for section status. Submit the launch once the vetting order reads `submitted`. |
+| `live` | The carrier made the agent live. | An agent with this status can send to the public. |
 | `rejected` | Closed: the carrier rejected the agent or refused a member, or its brand was rejected. It stops sending at the same moment. | Correct the details and register a new agent under a new `Idempotency-Key`. |
 | `failed` | Closed without a carrier rejection. `failure_code` says why. It stops sending at the same moment. | Register a new agent under a new `Idempotency-Key`. |
 

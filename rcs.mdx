@@ -7,7 +7,7 @@ description: Send branded RCS text from your business's agent, receive replies, 
 RCS (Rich Communication Services) lets you text from a branded business sender called an **RCS agent**. On phones and mobile networks that support RCS, the conversation can display your business name, logo, banner, description, and contact links. Sendblue reports delivery and read status when it receives those updates. Send to a US number in the form `+1` followed by 10 digits. While testing, send only to a phone that has accepted your invitation. Sendblue never falls back to SMS. If the carrier refuses the send, it can report `failed` with `carrier_rejected` or `carrier_delivery_failed`. If Sendblue cannot confirm an outcome, it can report `unknown`. Sendblue releases a hold that is still open when the message fails or becomes unknown.
 
 <Note>
-  **New to RCS? Start with [Register an RCS brand and agent](/quickstart/register-rcs).** You register your own brand and agent—with no request to Sendblue—in the Dashboard or through the API. The guide walks you through registration, testing, and the costs of testing.
+  **New to RCS? Start with [Register an RCS brand and agent](/quickstart/register-rcs).** You register your own brand and agent—with no request to Sendblue—in the Dashboard or through the API. The guide walks you through registration, testing, vetting, and launch, and the costs of each.
 </Note>
 
 ## How it works
@@ -17,7 +17,7 @@ RCS (Rich Communication Services) lets you text from a branded business sender c
     An RCS agent is your branded sender: a display name, logo, banner image, description, and contact details. You [register your business and the agent](/quickstart/register-rcs), and Sendblue registers them with our carrier partner (referred to below as **the carrier**).
   </Step>
   <Step title="Test on invited phones">
-    While the agent is `testing`, it can message phones you invite as test devices, once each owner accepts the invitation in their messaging app. **You can register your brand and agent and send messages to accepted test phones today. Carrier vetting and public launch are not available yet.**
+    While the agent is `testing`, it can message phones you invite as test devices, once each owner accepts the invitation in their messaging app. To message the public, it then goes through carrier vetting and launch ([Go live](/quickstart/register-rcs#go-live)).
   </Step>
   <Step title="Send messages">
     Call [`POST /rcs/messages`](/api-reference/messages/send-branded-rcs-text-using-an-enrolled-agent) with the `agent_id`, a US recipient, and the text.
