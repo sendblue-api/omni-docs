@@ -18,7 +18,7 @@ Manage Omni keys on `omni-api.sendblue.com`. `POST /admin/keys` returns `201` wi
 
 Send an `Idempotency-Key` on every `POST` and `PATCH` under `/wallet-passes`, and on `PUT /wallet-passes/signer`, `PUT /wallet-passes/registrant-passes/{registration_id}` and `PUT /wallet-passes/registrant-passes/{registration_id}/delivery`. Retry with the same key, target and input. Choose 1 to 128 visible ASCII characters and save the value with the operation. Use a fresh value for each intended change. For a file retry, upload the same file bytes.
 
-A new asset, template, pass or webhook subscription returns `201`. A registrant or AEvent upsert returns `201` when it creates the pass and `200` when it updates one. Other mutations return `200`. A matching retry returns `200` with the original committed result, including the install link and revision on issuance; a webhook replay omits the signing secret. Every replay carries `Sendblue-Idempotent-Replay: true`. Read the pass by ID for its current state after subsequent edits.
+A new asset, template, pass or webhook subscription returns `201`. A registrant or AEvent upsert returns `201` when it creates the pass and `200` when it updates one. Other mutations that take an `Idempotency-Key` return `200`. A matching retry returns `200` with the original committed result, including the install link and revision on issuance; a webhook replay omits the signing secret. Every replay carries `Sendblue-Idempotent-Replay: true`. Read the pass by ID for its current state after subsequent edits.
 
 On the workspace API, a second successful `POST /api/v1/passes` issues another pass. Deduplicate that request in your integration. [Workspace-key example](/quickstart/wallet-pass)
 
