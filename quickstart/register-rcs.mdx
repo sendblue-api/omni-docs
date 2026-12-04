@@ -22,9 +22,7 @@ Brand registration, agent registration, and test-phone invitations are free. You
 - **A Sendblue workspace or API account, with at least one wallet payment:** A workspace admin with a supported Sendblue workspace can use **Settings > RCS** in the [Beta Dashboard](https://beta.sendblue.com) to set up RCS. If prompted, choose **Set up RCS** to create the workspace's Sendblue API account and private registration key. If you already have an API account and are using the API directly, use its server-side credentials. Either way, your company must have paid into its wallet balance at least once, with a top-up or an automatic refill; credit granted by Sendblue doesn't count. Until it has, your first [`POST /rcs/brands`](/api-reference/messages/submit-a-business-for-rcs-brand-verification) answers `422` with `rcs_registration_payment_required` and stores nothing; add funds with a payment, then send it again (the same `Idempotency-Key` works). RCS registration is not available for HIPAA workspaces (`422` `rcs_registration_unavailable`).
 - A US business with an Employer Identification Number (EIN).
 - **API credentials:** To register through the API, use a server-side credential with `brands:write` and `brands:read` for brands, and `campaigns:write` and `campaigns:read` for agents and test phones. Sending a test message needs `messages:send`, and reading its status needs `messages:read`. See [Get a server-side API key](/quickstart/setup#2-get-a-server-side-api-key). The Dashboard uses its own registration key for the steps in **Settings > RCS**.
-- A named contact at the business with a work email address. The carrier refuses shared mailboxes and free mail providers.
-- Two images at public HTTPS addresses: a logo of 224 by 224 pixels (PNG or JPEG, at most 50 KB) and a banner of 1440 by 448 pixels (PNG or JPEG, at most 200 KB).
-- A brand color with a contrast of at least 4.5 to 1 against white, your privacy policy URL, and your terms URL.
+- The named contact, logo and banner images, brand color, and web pages listed in [Before you submit](#before-you-submit).
 - A test phone with a US number that can receive RCS. The carrier does not accept T-Mobile or AT&T numbers as test devices; invite a US number on another mobile network, and have the phone's owner accept the invitation in their messaging app before sending (`test_devices` shows `accepted` once they have).
 
 <Tip>
@@ -42,7 +40,7 @@ Review these details before you submit. Each brand or agent Sendblue accepts for
 - [ ] **Brand color contrast (`brand_color`):** A six-digit hex color (`#RRGGBB`) with a contrast ratio of **at least 4.5:1 against white (`#FFFFFF`)**. Test your hex color against `#FFFFFF` in a WCAG contrast tool (such as [WebAIM's Contrast Checker](https://webaim.org/resources/contrastchecker/)) before submitting—colors that are too light are rejected.
 - [ ] **Live public pages:** Working `https://` pages for your business `website`, `privacy_policy_url`, and `terms_url`.
 
-**Which path is for me?** Use **[Set up in the dashboard](#set-up-in-the-dashboard)** to create your workspace account, register your brand and agent, and invite test phones in the browser; use **[Set up with the API](#set-up-with-the-api)** to automate registration from your own backend.
+**Which path is for me?** Use the [Dashboard](#set-up-in-the-dashboard) to register and the [API](#set-up-with-the-api) to send your first test message.
 
 ## Set up in the dashboard
 
@@ -219,7 +217,7 @@ Open a terminal and set `SENDBLUE_KEY_ID` and `SENDBLUE_KEY_SECRET` as shown in 
       }'
     ```
 
-    Each test send uses the same hold and charge rules as other outbound RCS messages. On the phone, check that the conversation shows your name and logo, then reply STOP, START, and HELP to see your replies. Record the screen while you do: the launch application asks for a video of the agent answering START, STOP, and HELP on a test device.
+    Each test send uses the same hold and charge rules as other outbound RCS messages. On the phone, check that the conversation shows your name and logo, then reply STOP, START, and HELP to see your replies. If you plan to apply for launch later, record the screen while you do.
   </Step>
 </Steps>
 
@@ -280,7 +278,7 @@ The carrier's own explanation of a rejection is not returned by the API, because
 
 ## Limits
 
-Every brand and agent you register counts toward these limits for good, rejected and failed ones included.
+Each brand or agent Sendblue accepts for registration counts toward these limits for good, even if it later fails or is rejected.
 
 | Limit | Number | Refusal (`422`) |
 | --- | --- | --- |
@@ -323,6 +321,6 @@ For a `422`, and for a `409` other than `idempotency_conflict`, the name below i
 
 Once your agent reaches `testing` and an invited phone shows `accepted`:
 
-- **Send messages and read status:** Call `POST /rcs/messages` and `GET /rcs/messages/{message_id}` as shown in [Send a message](/rcs#send-a-message). Remember that RCS has no SMS fallback—if a send ends as `failed`, decide in your application whether to message that recipient over [SMS](/quickstart/send-sms) instead.
+- **Send messages and read status:** Call `POST /rcs/messages` and `GET /rcs/messages/{message_id}` as shown in [Send a message](/rcs#send-a-message). If a send ends as `failed`, your application can decide whether to message that recipient over [SMS](/quickstart/send-sms) instead.
 - **Receive delivery receipts and replies:** Register a [webhook endpoint](/webhooks) for `rcs.message.sent`, `rcs.message.delivered`, `rcs.message.read`, `rcs.message.failed`, and `rcs.message.received` (see [Webhooks](/rcs#webhooks)), alongside `rcs.brand.updated` and `rcs.agent.updated`.
 - **Handle opt-outs across channels:** Review how `STOP`, `START`, and `HELP` work and how account-wide opt-outs apply to your SMS and RCS senders in [Opt-outs and keywords](/rcs#opt-outs-and-keywords).
