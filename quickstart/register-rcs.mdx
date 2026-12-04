@@ -17,9 +17,9 @@ Sendblue's carrier partner is Telnyx. Telnyx handles brand and agent registratio
 
 Brand registration, agent registration, and test-phone invitations are free. Your company still needs one paid wallet top-up or automatic refill before registering its first brand. Each outbound test message uses your account's RCS message rate, which is $0.022 by default. Sendblue holds the price when it accepts a send and charges it when the carrier confirms the send. Inbound RCS messages and the automatic HELP reply are free.
 
-Read your workspace's vetting, carrier approval, and monthly quotes in `GET /prices?include=rcs` after the first brand enrolls the account. The response includes assigned rates available for the account. Vetting holds its one-time quote at submission. Launch holds its separate carrier approval quote and locks in the monthly rate. The first monthly period is due when Sendblue records that the carrier accepted the launch, which can be before the agent can message the public. Make sure your balance covers the applicable holds and charges. Outbound messages are billed separately.
+Read your workspace's vetting, carrier approval, and monthly quotes in `GET /prices?include=rcs` after the first brand enrolls the account. The response includes assigned rates available for the account. A vetting order holds its one-time quote when you place it, and the quote is charged when the carrier accepts the submission. A launch order holds its separate carrier approval quote, which is charged only on a qualifying carrier approval and otherwise released (see [Go live](#go-live)), and locks in the monthly rate. The first monthly period is due when Sendblue records that the carrier accepted the launch, which can be before the agent can message the public. Make sure your balance covers the applicable holds and charges. Outbound messages are billed separately.
 
-For example, with quotes of `{{PRICE: vetting}}` for vetting, `{{PRICE: approval hold}}` for network approval, and `{{PRICE: monthly}}` for the month, the total for vetting, network approval, and the first month is `{{PRICE: vetting}}` + `{{PRICE: approval hold}}` + `{{PRICE: monthly}}` if the `{{PRICE: approval hold}}` hold is charged, or `{{PRICE: vetting}}` + `{{PRICE: monthly}}` if that hold is released. You may still need to cover the `{{PRICE: approval hold}}` hold while the first monthly charge is due. Test sends are billed separately.
+At the time of writing, the default quotes are 100 US dollars for vetting, 500 US dollars for network approval, and 100 US dollars for each month. The quotes in `GET /prices?include=rcs` for your account are the source of truth. With those quotes, the total for vetting, network approval, and the first month is 700 US dollars (100 + 500 + 100) if the 500-dollar approval hold is charged, or 200 US dollars (100 + 100) if that hold is released. You may still need to cover the 500-dollar hold while the first monthly charge is due. Test sends are billed separately.
 
 ## Prerequisites
 
@@ -300,13 +300,16 @@ To message the public, an agent goes through two paid steps: [carrier vetting](/
 <Steps>
   <Step title="Read the prices">
     ```bash
-    curl "https://omni-api.sendblue.com/prices?include=rcs" \
-      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
+    PRICES=$(curl -s "https://omni-api.sendblue.com/prices?include=rcs" \
+      -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET")
+    VETTING_PRICE=$(echo "$PRICES" | jq '.data[] | select(.product == "rcs.agent.vetting") | .price.amount_micro_usd')
+    APPROVAL_PRICE=$(echo "$PRICES" | jq '.data[] | select(.product == "rcs.agent.carrier_approval") | .price.amount_micro_usd')
+    MONTHLY_PRICE=$(echo "$PRICES" | jq '.data[] | select(.product == "rcs.agent.us.month") | .price.amount_micro_usd')
     ```
 
     Once your first brand has enrolled your account in RCS registration, `include=rcs` adds the assigned `rcs.agent.vetting`, `rcs.agent.carrier_approval`, and `rcs.agent.us.month` rates to the list. For vetting, use the `rcs.agent.vetting` amount as `expected_price_micro_usd`. For launch, use `rcs.agent.carrier_approval` as `expected_price_micro_usd` and `rcs.agent.us.month` as `expected_monthly_price_micro_usd`. Use `price.amount_micro_usd` for each amount. If a quote changes, read the prices again before submitting a new request.
 
-    The examples below read these amounts from `VETTING_PRICE`, `APPROVAL_PRICE`, and `MONTHLY_PRICE`: set each to the matching `price.amount_micro_usd`. A quote that has changed since answers `409` with `price_changed`, and a quote that is not available for your account answers `422` with `not_offered`. Neither takes a hold.
+    The examples below use `VETTING_PRICE`, `APPROVAL_PRICE`, and `MONTHLY_PRICE` as set above. At the time of writing, the defaults are `100000000`, `500000000`, and `100000000` (100, 500, and 100 US dollars); the list is the source of truth for your account. A variable left empty means the list has no such rate for your account yet. A quote that has changed since answers `409` with `price_changed`, and a quote that is not available for your account answers `422` with `not_offered`. Neither takes a hold.
   </Step>
 
   <Step title="Submit the agent for vetting">
