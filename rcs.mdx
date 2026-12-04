@@ -129,9 +129,9 @@ Replies of `STOP`, `START`, and `HELP` are handled for you:
 
 - **`STOP`** opts the recipient out of your account, and the carrier answers with your agent's `opt_out_message`. Later sends to that number are refused with `422 unprocessable` and `details.reason: recipient_opted_out`.
 - **`START`** opts the recipient back in, and the carrier answers with your agent's `opt_in_message`.
-- **`HELP`** gets your agent's `help_message` from Sendblue, at most once every five minutes per number and 100 times an hour per agent.
+- **`HELP`** can trigger your agent's `help_message` when the agent is enabled. Sendblue queues at most one per agent and number every five minutes and at most 100 per agent per hour. A HELP received more than ten minutes after it was sent does not trigger a reply.
 
-`STOPALL`, `STOP ALL`, `UNSUBSCRIBE`, `CANCEL`, `OPT OUT`, `REVOKE`, `END`, and `QUIT` also opt the recipient out of your account, and `UNSTOP` opts them back in. The reply must be exactly the word; case and surrounding spaces don't matter.
+`STOPALL`, `STOP ALL`, `UNSUBSCRIBE`, `CANCEL`, `OPT OUT`, `REVOKE`, `END`, and `QUIT` also opt the recipient out of your account, and `UNSTOP` opts them back in. For Sendblue's account consent record, the entire reply must match one of these keywords or phrases. Letter case and surrounding spaces don't matter.
 
 The keyword message itself still arrives as an `rcs.message.received` event. An opt-out applies to your whole account: sends to that number from your other senders, such as SMS numbers, are refused too, and the number appears in `GET /opt_outs`.
 

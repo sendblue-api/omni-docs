@@ -179,7 +179,7 @@ Open a terminal and set `SENDBLUE_KEY_ID` and `SENDBLUE_KEY_SECRET` as shown in 
 
     A `201` returns the agent with `status: "pending"`. Sendblue registers it with the carrier once the carrier has accepted the brand for review. When `status` reads `testing`, the agent's `id` is the `agent_id` you send with.
 
-    If the carrier refuses something, the agent reads `rejected`, and `failure_field` names the member when the carrier named one, for example `logo_url` for an image of the wrong size. Correct it and register a new agent with a new `Idempotency-Key`.
+    If the carrier refuses the registration, the agent can read `rejected`. When the carrier names a field, `failure_field` can identify it, for example `logo_url`. Correct the details and create a new agent with a new `Idempotency-Key` after a terminal rejection or failure.
   </Step>
 
   <Step title="Invite a test phone">
@@ -267,13 +267,14 @@ A brand or an agent that reads `rejected` or `failed` is final. Correct the deta
 | `carrier_review` | The carrier's review rejected or failed the brand or agent. |
 | `brand_rejected` | The carrier rejected the agent's brand. |
 | `brand_failed` | The agent's brand failed without a carrier rejection. Create a new brand and register the agent under it. |
-| `outcome_unknown` | The answer to the one request that creates the brand, or the agent's messaging profile, was lost, so it may or may not exist at the carrier. Sendblue never sends that request twice. Create it again under a new key. |
-| `carrier_unavailable` | Sendblue could not confirm a step with the carrier within its attempts. This does not mean the carrier never took it: an unused brand, profile, keyword reply, or agent may exist there. Creating it again is safe. |
+| `outcome_unknown` | Sendblue could not establish whether the carrier created the brand or the agent's messaging profile. After this final failure, submit again with a new key. |
+| `carrier_unavailable` | Sendblue could not confirm a step within its attempts. An unused resource may remain at the carrier. After this final failure, submit again with a new key. |
 | `carrier_missing` | The carrier no longer has the brand or agent. |
 | `profile_refused` | The carrier refused the agent's messaging profile. |
 | `keyword_reply_refused` | The carrier refused the STOP or START reply for a reason other than its text. |
 | `keyword_reply_unconfirmed` | Sendblue's check after setting the STOP and START replies did not find both of them in place. |
 | `keyword_reply_conflict`, `agent_conflict` | The carrier holds a conflicting resource. Contact Sendblue support. |
+| `registration_state` | Sendblue closed the registration after finding an unexpected internal state. Contact Sendblue support with the registration ID. |
 
 The carrier's own explanation of a rejection is not returned by the API, because it can repeat your tax identifier or contact details. Ask Sendblue support for it.
 
@@ -298,7 +299,7 @@ When the paid API steps open, [carrier vetting](/api-reference/messages/submit-a
 
 ## Opt-outs and keywords
 
-The carrier answers STOP and START itself with your `opt_out_message` and `opt_in_message`, and blocks your agent's sends to a recipient who opted out. Sendblue answers HELP with your `help_message`, at most once every five minutes per number and 100 times an hour per agent. An opt-out applies to your whole account: sends to that number from your other senders, such as SMS numbers, are refused too. See [Opt-outs and keywords](/rcs#opt-outs-and-keywords).
+See [Opt-outs and keywords](/rcs#opt-outs-and-keywords) for what happens when someone replies STOP, START, or HELP, and how opting out applies across senders.
 
 ## Common errors
 
