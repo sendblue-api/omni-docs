@@ -4,8 +4,9 @@
 Use disposable, scoped credentials and fixture-only provider/receiver transports.
 Each listener argument is a loopback origin. curl retains the public Host and, for
 HTTPS, its TLS name. CURL_CA_BUNDLE may point to the fixture CA. The transcript
-includes spec hashes, operation IDs, statuses and field names. Private response
-bytes exist only in the temporary run directory.
+includes spec hashes, operation IDs, statuses and field names. With --fixture,
+it also includes the fixture's exchange IDs. Private response bytes exist only
+in the temporary run directory.
 """
 import argparse
 import hashlib
@@ -27,6 +28,7 @@ from check_wallet_docs import FROZEN, NATIVE, blocks
 NATIVE_HOST = "omni-api.sendblue.com"
 HOLDER_HOST = "wallet.sendblue.com"
 APPLE_HOST = "sendblue-wallet-api.vercel.app"
+FIXTURE_LISTENERS = {NATIVE_HOST: "native", HOLDER_HOST: "frozen_management", APPLE_HOST: "passkit"}
 WALLET_SPEC_SHA = "050ba1330c82c40e9e0c681c74da988724d71cfddb5c2edc4a70c2354867517c"
 STATIC_FILES = {"/examples/event-ticket-icon.png", "/examples/event-ticket-icon@2x.png",
                 "/examples/membership-pass.json"}
@@ -239,6 +241,30 @@ def verify(directory, flow, specs):
     return transcript
 
 
+def match_fixture(path, flow, transcript):
+    fixture = json.loads(path.read_text())
+    require(isinstance(fixture, dict) and fixture.keys() == {"flow", "steps"}
+            and fixture["flow"] == flow and isinstance(fixture["steps"], list) and fixture["steps"],
+            "Expected an exchange fixture for the selected flow")
+    steps = fixture["steps"]
+    require(len(steps) == len(transcript),
+            f"Exchange count differs from fixture (expected {len(steps)}, observed {len(transcript)})")
+    matched, seen = [], set()
+    for index, (step, exchange) in enumerate(zip(steps, transcript, strict=True), start=1):
+        require(isinstance(step, dict), f"Invalid fixture step at position {index}")
+        expected = step.copy()
+        exchange_id = expected.pop("exchange_id", None)
+        require(isinstance(exchange_id, str) and re.fullmatch(r"[a-z][a-z0-9_-]*(\.[a-z][a-z0-9_-]*)+", exchange_id)
+                and exchange_id not in seen, f"Invalid or duplicate exchange ID at position {index}")
+        observed = {"step": exchange["step"], "operation_id": exchange["operation_id"],
+                    "method": exchange["method"], "path_template": exchange["path"],
+                    "expected_status": exchange["status"], "listener": FIXTURE_LISTENERS[exchange["host"]]}
+        require(observed == expected, f"Exchange differs from fixture at position {index}")
+        seen.add(exchange_id)
+        matched.append({**exchange, "exchange_id": exchange_id})
+    return matched
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("flow", choices=["native", "workspace"])
@@ -250,6 +276,7 @@ def main():
     parser.add_argument("--native-spec-sha256", help="signed release's native spec digest")
     parser.add_argument("--artifact", required=True, help="stock source pin or integrated serving artifact digest")
     parser.add_argument("--transcript", type=Path, required=True)
+    parser.add_argument("--fixture", type=Path, help="match ordered exchanges to the spec lane's flow JSON")
     parser.add_argument("--compare-workspace", type=Path, help="compare against a stock run of the same fixture")
     args = parser.parse_args()
     native = args.flow == "native"
@@ -277,12 +304,16 @@ def main():
                "DOC_EXAMPLE_CALLS": str(directory / "calls"), "DOC_EXAMPLE_ORIGINS": json.dumps(origins)}
         run_blocks(args.flow, document, names, directory, env)
         transcript = verify(directory, args.flow, specs)
+    exchanges = match_fixture(args.fixture, args.flow, transcript) if args.fixture else transcript
     evidence = {"flow": args.flow, "artifact": args.artifact, "spec_sha256": hashes,
-                "example_sha256": hashlib.sha256(document.read_bytes()).hexdigest(), "exchanges": transcript}
+                "example_sha256": hashlib.sha256(document.read_bytes()).hexdigest(), "exchanges": exchanges}
     if args.compare_workspace:
         stock = json.loads(args.compare_workspace.read_text())
+        # Match the same HTTP fields whether or not the stock run labeled its exchanges.
+        stock_exchanges = [{key: value for key, value in exchange.items() if key != "exchange_id"}
+                           for exchange in stock["exchanges"]]
         require(not native and stock["flow"] == args.flow and stock["spec_sha256"] == hashes
-                and stock["example_sha256"] == evidence["example_sha256"] and stock["exchanges"] == transcript,
+                and stock["example_sha256"] == evidence["example_sha256"] and stock_exchanges == transcript,
                 "Historical documented exchange differs from stock")
     args.transcript.write_text(json.dumps(evidence, indent=2) + "\n")
     print(f"{len(transcript)} documented fixture exchanges passed for {args.flow}; wrote {args.transcript}")
