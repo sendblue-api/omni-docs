@@ -22,10 +22,10 @@ Only US numbers (`+1`) on phones and mobile networks with RCS enabled can receiv
     While the agent is `testing`, it can message phones you invite as test devices, once each owner accepts the invitation in their messaging app. To message the public across US mobile networks, it then goes through carrier vetting and launch ([Go live](/quickstart/register-rcs#go-live)).
   </Step>
   <Step title="Send messages">
-    Call `POST /rcs/messages` with the `agent_id`, a US recipient, and the text.
+    Call [`POST /rcs/messages`](/api-reference/messages/send-branded-rcs-text-using-an-enrolled-agent) with the `agent_id`, a US recipient, and the text.
   </Step>
   <Step title="Track delivery and replies">
-    Register a [webhook endpoint](/webhooks) for the `rcs.message.*` events, or fetch a message with `GET /rcs/messages/{message_id}`.
+    Register a [webhook endpoint](/webhooks) for the `rcs.message.*` events, or fetch a message with [`GET /rcs/messages/{message_id}`](/api-reference/messages/read-one-incoming-or-outgoing-rcs-message).
   </Step>
 </Steps>
 
