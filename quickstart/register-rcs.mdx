@@ -3,10 +3,14 @@ title: Register an RCS brand and agent
 description: Register your business and a branded RCS agent, test it on invited phones, then submit it for carrier vetting and launch. Every fee is listed here.
 ---
 
-An RCS agent is your business sender: recipients see its name, logo, and banner instead of a phone number. You register a brand (your business) and one or more agents under it, invite test phones, and message them. To message the public, you then submit the agent for carrier vetting and launch. Nobody at Sendblue needs to enable your account: your first brand enrolls it.
+RCS (Rich Communication Services) lets you text US phones from a branded **RCS agent** instead of a 10-digit SMS phone number. Recipients see your business name, logo, banner image, description, and contact options in their phone's messaging app, and you get `sent`, `delivered`, and `read` receipts. Only US numbers (`+1`) on phones and mobile networks with RCS enabled can receive RCS messages. There is no SMS fallback: a send to a phone that cannot receive RCS is never resent as SMS—it ends with `status: "failed"` (with `failure` such as `carrier_rejected` or `carrier_delivery_failed`) or `status: "unknown"`, and the held message price is `released`.
+
+To get started, you register a **brand** (your legal business) and one or more **agents** (your branded senders) under it, invite test phones, and send test messages. To message the public, you then submit the agent for vetting and launch. Nobody at Sendblue needs to enable your account: your first brand enrolls it.
+
+**Who reviews what:** Sendblue submits your brand, agent, test-phone invitations, vetting, and launch to our carrier partner (referred to throughout this guide as **the carrier**), which verifies your business and reviews your agent's profile, campaign, and test video. Individual **mobile networks** (such as T-Mobile, which carries U.S. Cellular, and AT&T) deliver RCS messages to their subscribers, approve launched agents on their networks, and set network rules for test phones and approval fees.
 
 <Warning>
-  A brand or agent registered with the carrier can't be deleted, by you or by Sendblue. Check every detail before you submit it.
+  A brand or agent registered with the carrier can't be deleted, by you or by Sendblue, and rejected or failed ones count toward your [limits](#limits) for good. Check every detail in [Before you submit](#before-you-submit) first.
 </Warning>
 
 ## Fees
@@ -19,7 +23,7 @@ All amounts are in US dollars and come out of your balance.
 | Registering an agent | Free | |
 | Inviting test phones | Free | |
 | Carrier vetting | 100.00, once per agent | Held when you submit the agent for vetting, and charged when the carrier accepts the submission. See [Go live](#go-live). |
-| Carrier approval | 500.00, once per agent | Held when you submit the agent for launch, and charged when T-Mobile approves the agent. See [Go live](#go-live) for when it is returned instead. |
+| Carrier approval | 500.00, once per agent | Held when you submit the agent for launch, and charged when the T-Mobile mobile network (with U.S. Cellular) approves the agent. See [Go live](#go-live) for when it is returned instead. |
 | Monthly agent fee | 100.00 a month, per launched agent | The first month is charged when the carrier accepts the launch, then each month on the same day and time (UTC). See [The monthly agent fee](#the-monthly-agent-fee). |
 | Each RCS message you send, test phones included | 0.022 | Held when the message is accepted, and charged once the carrier confirms it was sent. |
 
@@ -35,11 +39,22 @@ Inbound messages and the automatic reply to HELP are free. 0.022 is the default 
 - A named contact at the business with a work email address. The carrier refuses shared mailboxes and free mail providers.
 - Two images at public HTTPS addresses: a logo of 224 by 224 pixels (PNG or JPEG, at most 50 KB) and a banner of 1440 by 448 pixels (PNG or JPEG, at most 200 KB).
 - A brand color with a contrast of at least 4.5 to 1 against white, your privacy policy URL, and your terms URL.
-- A test phone with a US number that can receive RCS. The carrier does not accept T-Mobile or AT&T numbers as test devices.
+- A test phone with a US number that can receive RCS. The carrier does not accept numbers on the T-Mobile or AT&T mobile networks as test devices.
 
 <Tip>
   Subscribe a [webhook endpoint](/webhooks) to `rcs.brand.updated` and `rcs.agent.updated` so you hear about each change instead of polling.
 </Tip>
+
+## Before you submit
+
+Nothing submitted to the carrier can be edited or deleted—by you or by Sendblue—and every brand or agent you submit counts toward your lifetime [limits](#limits) (10 brands per account and 25 per company; 10 agents per brand and 50 per company), even if it is rejected or fails. Check every item below before step 1:
+
+- [ ] **Exact legal name and US EIN:** `legal_name` and `tax_id` (`12-3456789` or nine digits) must match your IRS tax records character for character. Sendblue sends them straight to the carrier with no manual review first.
+- [ ] **Named contact with a work email:** Use a real person's first name, last name, phone number, and personal email at your business domain (for example `ada@example.com`). The carrier refuses shared mailboxes (`support@`, `info@`) and free email providers (`gmail.com`, `yahoo.com`).
+- [ ] **Logo image (`logo_url`):** Publicly reachable over `https://` with no sign-in, PNG or JPEG, **224 × 224 pixels**, at most **50 KB**.
+- [ ] **Banner image (`hero_url`):** Publicly reachable over `https://` with no sign-in, PNG or JPEG, **1440 × 448 pixels**, at most **200 KB**.
+- [ ] **Brand color contrast (`brand_color`):** A six-digit hex color (`#RRGGBB`) with a contrast ratio of **at least 4.5:1 against white (`#FFFFFF`)**. Test your hex color against `#FFFFFF` in a WCAG contrast tool (such as [WebAIM's Contrast Checker](https://webaim.org/resources/contrastchecker/)) before submitting—colors that are too light are rejected.
+- [ ] **Live public pages:** Working `https://` pages for your business `website`, `privacy_policy_url`, and `terms_url`.
 
 ## Step-by-step walkthrough
 
@@ -416,3 +431,11 @@ For a `422`, and for a `409` other than `idempotency_conflict`, the name below i
 | `409` `idempotency_conflict` | The `Idempotency-Key` was used before with different details. |
 | `404` `not_found` | The brand, agent, or device isn't your account's, or, for `/subscription`, the carrier hasn't accepted the agent's launch. |
 | `400` `invalid_request` | The member in `details.field` is missing or not in the accepted form. |
+
+## What to do next
+
+Once your agent reaches `testing` (for invited test phones) or `live` (for the public):
+
+- **Send messages and read status:** Call `POST /rcs/messages` and `GET /rcs/messages/{message_id}` as shown in [Send a message](/rcs#send-a-message). Remember that RCS has no SMS fallback—if a send ends as `failed`, decide in your application whether to message that recipient over [SMS](/quickstart/send-sms) instead.
+- **Receive delivery receipts and replies:** Register a [webhook endpoint](/webhooks) for `rcs.message.sent`, `rcs.message.delivered`, `rcs.message.read`, `rcs.message.failed`, and `rcs.message.received` (see [Webhooks](/rcs#webhooks)), alongside `rcs.brand.updated` and `rcs.agent.updated`.
+- **Handle opt-outs across channels:** Review how `STOP`, `START`, and `HELP` work and how account-wide opt-outs apply to your SMS and RCS senders in [Opt-outs and keywords](/rcs#opt-outs-and-keywords).
