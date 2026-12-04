@@ -23,7 +23,7 @@ An unrestricted `standard` key and an [existing Sendblue API key](/authenticatio
 
 ## Artwork and issued passes
 
-Upload each PNG in the multipart `file` field and use the returned asset ID in the template. Include a 29 × 29 `icon` and a 58 × 58 `icon@2x`. Use snake_case for API fields such as `organization_name` and `primary_fields`. Keep artwork slot names as written. Choose your own case-sensitive variable names. For example, `{{rewardPoints}}` reads `variables.rewardPoints`. [Create a template](/quickstart/wallet-passes#create-a-template)
+Upload each PNG in the multipart `file` field and use the returned asset ID in the template. Include a 29 × 29 `icon` and a 58 × 58 `icon@2x`. Use snake_case for API fields such as `organization_name` and `primary_fields`. Keep artwork slot names as written. Choose your own case-sensitive variable names. Start each name with a letter and use up to 64 letters, digits or underscores. Every placeholder needs a value when you issue the pass. For example, `{{rewardPoints}}` reads `variables.rewardPoints`. [Create a template](/quickstart/wallet-passes#create-a-template)
 
 Issuing a pass takes a snapshot of its template. Replacing the template affects future issues. Save the issued pass `id` with the holder's record. To change a value on that card, send `PATCH /wallet-passes/{pass_id}` with the changed values in `variables`. The API keeps the other variable values. [Edit the installed pass](/quickstart/wallet-passes#edit-the-installed-pass)
 
@@ -33,7 +33,7 @@ Give the intended holder the exact `install_url` from the issue response. The li
 
 On an iPhone, open the link, tap **Add to Apple Wallet**, then tap **Add** in Wallet. On desktop, open the same link on the iPhone or scan the QR code with the iPhone camera if the page shows one. The page view, signed pass download and phone registration are separate actions. Read `installed_count` on `GET /wallet-passes/{pass_id}` for the number of current Apple registrations. To confirm a visible update, open the installed card and check the changed field.
 
-On Android, the install page can show **Add to Google Wallet** for an active, barcode-free event ticket with a valid `startsAt` variable when Google Wallet is enabled for the workspace. Tap the button to open Google's save flow. The holder can check whether the ticket appears in Google Wallet. Opening the save flow leaves the Apple installation count unchanged. If the page says Google Wallet is temporarily unavailable, try the button again.
+On Android, the install page can show **Add to Google Wallet** for an active, barcode-free event ticket with a valid `startsAt` variable when Sendblue has enabled Google Wallet for your account. Tap the button to open Google's save flow. The holder can check whether the ticket appears in Google Wallet. Opening the save flow leaves the Apple installation count unchanged. If the page says Google Wallet is temporarily unavailable, try the button again.
 
 ## Webhooks
 
