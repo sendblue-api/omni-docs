@@ -1,6 +1,6 @@
 ---
 title: Manage Wallet Passes with Omni
-sidebarTitle: Native guide
+sidebarTitle: Guide
 description: Create a template, issue a pass, share its install link and update the same card.
 ---
 
@@ -19,7 +19,7 @@ Send management requests to `https://omni-api.sendblue.com/wallet-passes`. Creat
 | `wallet_passes:signers` | Read and manage the account’s Apple signing profiles. |
 | `wallet_passes:webhooks` | List, create and delete the account’s Wallet webhook subscriptions. |
 
-An unrestricted Standard Omni key and a verified earlier Sendblue company key have Wallet Passes read and write access. For a scoped key, include the grants your integration needs in its `permissions` array. Grant signer or webhook management explicitly. [Create a scoped key](/quickstart/wallet-passes#create-a-scoped-key)
+An unrestricted `standard` key and an [existing Sendblue API key](/authentication#existing-sendblue-api-keys) have `wallet_passes:read` and `wallet_passes:write`. An account token or an administrator session has all four. For a scoped key, include the grants your integration needs in its `permissions` array. Grant signer or webhook management explicitly. [Create a scoped key](/quickstart/wallet-passes#create-a-scoped-key)
 
 ## Artwork and issued passes
 
@@ -43,7 +43,7 @@ Subscribe to receive events when a holder opens an install page or an Apple devi
 
 `GET /wallet-passes/usage?month=YYYY-MM` reports the acting account's UTC calendar month. `issued` counts passes issued during the month. `installed` counts passes whose first Apple registration happened during the month. Reinstalling the same pass or adding it to a second phone leaves that first-install month unchanged.
 
-The billing object includes `currency`, `unit_price_micro_usd`, `billable_installs` and `amount_micro_usd`. Only verified historical installs contribute to the billable count and amount. Issuing a pass and recording its first Apple registration create usage records with zero new debits. The prepaid balance holds funds for priced Omni services. [Monthly usage fields](/wallet-passes/reference#monthly-usage)
+The billing object includes `currency`, `unit_price_micro_usd`, `billable_installs` and `amount_micro_usd`. `billable_installs` and `amount_micro_usd` include only installs that were verified for billing by the original Wallet service. New issues and first Apple registrations are counted in `issued` and `installed` and are not charged. Wallet Passes does not draw from your Omni prepaid balance. [Monthly usage fields](/wallet-passes/reference#monthly-usage)
 
 ## Existing Wallet workspace keys
 

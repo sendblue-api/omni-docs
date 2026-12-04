@@ -20,7 +20,7 @@ Create a scoped Omni key with `wallet_passes:webhooks` using the [key creation s
 
 A `201` returns `id`, `url` and the one-time signing `secret`. Save the secret in your receiver's secret store. A matching retry returns `200` with the original `id` and `url` and omits the secret. If you lose the secret, delete the subscription and create a new one with a fresh idempotency key.
 
-Use `GET /wallet-passes/webhooks` to list subscriptions. To remove one, put its ID in `DELETE /wallet-passes/webhooks/{webhook_id}`. Deletion returns `204`. A workspace can have up to five enabled subscriptions. Creating a sixth returns `409 conflict`.
+Use `GET /wallet-passes/webhooks` to list subscriptions. To remove one, put its ID in `DELETE /wallet-passes/webhooks/{webhook_id}`. Deletion returns `204`. An account can have up to five enabled subscriptions. Creating a sixth returns `409 conflict`.
 
 ## Events
 

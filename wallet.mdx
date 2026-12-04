@@ -10,7 +10,7 @@ Wallet Passes lets you create a branded template, issue a personal card or ticke
   <Card title="Issue a pass with an Omni key" icon="rocket" href="/quickstart/wallet-passes">
     Upload artwork, create a template, add a card on an iPhone and update its balance.
   </Card>
-  <Card title="Native Wallet Passes guide" icon="book-open" href="/wallet-passes">
+  <Card title="Wallet Passes guide" icon="book-open" href="/wallet-passes">
     Choose key permissions, manage install links and read usage for your account.
   </Card>
 </CardGroup>
@@ -42,7 +42,7 @@ curl https://wallet.sendblue.com/api/v1/templates \
   -H "Authorization: Bearer $WALLET_API_KEY"
 ```
 
-Each workspace key has access to that workspace’s passes, templates and rate limits. Create another workspace key with `POST /api/v1/keys` or revoke it with `DELETE /api/v1/keys/{id}` on the same host. For an Omni account, use the scoped key and native host in the [Wallet Passes guide](/wallet-passes#account-and-key).
+Each workspace key has access to that workspace’s passes, templates and rate limits. Create another workspace key with `POST /api/v1/keys` or revoke it with `DELETE /api/v1/keys/{id}` on the same host. For an Omni account, use a scoped Omni key on omni-api.sendblue.com in the [Wallet Passes guide](/wallet-passes#account-and-key).
 
 Keep using camelCase, offset paging and billing values in cents on `/api/v1`. For webhook receivers, make sure the destination resolves to a public IPv4 address and fits the delivery URL limit. Creating a webhook in a workspace without webhook access returns `403` with `{"error":"Webhooks are not enabled for this workspace"}`. [Wallet delivery requirements](/wallet-passes/webhooks#register-a-webhook) · [Delivery URL limit](/wallet-passes/webhooks#acknowledge-delivery)
 
@@ -50,7 +50,7 @@ Keep using camelCase, offset paging and billing values in cents on `/api/v1`. Fo
 
 | Resource | Link |
 | --- | --- |
-| Omni quickstart and API conventions | [Issue a pass with an Omni key](/quickstart/wallet-passes) · [Native Wallet Passes reference](/wallet-passes/reference) |
+| Omni quickstart and API conventions | [Issue a pass with an Omni key](/quickstart/wallet-passes) · [Wallet Passes API conventions](/wallet-passes/reference) |
 | Workspace-key quickstart | [Issue your first Wallet pass](/quickstart/wallet-pass) |
 | Integration guide and artwork previewer | [wallet.sendblue.com/docs](https://wallet.sendblue.com/docs) |
 | Endpoint reference | **Wallet** in the [API reference](/api-reference/wallet-passes/issue-a-personalized-pass) |

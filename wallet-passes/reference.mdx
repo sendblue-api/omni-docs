@@ -1,22 +1,22 @@
 ---
 title: Wallet Passes API conventions
-sidebarTitle: Native API conventions
-description: Choose the correct host and credentials, retry native mutations, page through passes, and read error and usage responses.
+sidebarTitle: API conventions
+description: Choose the correct host and credentials, retry writes, page through passes, and read error and usage responses.
 ---
 
 ## Hosts and response formats
 
 | Interface | Base URL | Authorization | Example response fields |
 | --- | --- | --- | --- |
-| Native management | `https://omni-api.sendblue.com/wallet-passes` | `Bearer <Omni key ID>.<secret>` | `template_id`, `install_url`, `next_cursor` |
+| Omni API | `https://omni-api.sendblue.com/wallet-passes` | `Bearer <Omni key ID>.<secret>` | `template_id`, `install_url`, `next_cursor` |
 | Existing workspace management | `https://wallet.sendblue.com/api/v1` | `Bearer <Wallet workspace key>` | `templateId`, `installUrl`, `limit`, `offset` |
 | Install page | The returned `https://wallet.sendblue.com/<client>/<token>` | The personal link gives access | HTML page with platform-specific controls |
 
-Manage native keys on the Omni host. `POST /admin/keys` returns `201` with the key ID and its one-time secret. An authorized retry with the same idempotency key and input returns `200` and the original key metadata. If you lose the secret, revoke the key with `DELETE /admin/keys/{key_id}` and create a replacement with a fresh idempotency key. [Create a scoped key](/quickstart/wallet-passes#create-a-scoped-key)
+Manage Omni keys on `omni-api.sendblue.com`. `POST /admin/keys` returns `201` with the key ID and its one-time secret. An authorized retry with the same idempotency key and input returns `200` and the original key metadata. If you lose the secret, revoke the key with `DELETE /admin/keys/{key_id}` and create a replacement with a fresh idempotency key. [Create a scoped key](/quickstart/wallet-passes#create-a-scoped-key)
 
 ## Retrying a mutation
 
-Use the same `Idempotency-Key`, target and input when retrying a native upload, template creation, pass issuance or pass edit. Choose 1 to 128 visible ASCII characters and save the value with the operation. Use a fresh value for each intended change. For a file retry, upload the same file bytes.
+Use the same `Idempotency-Key`, target and input when retrying an upload, template creation, pass issuance or pass edit. Choose 1 to 128 visible ASCII characters and save the value with the operation. Use a fresh value for each intended change. For a file retry, upload the same file bytes.
 
 A new asset, template or pass returns `201`. A matching retry returns `200` with the original committed result, including the install link and revision on issuance. A successful pass edit and its replay both return `200`. On replays of these four operations, look for `Sendblue-Idempotent-Replay: true`. Read the pass by ID for its current state after subsequent edits.
 
@@ -28,7 +28,7 @@ On the workspace API, a second successful `POST /api/v1/passes` issues another p
 
 ## Errors and request IDs
 
-Native errors contain an `error` object with `code`, `message` and optional `details`. Save the `Request-Id` response header when troubleshooting.
+Errors on `omni-api.sendblue.com` contain an `error` object with `code`, `message` and optional `details`. Save the `Request-Id` response header when troubleshooting.
 
 | HTTP status | Code | What to check |
 | --- | --- | --- |
@@ -38,11 +38,11 @@ Native errors contain an `error` object with `code`, `message` and optional `det
 | `404` | `not_found` | Check the resource ID and the acting account. |
 | `405` | `method_not_allowed` | Check the HTTP method for the route. |
 | `409` | `idempotency_conflict` | The key for this operation was used with a different target or input. Retry with the original input or use a fresh key for a new change. |
-| `409` | `conflict` | Check the resource state or capacity. For example, a workspace can have five enabled webhook subscriptions. |
+| `409` | `conflict` | Check the resource state or capacity. For example, an account can have five enabled Wallet Passes webhook subscriptions. |
 | `413` | `payload_too_large` | Check the JSON or artwork byte limit. |
 | `415` | `unsupported_media_type` | Use `application/json` for JSON and `multipart/form-data` for artwork. |
 | `422` | `unprocessable` | Check the resource values or webhook destination against the error message. |
-| `429` | `rate_limited` | For a workspace write quota, wait the seconds in `Retry-After` before retrying. |
+| `429` | `rate_limited` | For an upload or pass-write quota, wait the seconds in `Retry-After` before retrying. |
 | `503` | `unavailable` | The service could not complete the request. When retrying an idempotent write, reuse the original key and input. |
 
 On the workspace API, errors use a string such as `{"error":"Invalid API key"}`. A validation error has status `422` and an array of `{path,message}` entries in `details`. [Workspace API reference](/api-reference/wallet-passes/issue-a-personalized-pass)
@@ -51,15 +51,15 @@ On the workspace API, errors use a string such as `{"error":"Invalid API key"}`.
 
 | Limit | Value |
 | --- | --- |
-| JSON body on native Wallet Passes management routes | 3,000,000 bytes. |
+| JSON body on `/wallet-passes` routes | 3,000,000 bytes. |
 | Artwork | One single-frame PNG per multipart upload, up to 2,000,000 bytes and 4,000,000 pixels. |
-| Artwork uploads | 20 per workspace per minute. |
-| Pass writes | 120 per workspace per minute. Issuing and editing draw from the same quota. |
-| Enabled webhook subscriptions | Five per workspace. |
+| Artwork uploads | 20 per account per minute. |
+| Pass writes | 120 per account per minute. Issuing and editing draw from the same quota. |
+| Enabled webhook subscriptions | Five per account. |
 | Webhook delivery URL | 65,534 bytes. [Delivery behavior](/wallet-passes/webhooks#acknowledge-delivery) |
 
-The workspace write quotas use fixed one-minute windows. A matching native replay of an upload or pass write returns the stored result without using another write permit.
+These quotas use fixed one-minute windows. A matching replay of an upload or pass write returns the stored result without using another write permit.
 
 ## Monthly usage
 
-`GET /wallet-passes/usage` returns the current UTC month by default. Supply `month=YYYY-MM` for another month. The billing fields use integer micro-USD. For example, one verified historical cent is `10000` micro-USD. `GET /api/v1/usage` on the workspace host reports the same historical amounts using `unitPriceCents` and `amountCents`. Only verified historical rows contribute to these amounts. New pass issuance and first Apple registration produce zero prepaid debits. [Interpret usage](/wallet-passes#usage-and-prepaid-funds)
+`GET /wallet-passes/usage` returns the current UTC month by default. Supply `month=YYYY-MM` for another month. The billing fields use integer micro-USD. For example, one cent is `10000` micro-USD. `GET /api/v1/usage` on the workspace host reports the same historical amounts using `unitPriceCents` and `amountCents`. These amounts include only installs that the original Wallet service verified for billing. New pass issuance and first Apple registration produce zero prepaid debits. [Interpret usage](/wallet-passes#usage-and-prepaid-funds)
