@@ -388,10 +388,10 @@ To message the public, an agent goes through two paid steps: [carrier vetting](/
 
     **Edge cases and exceptions**
 
-    - **Returned.** Sendblue releases the hold on a qualifying network refusal, terminal agent rejection or failure, or when the fee is unreported or confirmed uncharged. It also releases the hold if a definite carrier validation refusal occurs or the order is closed before sending; the order then reads `refused`.
+    - **Returned.** Sendblue releases the hold when a fee-charging network rejects the agent, or when the agent is rejected or fails, unless a qualifying approval was reported: that approval takes precedence and the fee is charged. When the carrier partner's acceptance doesn't report each network's decision, the hold is returned at acceptance and `carrier_fee` reads `unreported`. Sendblue can also settle a held fee from the carrier partner's records, charging or releasing it. It also releases the hold if a definite carrier validation refusal occurs or the order is closed before sending; the order then reads `refused`.
     - **Not covered.** If your balance, your spending limit, or unpaid debt doesn't allow the hold, the request answers `402` `insufficient_funds`. Nothing is held and no order is created.
     - **Not confirmed.** When the carrier's answer doesn't say whether it took the launch, the order reads `in_review` with `failure_code` `confirming_with_carrier`. The hold stays and nothing is sent again. If Sendblue confirms that the partner took an otherwise unconfirmed launch, the approval hold remains open while Sendblue determines its outcome. If it did not, the order reads `refused` and the hold is released.
-    - **Pending.** An unresolved approval can keep the fee held.
+    - **Pending.** A pending decision keeps the fee held, with no time limit. A rejected section does not release it.
     - A rejected section is resolved with Sendblue support, as the carrier directs.
   </Step>
 </Steps>
