@@ -4,6 +4,8 @@ sidebarTitle: Webhooks
 description: Subscribe to Wallet Passes events and verify signed deliveries.
 ---
 
+Wallet Passes events go only to the subscriptions on this page. They are separate from the account [webhooks](/webhooks) for messages and calls and are signed differently: `X-Sendblue-Signature` holds only `v1=<hex>`, the timestamp is in `X-Sendblue-Timestamp` and the event ID is in `X-Sendblue-Event-Id`. If one server receives both, give Wallet Passes its own URL and verifier.
+
 ## Register a webhook
 
 Prepare a receiver at an HTTPS URL on port 443 without embedded credentials. For a DNS hostname, all resolved addresses must be public, with at least one public IPv4 address. Deliveries use IPv4. Use a direct URL because delivery does not follow redirects.

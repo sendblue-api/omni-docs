@@ -213,7 +213,7 @@ This walkthrough takes you from a Wallet API key to a pass on your phone that up
       -d '{ "url": "https://example.com/wallet-events" }'
     ```
 
-    A `201` returns `{ id, url, secret }`, with the signing secret shown once. Verify the signature, deduplicate on the event ID and answer `2xx`. The receiver must use HTTPS on port 443 and resolve only to public IP addresses, including at least one public IPv4 address. [Signature verification and delivery limits](/wallet-passes/webhooks#verify-the-signature) · [Receive Wallet webhooks](https://wallet.sendblue.com/docs#usage)
+    A `201` returns `{ id, url, secret }`, with the signing secret shown once. Verify the signature, deduplicate on the event ID and answer `2xx`. The receiver must use HTTPS on port 443 and resolve only to public IP addresses, including at least one public IPv4 address. Wallet webhooks are separate from the messaging [webhooks](/webhooks) and are signed differently. [Signature verification and delivery limits](/wallet-passes/webhooks#verify-the-signature) · [Receive Wallet webhooks](https://wallet.sendblue.com/docs#usage)
   </Step>
 </Steps>
 
