@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "repository": "omni-docs",
+  "pr": 20,
+  "riskClass": "ui",
+  "baseSha": "52ead833d3c726ddd0061b025acbe8bfbe922910",
+  "headSha": "f9ed83bee73caf5e67af4cdfb1bad615d68f07a6",
+  "environment": "Local Mintlify preview. The first screenshot records the public pre-change site.",
+  "fixture": "Published Wallet guides and API reference. No account or credentials.",
+  "viewport": "1440x900",
+  "tests": [
+    {
+      "command": "python3 scripts/check_reference.py",
+      "outcome": "pass",
+      "summary": "All native operations and guides are covered. No published references to the legacy host."
+    },
+    {
+      "command": "mint validate; mint broken-links",
+      "outcome": "pass",
+      "summary": "Public docs build and internal links passed."
+    },
+    {
+      "command": "Playwright navigation and asset downloads",
+      "outcome": "pass",
+      "summary": "Native reference opens from the guide. The legacy page and OpenAPI return 404. The sample PNGs match their source bytes."
+    }
+  ],
+  "artifacts": [
+    {
+      "order": 1,
+      "kind": "screenshot",
+      "file": "01-before.png",
+      "caption": "Legacy API page before removal",
+      "proves": "The old reference advertised the workspace host and workspace key."
+    },
+    {
+      "order": 2,
+      "kind": "screenshot",
+      "file": "02-guide.png",
+      "caption": "Wallet overview on the new docs",
+      "proves": "The guide sidebar and body direct customers to the Omni Wallet Passes quickstart."
+    },
+    {
+      "order": 3,
+      "kind": "screenshot",
+      "file": "03-native-reference.png",
+      "caption": "Native issue operation opened from the Wallet overview",
+      "proves": "The code sample uses the Omni API and its native Wallet Passes path."
+    }
+  ],
+  "messagePath": null
+}
