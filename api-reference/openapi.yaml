@@ -55,9 +55,7 @@ tags:
     Typed management bodies use snake_case and reject unknown fields.
     Variable names, artwork slot names and provider data retain their own
     spelling. Wallet JSON requests have a 3,000,000-byte limit. The upload
-    operation takes a bounded multipart PNG. The historical Wallet hosts
-    `wallet.sendblue.com` and `sendblue-wallet-api.vercel.app` keep their
-    existing API and holder links.
+    operation takes a bounded multipart PNG.
 
     A required Idempotency-Key is scoped to the workspace and operation.
     Reusing a key with a different accepted request or addressed path

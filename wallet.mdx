@@ -15,58 +15,20 @@ Wallet Passes lets you create a branded template, issue a personal card or ticke
   </Card>
 </CardGroup>
 
-## Existing Wallet customers
-
-Wallet Passes is now part of the Sendblue Omni API. If you already use the Wallet workspace API, your integration keeps working without code changes:
-
-- Your Wallet workspace keys and the `/api/v1` routes on `wallet.sendblue.com`, with the same request and response format.
-- The install links you already issued, and the passes holders already added, which keep receiving your updates.
-- Your Wallet webhook subscriptions, their signing secrets and the event format. Deliveries connect over IPv4, so your receiver's hostname must resolve to at least one public IPv4 address. A receiver that resolves only to IPv6 addresses does not receive events, and creating a webhook for one returns `422`.
-
-The Omni API on `omni-api.sendblue.com` is an additional way to manage passes with an Omni key. You can start using it whenever you choose. [Workspace-key quickstart](/quickstart/wallet-pass) · [Workspace API reference](/api-reference/wallet-passes/issue-a-personalized-pass)
-
 ## Use cases
 
-<CardGroup cols={3}>
-  <Card title="Ecommerce loyalty and rewards" href="https://wallet.sendblue.com/docs#ecommerce-loyalty">
-    A barcode-free Apple Wallet membership card that shows a member's tier, points, and reward status.
-  </Card>
-  <Card title="Appointment reminders" href="https://wallet.sendblue.com/docs#appointment-reminders">
-    One event ticket per booking with the start time on the front and arrival details on the back.
-  </Card>
-  <Card title="Webinars" href="https://wallet.sendblue.com/docs#webinars">
-    One ticket per attendee with a personal join link, updated when the session moves.
-  </Card>
-</CardGroup>
+- **Loyalty cards.** Show a member’s tier, points and reward status. Update the installed card when their balance changes.
+- **Appointments.** Issue one ticket per booking and update the start time if the appointment moves.
+- **Webinars.** Give each attendee a ticket with their personal join link.
 
-These guides use the workspace API; for an Omni key, follow [Issue a pass with an Omni key](/quickstart/wallet-passes).
-
-Issue loyalty cards and appointment or webinar tickets for Apple Wallet. Eligible event tickets can also show a Google Wallet option on Android. [Install links and phones](/wallet-passes#install-links-and-phones)
+Eligible event tickets can also show a Google Wallet option on Android. [Install links and phones](/wallet-passes#install-links-and-phones)
 
 ## Authentication
 
-New integrations use an Omni key on `omni-api.sendblue.com`; see [Account and key](/wallet-passes#account-and-key). For an existing Wallet workspace, send the workspace key as a bearer token to `https://wallet.sendblue.com/api/v1`.
+Create a scoped Omni key for the account that owns the passes. [Account and key](/wallet-passes#account-and-key)
 
-```bash
-curl https://wallet.sendblue.com/api/v1/templates \
-  -H "Authorization: Bearer $WALLET_API_KEY"
-```
+## API reference
 
-Each workspace key has access to that workspace’s passes, templates and rate limits. Create another workspace key with `POST /api/v1/keys` or revoke it with `DELETE /api/v1/keys/{id}` on the same host.
+[Issue a pass](/api-reference/wallet-passes/issue-a-pass) · [Wallet Passes API conventions](/wallet-passes/reference) · [Wallet webhooks](/wallet-passes/webhooks)
 
-Keep using camelCase, offset paging and billing values in cents on `/api/v1`. For webhook receivers, make sure the destination resolves to a public IPv4 address and fits the delivery URL limit. Creating a webhook in a workspace without webhook access returns `403` with `{"error":"Webhooks are not enabled for this workspace"}`. [Wallet delivery requirements](/wallet-passes/webhooks#register-a-webhook) · [Delivery URL limit](/wallet-passes/webhooks#acknowledge-delivery)
-
-## Where to find everything
-
-| Resource | Link |
-| --- | --- |
-| Omni quickstart and API conventions | [Issue a pass with an Omni key](/quickstart/wallet-passes) · [Wallet Passes API conventions](/wallet-passes/reference) |
-| Omni endpoint reference | **Wallet Passes** in the [API reference](/api-reference/wallet-passes/issue-a-pass) |
-| Workspace-key quickstart | [Issue your first Wallet pass](/quickstart/wallet-pass) |
-| Workspace API guide and artwork previewer | [wallet.sendblue.com/docs](https://wallet.sendblue.com/docs) |
-| Workspace API endpoint reference | **Wallet** in the [API reference](/api-reference/wallet-passes/issue-a-personalized-pass) |
-| Workspace API guide as Markdown | [wallet.sendblue.com/docs.md](https://wallet.sendblue.com/docs.md) |
-| Workspace API OpenAPI 3.1 specification | [wallet.sendblue.com/openapi.yaml](https://wallet.sendblue.com/openapi.yaml) |
-| Workspace API index for AI agents | [wallet.sendblue.com/llms.txt](https://wallet.sendblue.com/llms.txt) |
-
-To send install links by text or iMessage, use the [messaging API](/overview) on this site.
+To send install links by text or iMessage, use the [messaging API](/overview).
