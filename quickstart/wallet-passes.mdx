@@ -39,8 +39,8 @@ create_key | jq '{id, secret_returned: has("secret")}'
 The example downloads the 29 × 29 and 58 × 58 sample icons into the current directory. To use your own PNGs of those sizes, save them as `icon.png` and `icon@2x.png` and skip the first two commands. Upload each image in its own request with one multipart field named `file`. Each response supplies an asset ID for the template.
 
 ```bash
-curl --fail -sS https://wallet.sendblue.com/examples/event-ticket-icon.png -o icon.png
-curl --fail -sS https://wallet.sendblue.com/examples/event-ticket-icon@2x.png -o icon@2x.png
+curl --fail -sS https://omni-docs.sendblue.com/examples/event-ticket-icon.png -o icon.png
+curl --fail -sS https://omni-docs.sendblue.com/examples/event-ticket-icon@2x.png -o icon@2x.png
 
 upload_icon() {
   curl --fail -sS "$API/wallet-passes/assets" \

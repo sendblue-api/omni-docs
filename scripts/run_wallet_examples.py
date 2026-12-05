@@ -26,13 +26,16 @@ import yaml
 from check_wallet_docs import FROZEN, NATIVE, blocks
 
 NATIVE_HOST = "omni-api.sendblue.com"
+DOCS_HOST = "omni-docs.sendblue.com"
 HOLDER_HOST = "wallet.sendblue.com"
 APPLE_HOST = "sendblue-wallet-api.vercel.app"
-FIXTURE_LISTENERS = {NATIVE_HOST: "native", HOLDER_HOST: "frozen_management", APPLE_HOST: "passkit"}
+FIXTURE_LISTENERS = {NATIVE_HOST: "native", HOLDER_HOST: "frozen_management", APPLE_HOST: "passkit",
+                     DOCS_HOST: "frozen_management"}
 WALLET_SPEC_SHA = "050ba1330c82c40e9e0c681c74da988724d71cfddb5c2edc4a70c2354867517c"
 STATIC_FILES = {"/examples/event-ticket-icon.png", "/examples/event-ticket-icon@2x.png",
                 "/examples/membership-pass.json"}
 SCRIPT = Path(__file__).resolve()
+DOCS_ARTWORK = {"/examples/event-ticket-icon.png", "/examples/event-ticket-icon@2x.png"}
 
 
 def require(condition, message):
@@ -55,11 +58,16 @@ def capture(args):
     urls = [arg for arg in args if arg.startswith(("http://", "https://"))]
     require(len(urls) == 1, "Expected one documented request URL")
     url = urlsplit(urls[0])
-    require(url.scheme == "https" and url.netloc in origins, "Unexpected example host")
-    target = urlsplit(listener(origins[url.netloc]))
+    # The isolated fixture serves the original sample icons on its holder listener.
+    fixture_host = url.netloc
+    if url.netloc == DOCS_HOST:
+        require(url.path in DOCS_ARTWORK and "-o" in args, "Unexpected docs sample request")
+        fixture_host = HOLDER_HOST
+    require(url.scheme == "https" and fixture_host in origins, "Unexpected example host")
+    target = urlsplit(listener(origins[fixture_host]))
     args = list(args)
     # Use HTTP only for a plain fixture. The original public authority stays on the wire.
-    args[args.index(urls[0])] = urlunsplit(url._replace(scheme=target.scheme))
+    args[args.index(urls[0])] = urlunsplit(url._replace(scheme=target.scheme, netloc=fixture_host))
     calls = Path(os.environ["DOC_EXAMPLE_CALLS"])
     index = len(list(calls.glob("*.json")))
     body = calls / f"{index:03d}.body"
@@ -81,6 +89,9 @@ def capture(args):
     (calls / f"{index:03d}.json").write_text(json.dumps(record))
     require(run.returncode == 0, f"Fixture request failed in {record['step']} (HTTP {record['status']})")
     data = body.read_bytes()
+    if url.netloc == DOCS_HOST:
+        require(data == (SCRIPT.parents[1] / url.path.lstrip("/")).read_bytes(),
+                "Published sample artwork differs from the fixture")
     if output is not None:
         output.write_bytes(data)
         return b""
@@ -198,7 +209,7 @@ def verify(directory, flow, specs):
             response = json.loads(entry.with_suffix(".body").read_bytes())
             by_step[name].append(response)
             fields = sorted(response.keys())
-        if call["host"] == HOLDER_HOST and call["path"] in STATIC_FILES:
+        if call["host"] in {HOLDER_HOST, DOCS_HOST} and call["path"] in STATIC_FILES:
             path, op_id = call["path"], None
         else:
             path, op_id = operation(specs[call["host"]]["paths"], call)

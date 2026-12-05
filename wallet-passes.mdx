@@ -29,7 +29,7 @@ Issuing a pass takes a snapshot of its template. Replacing the template affects 
 
 ## Install links and phones
 
-Give the intended holder the exact `install_url` from the issue response. The link uses `https://wallet.sendblue.com/<client>/<token>` and opens without a management key. Anyone with it can download the personalized pass, so share it privately. To set a deadline for the install link, supply a future `token_expires_at` when issuing the pass.
+Give the intended holder the exact `install_url` from the issue response. The holder can open the link without a management key. Anyone with it can download the personalized pass, so share it privately. To set a deadline for the install link, supply a future `token_expires_at` when issuing the pass.
 
 On an iPhone, open the link, tap **Add to Apple Wallet**, then tap **Add** in Wallet. On desktop, open the same link on the iPhone or scan the QR code with the iPhone camera if the page shows one. The page view, signed pass download and phone registration are separate actions. Read `installed_count` on `GET /wallet-passes/{pass_id}` for the number of current Apple registrations. To confirm a visible update, open the installed card and check the changed field.
 
@@ -44,7 +44,3 @@ Subscribe to receive events when a holder opens an install page or an Apple devi
 `GET /wallet-passes/usage?month=YYYY-MM` reports the acting account's UTC calendar month. `issued` counts passes issued during the month. `installed` counts passes whose first Apple registration happened during the month. Reinstalling the same pass or adding it to a second phone leaves that first-install month unchanged.
 
 The billing object includes `currency`, `unit_price_micro_usd`, `billable_installs` and `amount_micro_usd`. `billable_installs` and `amount_micro_usd` report only historical installs that were already verified for billing; new installs do not add to them. New issues and first Apple registrations are counted in `issued` and `installed` and are not charged. Wallet Passes does not draw from your Omni prepaid balance. [Monthly usage fields](/wallet-passes/reference#monthly-usage)
-
-## Existing Wallet workspace keys
-
-Keep using your Wallet workspace key, the `/api/v1` routes on `wallet.sendblue.com`, and the install links you already issued. The original API continues to use camelCase, offset paging and cents. [What stays the same](/wallet#existing-wallet-customers) · [Workspace-key guide](/wallet#authentication) · [Workspace-key quickstart](/quickstart/wallet-pass) · [Original reference](/api-reference/wallet-passes/issue-a-personalized-pass)

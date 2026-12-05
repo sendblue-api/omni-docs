@@ -1,7 +1,7 @@
 ---
 title: Wallet Passes API conventions
 sidebarTitle: API conventions
-description: Choose the correct host and credentials, retry writes, page through passes, and read error and usage responses.
+description: Authenticate requests, retry writes, page through passes, and read error and usage responses.
 ---
 
 ## Hosts and response formats
@@ -9,8 +9,7 @@ description: Choose the correct host and credentials, retry writes, page through
 | Interface | Base URL | Authorization | Example response fields |
 | --- | --- | --- | --- |
 | Omni API | `https://omni-api.sendblue.com/wallet-passes` | `Bearer <Omni key ID>.<secret>` | `template_id`, `install_url`, `next_cursor` |
-| Existing workspace management | `https://wallet.sendblue.com/api/v1` | `Bearer <Wallet workspace key>` | `templateId`, `installUrl`, `limit`, `offset` |
-| Install page | The returned `https://wallet.sendblue.com/<client>/<token>` | The personal link gives access | HTML page with platform-specific controls |
+| Install page | The `install_url` returned when issuing the pass | The personal link gives access | HTML page with platform-specific controls |
 
 Manage Omni keys on `omni-api.sendblue.com`. `POST /admin/keys` returns `201` with the key ID and its one-time secret. An authorized retry with the same idempotency key and input returns `200` and the original key metadata. If you lose the secret, revoke the key with `DELETE /admin/keys/{key_id}` and create a replacement with a fresh idempotency key. [Create a scoped key](/quickstart/wallet-passes#create-a-scoped-key)
 
@@ -19,8 +18,6 @@ Manage Omni keys on `omni-api.sendblue.com`. `POST /admin/keys` returns `201` wi
 Send an `Idempotency-Key` on every `POST` and `PATCH` under `/wallet-passes`, and on `PUT /wallet-passes/signer`, `PUT /wallet-passes/registrant-passes/{registration_id}` and `PUT /wallet-passes/registrant-passes/{registration_id}/delivery`. Retry with the same key, target and input. Choose 1 to 128 visible ASCII characters and save the value with the operation. Use a fresh value for each intended change. For a file retry, upload the same file bytes.
 
 A new asset, template, pass or webhook subscription returns `201`. A registrant or AEvent upsert returns `201` when it creates the pass and `200` when it updates one. Other mutations that take an `Idempotency-Key` return `200`. A matching retry returns `200` with the original committed result, including the install link and revision on issuance; a webhook replay omits the signing secret. Every replay carries `Sendblue-Idempotent-Replay: true`. Read the pass by ID for its current state after subsequent edits.
-
-On the workspace API, a second successful `POST /api/v1/passes` issues another pass. Deduplicate that request in your integration. [Workspace-key example](/quickstart/wallet-pass)
 
 ## Paging
 
@@ -46,8 +43,6 @@ Errors on `omni-api.sendblue.com` contain an `error` object with `code`, `messag
 | `429` | `rate_limited` | Wait the number of seconds in `Retry-After`, then retry. Upload and pass-write quotas and short service-busy refusals both send it. |
 | `503` | `unavailable` | The service could not complete the request. When retrying an idempotent write, reuse the original key and input. |
 
-On the workspace API, errors use a string such as `{"error":"Invalid API key"}`. A validation error has status `422` and an array of `{path,message}` entries in `details`. [Workspace API reference](/api-reference/wallet-passes/issue-a-personalized-pass)
-
 ## Limits and quotas
 
 | Limit | Value |
@@ -63,7 +58,7 @@ These quotas use fixed one-minute windows. A matching replay of an upload or pas
 
 ## Monthly usage
 
-`GET /wallet-passes/usage` returns the current UTC month by default. Supply `month=YYYY-MM` for another month. The billing fields use integer micro-USD. For example, one cent is `10000` micro-USD. `GET /api/v1/usage` on the workspace host reports the same historical amounts using `unitPriceCents` and `amountCents`. These amounts include only historical installs that were already verified for billing. New pass issuance and first Apple registration produce zero prepaid debits. [Interpret usage](/wallet-passes#usage-and-prepaid-funds)
+`GET /wallet-passes/usage` returns the current UTC month by default. Supply `month=YYYY-MM` for another month. The billing fields use integer micro-USD. For example, one cent is `10000` micro-USD. These amounts include only historical installs that were already verified for billing. New pass issuance and first Apple registration produce zero prepaid debits. [Interpret usage](/wallet-passes#usage-and-prepaid-funds)
 
 ## Endpoint reference
 
