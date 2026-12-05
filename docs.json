@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "Sendblue Omni API",
-  "description": "Messaging and calling with SMS, iMessage, WhatsApp, RCS, voice, Wallet passes, recordings, and webhooks.",
+  "description": "Messaging and calling with SMS, iMessage, WhatsApp, RCS, voice, Wallet Passes, recordings, and webhooks.",
   "logo": {
     "light": "/logo/sendblue-mark.svg",
     "dark": "/logo/sendblue-mark.svg",
@@ -103,7 +103,7 @@
             "href": "/rcs"
           },
           {
-            "label": "Wallet passes",
+            "label": "Wallet Passes",
             "href": "/wallet"
           }
         ]
@@ -215,9 +215,13 @@
             ]
           },
           {
-            "group": "Wallet passes",
+            "group": "Wallet Passes",
             "pages": [
               "wallet",
+              "wallet-passes",
+              "quickstart/wallet-passes",
+              "wallet-passes/reference",
+              "wallet-passes/webhooks",
               "quickstart/wallet-pass"
             ]
           },
@@ -453,6 +457,72 @@
                   "PATCH /calls/{call_id}/streams/{stream}",
                   "POST /calls/{call_id}/transcriptions",
                   "PATCH /calls/{call_id}/transcriptions/{session}"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "Wallet Passes",
+            "pages": [
+              {
+                "group": "Passes & usage",
+                "expanded": false,
+                "pages": [
+                  "POST /wallet-passes",
+                  "GET /wallet-passes",
+                  "GET /wallet-passes/{pass_id}",
+                  "PATCH /wallet-passes/{pass_id}",
+                  "POST /wallet-passes/{pass_id}/void",
+                  "POST /wallet-passes/{pass_id}/expire",
+                  "GET /wallet-passes/usage"
+                ]
+              },
+              {
+                "group": "Templates & artwork",
+                "expanded": false,
+                "pages": [
+                  "POST /wallet-passes/assets",
+                  "POST /wallet-passes/templates",
+                  "GET /wallet-passes/templates",
+                  "GET /wallet-passes/templates/{template_id}",
+                  "PUT /wallet-passes/templates/{template_id}",
+                  "DELETE /wallet-passes/templates/{template_id}"
+                ]
+              },
+              {
+                "group": "Events & registrants",
+                "expanded": false,
+                "pages": [
+                  "GET /wallet-passes/events",
+                  "GET /wallet-passes/events/{event_id}",
+                  "PUT /wallet-passes/events/{event_id}",
+                  "GET /wallet-passes/events/{event_id}/registrants",
+                  "GET /wallet-passes/events/{event_id}/roster",
+                  "PUT /wallet-passes/events/{event_id}/roster",
+                  "GET /wallet-passes/events/{event_id}/pass-usage",
+                  "GET /wallet-passes/registrant-passes/{registration_id}",
+                  "PUT /wallet-passes/registrant-passes/{registration_id}",
+                  "POST /wallet-passes/registrant-passes/{registration_id}/claim",
+                  "PUT /wallet-passes/registrant-passes/{registration_id}/delivery",
+                  "POST /wallet-passes/aevent/{template_id}"
+                ]
+              },
+              {
+                "group": "Apple signing profiles",
+                "expanded": false,
+                "pages": [
+                  "GET /wallet-passes/signer",
+                  "PUT /wallet-passes/signer",
+                  "DELETE /wallet-passes/signer"
+                ]
+              },
+              {
+                "group": "Webhooks",
+                "expanded": false,
+                "pages": [
+                  "POST /wallet-passes/webhooks",
+                  "GET /wallet-passes/webhooks",
+                  "DELETE /wallet-passes/webhooks/{webhook_id}"
                 ]
               }
             ]

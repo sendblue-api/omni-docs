@@ -604,7 +604,7 @@ paths:
               templateId: 00000000-0000-4000-8000-000000000003
               variables:
                 bookingId: demo-123
-                startsAt: 2027-01-16 14:00:00-05:00
+                startsAt: '2027-01-16T14:00:00-05:00'
                 joinUrl: https://example.com/join/demo-123
       responses:
         '201':
@@ -980,8 +980,8 @@ paths:
             example:
               name: Live product walkthrough
               description: A 45-minute demo and Q&A
-              startsAt: 2027-01-16 14:00:00-05:00
-              endsAt: 2027-01-16 14:45:00-05:00
+              startsAt: '2027-01-16T14:00:00-05:00'
+              endsAt: '2027-01-16T14:45:00-05:00'
       responses:
         '200':
           description: Success
@@ -2080,7 +2080,7 @@ paths:
                 joinurl: https://example.com/join/attendee-123
               webinar:
                 webinarID: session-456
-                timeStamp: 2027-01-16 14:00:00-05:00
+                timeStamp: '2027-01-16T14:00:00-05:00'
       responses:
         '200':
           description: Success
@@ -2355,7 +2355,7 @@ paths:
               minProperties: 1
             example:
               variables:
-                startsAt: 2027-01-19 15:30:00-05:00
+                startsAt: '2027-01-19T15:30:00-05:00'
                 joinUrl: https://example.com/join/demo-123-rescheduled
       responses:
         '200':

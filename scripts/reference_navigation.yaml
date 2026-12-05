@@ -237,6 +237,81 @@
       title: Start transcription
     - endpoint: PATCH /calls/{call_id}/transcriptions/{session}
       title: Stop transcription
+- group: Wallet Passes
+  pending: true
+  groups:
+  - group: Passes & usage
+    endpoints:
+    - endpoint: POST /wallet-passes
+      title: Issue pass
+    - endpoint: GET /wallet-passes
+      title: List passes
+    - endpoint: GET /wallet-passes/{pass_id}
+      title: Get pass
+    - endpoint: PATCH /wallet-passes/{pass_id}
+      title: Update pass
+    - endpoint: POST /wallet-passes/{pass_id}/void
+      title: Void pass
+    - endpoint: POST /wallet-passes/{pass_id}/expire
+      title: Expire pass
+    - endpoint: GET /wallet-passes/usage
+      title: Get monthly usage
+  - group: Templates & artwork
+    endpoints:
+    - endpoint: POST /wallet-passes/assets
+      title: Upload artwork
+    - endpoint: POST /wallet-passes/templates
+      title: Create template
+    - endpoint: GET /wallet-passes/templates
+      title: List templates
+    - endpoint: GET /wallet-passes/templates/{template_id}
+      title: Get template
+    - endpoint: PUT /wallet-passes/templates/{template_id}
+      title: Replace template
+    - endpoint: DELETE /wallet-passes/templates/{template_id}
+      title: Delete unused template
+  - group: Events & registrants
+    endpoints:
+    - endpoint: GET /wallet-passes/events
+      title: List events
+    - endpoint: GET /wallet-passes/events/{event_id}
+      title: Get event
+    - endpoint: PUT /wallet-passes/events/{event_id}
+      title: Replace event metadata
+    - endpoint: GET /wallet-passes/events/{event_id}/registrants
+      title: List registrant passes
+    - endpoint: GET /wallet-passes/events/{event_id}/roster
+      title: Get event roster
+    - endpoint: PUT /wallet-passes/events/{event_id}/roster
+      title: Save event roster
+    - endpoint: GET /wallet-passes/events/{event_id}/pass-usage
+      title: Get event pass usage
+    - endpoint: GET /wallet-passes/registrant-passes/{registration_id}
+      title: Get registrant pass
+    - endpoint: PUT /wallet-passes/registrant-passes/{registration_id}
+      title: Upsert registrant pass
+    - endpoint: POST /wallet-passes/registrant-passes/{registration_id}/claim
+      title: Claim registrant delivery
+    - endpoint: PUT /wallet-passes/registrant-passes/{registration_id}/delivery
+      title: Report registrant delivery
+    - endpoint: POST /wallet-passes/aevent/{template_id}
+      title: Upsert AEvent registrant pass
+  - group: Apple signing profiles
+    endpoints:
+    - endpoint: GET /wallet-passes/signer
+      title: Get signing profile
+    - endpoint: PUT /wallet-passes/signer
+      title: Enroll or renew signing profile
+    - endpoint: DELETE /wallet-passes/signer
+      title: Revert to default signer
+  - group: Webhooks
+    endpoints:
+    - endpoint: POST /wallet-passes/webhooks
+      title: Create webhook subscription
+    - endpoint: GET /wallet-passes/webhooks
+      title: List webhook subscriptions
+    - endpoint: DELETE /wallet-passes/webhooks/{webhook_id}
+      title: Delete webhook subscription
 - group: Numbers & registration
   groups:
   - group: Numbers

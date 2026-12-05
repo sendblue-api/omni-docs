@@ -1,0 +1,164 @@
+---
+title: Issue a Wallet pass with an Omni key
+sidebarTitle: Issue with an Omni key
+description: Create a scoped key, upload two icons, issue a loyalty card, install it on an iPhone and push a new points balance.
+---
+
+This walkthrough issues a Studio North loyalty card with **240 points**, then updates the installed card to **315 points**. You'll need an iPhone, an Omni account whose company does not use HIPAA mode and a shell with Bash, `curl`, `jq` and `openssl`. Load an account token, or an Omni key that has `keys:manage`, `wallet_passes:read` and `wallet_passes:write`, from your secret store into `SENDBLUE_ADMIN_CREDENTIAL` as `<id>.<secret>`. Run the blocks in order in the same shell. [Account setup](/quickstart/setup) · [Authentication](/authentication#scoped-keys)
+
+## Create a scoped key
+
+The new key uses `wallet_passes:write` to upload, issue and edit and `wallet_passes:read` to list passes and check registrations. The first block makes a run ID. Keep it for retries. In an application, save each operation’s idempotency key before sending its first request.
+
+```bash
+API=https://omni-api.sendblue.com
+RUN_ID=$(openssl rand -hex 12)
+set -o pipefail
+
+create_key() {
+  curl --fail -sS "$API/admin/keys" \
+    -H "Authorization: Bearer $SENDBLUE_ADMIN_CREDENTIAL" \
+    -H "Idempotency-Key: $RUN_ID-key" \
+    -H 'Content-Type: application/json' \
+    -d '{"name":"Studio North passes","permissions":["wallet_passes:read","wallet_passes:write"]}'
+}
+KEY_RESULT=$(create_key)
+PASS_KEY_ID=$(printf '%s' "$KEY_RESULT" | jq -er '.id')
+PASS_KEY_SECRET=$(printf '%s' "$KEY_RESULT" | jq -er '.secret')
+unset KEY_RESULT
+```
+
+Save `PASS_KEY_ID` and `PASS_KEY_SECRET` from the first `201` in your server-side secret store. To check replay, call the same operation again. The API returns `200` with the same ID. This command prints the ID and confirms that the replay omitted the secret.
+
+```bash
+create_key | jq '{id, secret_returned: has("secret")}'
+```
+
+## Upload the artwork
+
+The example downloads the 29 × 29 and 58 × 58 sample icons into the current directory. To use your own PNGs of those sizes, save them as `icon.png` and `icon@2x.png` and skip the first two commands. Upload each image in its own request with one multipart field named `file`. Each response supplies an asset ID for the template.
+
+```bash
+curl --fail -sS https://wallet.sendblue.com/examples/event-ticket-icon.png -o icon.png
+curl --fail -sS https://wallet.sendblue.com/examples/event-ticket-icon@2x.png -o icon@2x.png
+
+upload_icon() {
+  curl --fail -sS "$API/wallet-passes/assets" \
+    -H "Authorization: Bearer $PASS_KEY_ID.$PASS_KEY_SECRET" \
+    -H "Idempotency-Key: $RUN_ID-$2" \
+    -F "file=@$1;type=image/png" | jq -er '.id'
+}
+ICON_ID=$(upload_icon icon.png icon)
+ICON_2X_ID=$(upload_icon icon@2x.png icon-2x)
+```
+
+## Create a template
+
+Create a `store_card` with a points field. `rewardPoints` is your variable name. Its spelling is the same in the placeholder and in every pass you issue. The `change_message` gives Wallet text it can display when the points change.
+
+```bash
+TEMPLATE_ID=$(
+  jq -n --arg icon "$ICON_ID" --arg retina "$ICON_2X_ID" '{
+    name: "Studio North rewards",
+    style: "store_card",
+    organization_name: "Studio North",
+    description: "Studio North loyalty card",
+    background_color: "rgb(16, 31, 65)",
+    foreground_color: "rgb(255, 255, 255)",
+    label_color: "rgb(172, 207, 255)",
+    images: {icon: $icon, "icon@2x": $retina},
+    fields: {primary_fields: [{
+      key: "points", label: "POINTS", value: "{{rewardPoints}}",
+      change_message: "Your balance is %@ points."
+    }]}
+  }' |
+    curl --fail -sS "$API/wallet-passes/templates" \
+      -H "Authorization: Bearer $PASS_KEY_ID.$PASS_KEY_SECRET" \
+      -H "Idempotency-Key: $RUN_ID-template" \
+      -H 'Content-Type: application/json' --data-binary @- |
+    jq -er '.id'
+)
+```
+
+## Issue one pass
+
+Send one issue operation for the member. Save `id` with their record. Deliver the exact `install_url` only to the intended holder. The example keeps it in a shell variable so it stays out of terminal output.
+
+```bash
+issue_pass() {
+  jq -n --arg template "$TEMPLATE_ID" \
+    '{template_id: $template, variables: {rewardPoints: 240}}' |
+    curl --fail -sS "$API/wallet-passes" \
+      -H "Authorization: Bearer $PASS_KEY_ID.$PASS_KEY_SECRET" \
+      -H "Idempotency-Key: $RUN_ID-issue" \
+      -H 'Content-Type: application/json' --data-binary @-
+}
+ISSUED=$(issue_pass)
+PASS_ID=$(printf '%s' "$ISSUED" | jq -er '.id')
+INSTALL_URL=$(printf '%s' "$ISSUED" | jq -er '.install_url')
+unset ISSUED
+```
+
+The first issue returns `201`. Retry with the same key and input to recover the original result, including its revision and install link. This example displays only the ID, revision and points from the `200` replay.
+
+```bash
+issue_pass | jq '{id, revision, points: .variables.rewardPoints}'
+```
+
+## List passes
+
+`GET /wallet-passes` returns `data` and `next_cursor`. This example requests one row at a time. If there is a second page, it sends the returned cursor back as `cursor`.
+
+```bash
+list_passes() {
+  curl --fail -sS --get "$API/wallet-passes" \
+    -H "Authorization: Bearer $PASS_KEY_ID.$PASS_KEY_SECRET" \
+    --data-urlencode 'limit=1' "$@"
+}
+PAGE=$(list_passes)
+printf '%s' "$PAGE" | jq '{ids: [.data[].id], has_more: (.next_cursor != null)}'
+CURSOR=$(printf '%s' "$PAGE" | jq -r '.next_cursor // empty')
+if [ -n "$CURSOR" ]; then
+  list_passes --data-urlencode "cursor=$CURSOR" | jq '{ids: [.data[].id]}'
+fi
+unset PAGE
+```
+
+## Add the pass on an iPhone
+
+Deliver the personal `INSTALL_URL` to your iPhone in a private message. On macOS, `printf '%s' "$INSTALL_URL" | pbcopy` copies the link without printing it. Open the link, tap **Add to Apple Wallet**, then **Add** on the pass preview. Open the card in Wallet and check that it shows **240 points**.
+
+Read the pass after installation. `installed_count` counts current Apple registrations. If it is zero, open the card in Wallet and check the count again before moving on. Downloading the attachment alone leaves this count unchanged.
+
+```bash
+curl --fail -sS "$API/wallet-passes/$PASS_ID" \
+  -H "Authorization: Bearer $PASS_KEY_ID.$PASS_KEY_SECRET" |
+  jq '{id, revision, installed_count}'
+```
+
+## Edit the installed pass
+
+Once the card is registered, update the same pass ID. Use a fresh idempotency key for each intended balance change. Retrying this edit uses the same key and input.
+
+```bash
+curl --fail -sS -X PATCH "$API/wallet-passes/$PASS_ID" \
+  -H "Authorization: Bearer $PASS_KEY_ID.$PASS_KEY_SECRET" \
+  -H "Idempotency-Key: $RUN_ID-points-315" \
+  -H 'Content-Type: application/json' \
+  -d '{"variables":{"rewardPoints":315}}' |
+  jq '{id, revision, points: .variables.rewardPoints}'
+```
+
+A `200` with a newer revision confirms the edit. Sendblue queues a refresh for registered Apple devices. Open the same card in Wallet and check for **315 points**. If the card still shows 240 points, check `installed_count` again and allow time for Wallet to fetch the updated pass. [Install links and phones](/wallet-passes#install-links-and-phones)
+
+## Read usage
+
+Read the account's current UTC month. The billing amount is in micro-USD. New issues and first Apple registrations add usage with zero prepaid debits. [Monthly usage fields](/wallet-passes/reference#monthly-usage)
+
+```bash
+curl --fail -sS "$API/wallet-passes/usage" \
+  -H "Authorization: Bearer $PASS_KEY_ID.$PASS_KEY_SECRET" |
+  jq '{month, timezone, issued, installed, billing}'
+```
+
+Use [API conventions](/wallet-passes/reference) to handle errors and rate limits, or [register a webhook](/wallet-passes/webhooks) to receive install and removal events.

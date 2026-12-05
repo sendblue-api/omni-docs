@@ -84,6 +84,17 @@ def _text(dumper, value):
 Dumper.add_representer(str, _text)
 
 
+class Loader(yaml.SafeLoader):
+    """Read a time as the text the Wallet OpenAPI writes. A parsed timestamp re-dumps as
+    '2027-01-16 14:00:00-05:00', which the API rejects as not ISO 8601; kept as text, the Dumper
+    quotes it, so the page shows the exact value the API accepts."""
+
+
+Loader.yaml_implicit_resolvers = {
+    first: [resolver for resolver in resolvers if resolver[0] != "tag:yaml.org,2002:timestamp"]
+    for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()}
+
+
 def load_spec(args):
     if args.spec:
         return pathlib.Path(args.spec).read_text(), "file"
@@ -150,7 +161,7 @@ def navigation(spec, catalog=None):
 
 
 def build(text):
-    spec = yaml.safe_load(text)
+    spec = yaml.load(text, Loader=Loader)
     out = copy.deepcopy(spec)
     total = len(operations(spec))
     out["paths"] = {p: i for p, i in out["paths"].items() if p.startswith(PREFIX)}

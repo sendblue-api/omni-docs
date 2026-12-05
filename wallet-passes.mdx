@@ -1,0 +1,50 @@
+---
+title: Manage Wallet Passes with Omni
+sidebarTitle: Guide
+description: Create a template, issue a pass, share its install link and update the same card.
+---
+
+A Wallet pass is a digital card a holder can add to Apple Wallet. A template defines its layout, artwork and fields. When you issue a pass, you supply values for one holder, such as their loyalty points or appointment time, and receive a personal install link.
+
+Follow the [iPhone quickstart](/quickstart/wallet-passes) to create a loyalty card, add it to Wallet and update the points balance on the same card.
+
+## Account and key
+
+Send management requests to `https://omni-api.sendblue.com/wallet-passes`. Create a server-side Omni key with `POST /admin/keys` for the account that owns the artwork and passes. The issuing credential needs `keys:manage` and the permissions it delegates. Send the new key as `Authorization: Bearer <key_id>.<secret>`. A signed-in person can select an acting account with `Sendblue-Account`. [Authentication](/authentication) Wallet Passes is not available to companies that use HIPAA mode.
+
+| Permission | What the key can do |
+| --- | --- |
+| `wallet_passes:read` | Read passes, templates, events, registrants and monthly usage for the account. |
+| `wallet_passes:write` | Upload artwork, create templates, issue and edit passes, and update event or registration records. |
+| `wallet_passes:signers` | Read and manage the account’s Apple signing profiles. |
+| `wallet_passes:webhooks` | List, create and delete the account’s Wallet webhook subscriptions. |
+
+An unrestricted `standard` key and an [existing Sendblue API key](/authentication#existing-sendblue-api-keys) have `wallet_passes:read` and `wallet_passes:write`. An account token or an administrator session has all four. For a scoped key, include the grants your integration needs in its `permissions` array. Grant signer or webhook management explicitly. [Create a scoped key](/quickstart/wallet-passes#create-a-scoped-key)
+
+## Artwork and issued passes
+
+Upload each PNG in the multipart `file` field and use the returned asset ID in the template. Include a 29 × 29 `icon` and a 58 × 58 `icon@2x`. Use snake_case for API fields such as `organization_name` and `primary_fields`. Keep artwork slot names as written. Choose your own case-sensitive variable names. Start each name with a letter and use up to 64 letters, digits or underscores. Every placeholder needs a value when you issue the pass. For example, `{{rewardPoints}}` reads `variables.rewardPoints`. [Create a template](/quickstart/wallet-passes#create-a-template)
+
+Issuing a pass takes a snapshot of its template. Replacing the template affects future issues. Save the issued pass `id` with the holder's record. To change a value on that card, send `PATCH /wallet-passes/{pass_id}` with the changed values in `variables`. The API keeps the other variable values. [Edit the installed pass](/quickstart/wallet-passes#edit-the-installed-pass)
+
+## Install links and phones
+
+Give the intended holder the exact `install_url` from the issue response. The link uses `https://wallet.sendblue.com/<client>/<token>` and opens without a management key. Anyone with it can download the personalized pass, so share it privately. To set a deadline for the install link, supply a future `token_expires_at` when issuing the pass.
+
+On an iPhone, open the link, tap **Add to Apple Wallet**, then tap **Add** in Wallet. On desktop, open the same link on the iPhone or scan the QR code with the iPhone camera if the page shows one. The page view, signed pass download and phone registration are separate actions. Read `installed_count` on `GET /wallet-passes/{pass_id}` for the number of current Apple registrations. To confirm a visible update, open the installed card and check the changed field.
+
+On Android, the install page can show **Add to Google Wallet** for an active, barcode-free event ticket with a valid `startsAt` variable when Sendblue has enabled Google Wallet for your account. Tap the button to open Google's save flow. The holder can check whether the ticket appears in Google Wallet. Opening the save flow leaves the Apple installation count unchanged. If the page says Google Wallet is temporarily unavailable, try the button again.
+
+## Webhooks
+
+Subscribe to receive events when a holder opens an install page or an Apple device adds or removes a pass. [Register a webhook and verify deliveries](/wallet-passes/webhooks)
+
+## Usage and prepaid funds
+
+`GET /wallet-passes/usage?month=YYYY-MM` reports the acting account's UTC calendar month. `issued` counts passes issued during the month. `installed` counts passes whose first Apple registration happened during the month. Reinstalling the same pass or adding it to a second phone leaves that first-install month unchanged.
+
+The billing object includes `currency`, `unit_price_micro_usd`, `billable_installs` and `amount_micro_usd`. `billable_installs` and `amount_micro_usd` report only historical installs that were already verified for billing; new installs do not add to them. New issues and first Apple registrations are counted in `issued` and `installed` and are not charged. Wallet Passes does not draw from your Omni prepaid balance. [Monthly usage fields](/wallet-passes/reference#monthly-usage)
+
+## Existing Wallet workspace keys
+
+Keep using your Wallet workspace key, the `/api/v1` routes on `wallet.sendblue.com`, and the install links you already issued. The original API continues to use camelCase, offset paging and cents. [What stays the same](/wallet#existing-wallet-customers) · [Workspace-key guide](/wallet#authentication) · [Workspace-key quickstart](/quickstart/wallet-pass) · [Original reference](/api-reference/wallet-passes/issue-a-personalized-pass)
