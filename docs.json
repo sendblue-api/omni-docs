@@ -735,10 +735,6 @@
     {
       "source": "/quickstart/wallet-pass",
       "destination": "/quickstart/wallet-passes"
-    },
-    {
-      "source": "/api-reference/wallet-openapi.yaml",
-      "destination": "/api-reference/openapi.yaml"
     }
   ]
 }

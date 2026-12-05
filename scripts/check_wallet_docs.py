@@ -52,6 +52,9 @@ def check():
     old_bytes = "\n".join(language + "\n" + code for language, code in old).encode()
     if hashlib.sha256(old_bytes).hexdigest() != FROZEN_EXAMPLES_SHA256:
         raise ValueError("The workspace quickstart's frozen examples changed")
+    retired = yaml.safe_load((ROOT / "api-reference/wallet-openapi.yaml").read_bytes())
+    if retired.get("paths") != {}:
+        raise ValueError("The retired Wallet OpenAPI download must have no endpoints")
     # Pages outside the navigation can still appear in Mintlify search or be opened by URL.
     for page in [*ROOT.rglob("*.mdx"), *ROOT.glob("api-reference/*.yaml"), ROOT / "docs.json"]:
         if re.search(r"\b(?:wallet\.sendblue\.com|sendblue-wallet-api\.vercel\.app)\b", page.read_text(), re.I):
