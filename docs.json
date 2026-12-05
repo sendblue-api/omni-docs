@@ -726,6 +726,18 @@
                 ]
               }
             ]
+          },
+          {
+            "group": "Other",
+            "pages": [
+              {
+                "group": "Uncategorized",
+                "expanded": false,
+                "pages": [
+                  "POST /whatsapp/lookups"
+                ]
+              }
+            ]
           }
         ]
       }
