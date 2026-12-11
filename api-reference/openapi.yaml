@@ -1998,9 +1998,9 @@ paths:
       - calls
       summary: Place an outbound call.
       description: |
-        Give the call its instructions as a TwiML document: inline in `twiml`,
+        Give the call its instructions as an XML document: inline in `twiml`,
         or fetched from `url` when the call is answered. Exactly one of the two
-        is required. TwiML documents and every request Sendblue makes to your URLs
+        is required. XML documents and every request Sendblue makes to your URLs
         keep Twilio's parameter names and `X-Twilio-Signature`. The price of
         the longest possible call is held from the balance at acceptance.
 
@@ -2156,7 +2156,7 @@ paths:
       summary: Delete a finished call's record.
       description: |
         Removes the call from every read and list, and erases the stored
-        history of the HTTP requests the call made to your URLs (TwiML
+        history of the HTTP requests the call made to your URLs (XML
         fetches and callbacks). Only a call that has ended (`completed`,
         `busy`, `failed`, `no_answer` or `canceled`) can be deleted; one
         still in flight answers `409 conflict`. Charges already made and the
@@ -2430,7 +2430,7 @@ paths:
         Exactly one change per request. `{"status": "completed"}` ends the
         conference and every participant's visit; repeating it on a
         conference that has ended changes nothing. `announce_url`, with an
-        optional `announce_method`, fetches a TwiML document and plays it to
+        optional `announce_method`, fetches an XML document and plays it to
         every participant. The response is the conference as it was when the
         change was recorded; the change takes effect asynchronously. A
         conference whose first participant has not joined yet answers
@@ -2743,7 +2743,7 @@ paths:
       - calls
       summary: List the HTTP requests a call made to your servers.
       description: |
-        A debugging aid. Each event is one signed TwiML request or status
+        A debugging aid. Each event is one signed instruction request or status
         callback of the call that received an HTTP response, with what was
         sent and what your server answered, newest first. A request that
         received no response (a timeout, a refused connection) leaves no
@@ -2815,7 +2815,7 @@ paths:
         Sends the call's audio to the SIPREC recorder of a connector
         configured for the account, until the session is stopped or the call
         ends. Requests to `status_callback` keep Twilio's format and
-        `X-Twilio-Signature`, exactly as a `<Start><Siprec>` in TwiML. A
+        `X-Twilio-Signature`, exactly as a `<Start><Siprec>` in call instructions. A
         session is billed per second; its price through the call's time limit
         is held from the balance when it starts. A repeat with the same
         `Idempotency-Key` returns the first session.
@@ -2919,7 +2919,7 @@ paths:
         Sends the call's audio to your WebSocket server at `url` until the
         stream is stopped or the call ends. The WebSocket messages and the
         requests to `status_callback` keep Twilio's format and
-        `X-Twilio-Signature`, exactly as a `<Start><Stream>` in TwiML. A
+        `X-Twilio-Signature`, exactly as a `<Start><Stream>` in call instructions. A
         stream is billed per second; its price through the call's time limit
         is held from the balance when it starts. A repeat with the same
         `Idempotency-Key` returns the first stream.
@@ -3024,7 +3024,7 @@ paths:
         Transcribes the call's speech as it is spoken, until the session is
         stopped or the call ends, and sends each utterance to
         `status_callback` in Twilio's format with `X-Twilio-Signature`,
-        exactly as a `<Start><Transcription>` in TwiML. A session is billed
+        exactly as a `<Start><Transcription>` in call instructions. A session is billed
         per second; its price through the call's time limit is held from the
         balance when it starts. A repeat with the same `Idempotency-Key`
         returns the first session.
@@ -3290,7 +3290,7 @@ paths:
       - queues
       summary: Create a call queue.
       description: |
-        A queue holds calls that a TwiML `<Enqueue>` put in it until a
+        A queue holds calls that an `<Enqueue>` put in it until a
         `<Dial><Queue>`, a `<Leave>`, a hangup or a dequeue takes them out.
         Names are unique in the account: a second queue of the same name is
         `409 conflict`. The `Idempotency-Key` names the queue, so a repeat of
@@ -3502,7 +3502,7 @@ paths:
       - queues
       summary: Take a waiting call out of the queue.
       description: |
-        The call leaves the queue and runs the TwiML document at `url`. Its
+        The call leaves the queue and runs the XML document at `url`. Its
         `<Enqueue>` `action` is told `QueueResult=redirected`. Both requests
         keep Twilio's parameter names and `X-Twilio-Signature`. A call that
         has already left is `404 not_found`. Answers `422 unsupported` where
@@ -5380,7 +5380,7 @@ paths:
         dead letter again. `more` is true when the request queued its maximum and should be sent
         again. The body is optional: with no range every replayable dead letter is replayed. An
         inbound webhook replayed more than ten minutes after its message arrived is a notification
-        only: a TwiML reply in its answer is not sent. An absent or foreign destination returns
+        only: an XML reply in its answer is not sent. An absent or foreign destination returns
         404 not_found.
 
         Required permission: `webhooks:manage`. Accepted credentials: a signed-in administrator, an API key, the account token.
@@ -13858,7 +13858,7 @@ components:
       additionalProperties: false
     MessageDirection:
       type: string
-      description: '`outbound_reply` is a message a TwiML reply to an inbound message sent.'
+      description: '`outbound_reply` is a message an XML reply to an inbound message sent.'
       enum:
       - inbound
       - outbound_api
@@ -14762,7 +14762,7 @@ components:
           - string
           - 'null'
           format: uri
-          description: Where the TwiML for an incoming call is fetched.
+          description: Where the XML for an incoming call is fetched.
         voice_method:
           oneOf:
           - $ref: '#/components/schemas/HttpMethod'
@@ -16472,9 +16472,9 @@ components:
           description: 'The SHAKEN/STIR result of an incoming call: whether the carrier validated the
             caller''s signed identity, and its attestation level (A, B or C). Read-only. It is taken once,
             from the carrier''s signed report that the call arrived, and is the value sent as `StirVerstat`
-            on the call''s TwiML and status requests. Null for an outgoing call, for an incoming call
-            whose arrival report carried no validation result and attestation level of A, B or C, and
-            while the carrier''s evidence about the call is contradictory. Every read of a call (`GET
+            on the call''s instruction and status requests. Null for an outgoing call, for an incoming
+            call whose arrival report carried no validation result and attestation level of A, B or C,
+            and while the carrier''s evidence about the call is contradictory. Every read of a call (`GET
             /calls`, `GET /calls/{call_id}`, and the call a write returns) carries the member. The call
             snapshot in a `call.completed` or `call.updated` webhook event does not carry it yet.'
         started_at:
@@ -16508,11 +16508,11 @@ components:
         twiml:
           type: string
           maxLength: 4000
-          description: The TwiML document to run when the call is answered.
+          description: The XML document to run when the call is answered.
         url:
           type: string
           format: uri
-          description: Where to fetch the TwiML document when the call is answered.
+          description: Where to fetch the XML document when the call is answered.
         method:
           $ref: '#/components/schemas/HttpMethod'
         fallback_url:
@@ -16835,7 +16835,7 @@ components:
         announce_url:
           type: string
           format: uri
-          description: Where to fetch the TwiML document to play to every participant.
+          description: Where to fetch the XML document to play to every participant.
         announce_method:
           $ref: '#/components/schemas/HttpMethod'
     ConferenceList:
@@ -16955,8 +16955,8 @@ components:
           description: End the conference when this participant leaves. Default false.
         wait_url:
           type: string
-          description: A TwiML document to play to the participant until the conference starts. Empty
-            for silence; hold music when absent.
+          description: An XML document to play to the participant until the conference starts. Empty for
+            silence; hold music when absent.
         wait_method:
           $ref: '#/components/schemas/HttpMethod'
         max_participants:
@@ -17093,7 +17093,7 @@ components:
           type: boolean
         hold_url:
           type: string
-          description: A TwiML document to play to the participant while it is held. Empty restores the
+          description: An XML document to play to the participant while it is held. Empty restores the
             default.
         hold_method:
           $ref: '#/components/schemas/HttpMethod'
@@ -17109,14 +17109,14 @@ components:
           type: boolean
         wait_url:
           type: string
-          description: A TwiML document to play to the participant until the conference starts. Empty
-            for silence.
+          description: An XML document to play to the participant until the conference starts. Empty for
+            silence.
         wait_method:
           $ref: '#/components/schemas/HttpMethod'
         announce_url:
           type: string
           format: uri
-          description: A TwiML document to play to this participant only.
+          description: An XML document to play to this participant only.
         announce_method:
           $ref: '#/components/schemas/HttpMethod'
     ParticipantList:
@@ -17225,7 +17225,7 @@ components:
           type: string
         name:
           type: string
-          description: The name a TwiML `<Enqueue>` or `<Dial><Queue>` uses. Unique in the account.
+          description: The name an `<Enqueue>` or `<Dial><Queue>` uses. Unique in the account.
         max_size:
           type: integer
           description: The most calls that may wait at once.
@@ -17328,7 +17328,7 @@ components:
           type: string
           format: uri
           maxLength: 2048
-          description: Where to fetch the TwiML document the call runs next.
+          description: Where to fetch the XML document the call runs next.
         method:
           $ref: '#/components/schemas/HttpMethod'
     QueueMemberList:
@@ -18393,7 +18393,7 @@ components:
           type: boolean
           description: |
             False when the stored form was erased with its message, the last attempt's outcome is
-            unknown, or the callback belongs to a TwiML reply.
+            unknown, or the callback belongs to an XML reply.
         failed_at:
           $ref: '#/components/schemas/Timestamp'
         replayed_at:

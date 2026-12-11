@@ -63,5 +63,5 @@ curl https://omni-api.sendblue.com/me \
 </CardGroup>
 
 <Info title="Per-request callbacks use Twilio's format">
-  Every endpoint you call on this API uses JSON and bearer authentication. However, per-request callback and TwiML URLs attached to a message, call, or number (`status_callback`, `voice_url`, etc.) use Twilio's form-encoded parameters signed with `X-Twilio-Signature`. Registered [webhook endpoints](/webhooks) always receive signed JSON events. Voice, SMS, and iMessage use US numbers; [WhatsApp](/whatsapp) uses its own `/whatsapp` resources and recipient IDs.
+  Every endpoint you call on this API uses JSON and bearer authentication. However, per-request callback and call-instruction URLs attached to a message, call, or number (`status_callback`, `voice_url`, etc.) use Twilio's form-encoded parameters signed with `X-Twilio-Signature`. Registered [webhook endpoints](/webhooks) always receive signed JSON events. Voice, SMS, and iMessage use US numbers; [WhatsApp](/whatsapp) uses its own `/whatsapp` resources and recipient IDs.
 </Info>

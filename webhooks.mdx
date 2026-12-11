@@ -169,7 +169,7 @@ To recover those events once the endpoint is enabled:
 </Tip>
 
 <Info title="Status callbacks are separate">
-  Per-message `status_callback` URLs and call/TwiML callback URLs use a separate mechanism: they send Twilio's form-encoded parameters signed with `X-Twilio-Signature`, not the signed JSON described here. Webhook endpoints receive their events independently.
+  Per-message `status_callback` URLs and the instruction and callback URLs of a call use a separate mechanism: they send Twilio's form-encoded parameters signed with `X-Twilio-Signature`, not the signed JSON described here. Webhook endpoints receive their events independently.
 </Info>
 
 ## Endpoint health and dead letters

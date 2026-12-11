@@ -1,11 +1,11 @@
 ---
 title: Place and receive a call
-description: Run outbound and inbound US phone calls with inline or URL-hosted TwiML documents.
+description: Run outbound and inbound US phone calls with inline or URL-hosted XML call instructions.
 ---
 
 Calls are US phone calls. Any US number you purchase can place and receive calls right away—voice requires no 10DLC campaign registration. Confirm `capabilities.calls` on `GET /numbers/{phone_number}`.
 
-Every call executes a TwiML document. Supported verbs include `<Say>`, `<Play>`, `<Pause>`, `<Gather>` (keypad input), `<Dial>` (to a phone number), `<Record>`, `<Redirect>`, `<Reject>`, and `<Hangup>`.
+Every call runs an XML document of call instructions. Supported verbs include `<Say>`, `<Play>`, `<Pause>`, `<Gather>` (keypad input), `<Dial>` (to a phone number), `<Record>`, `<Redirect>`, `<Reject>`, and `<Hangup>`.
 
 ## Outbound calls
 
@@ -56,13 +56,13 @@ Every call executes a TwiML document. Supported verbs include `<Say>`, `<Play>`,
 
     - `{"status": "canceled"}` cancels an unanswered call.
     - `{"status": "completed"}` hangs up a call in any state.
-    - `{"twiml": "..."}` or `{"url": "https://..."}` redirects a live call to new TwiML instructions.
+    - `{"twiml": "..."}` or `{"url": "https://..."}` redirects a live call to new call instructions.
   </Step>
 </Steps>
 
 ## Receive a call
 
-Set `voice_url` on a number you own. Whenever someone calls that number, Sendblue requests your URL and executes the TwiML you return:
+Set `voice_url` on a number you own. Whenever someone calls that number, Sendblue requests your URL and runs the call instructions you return:
 
 ```bash
 curl -X PATCH https://omni-api.sendblue.com/numbers/%2B14155550100 \
@@ -75,7 +75,7 @@ curl -X PATCH https://omni-api.sendblue.com/numbers/%2B14155550100 \
   }'
 ```
 
-Respond from your `voice_url` with TwiML:
+Respond from your `voice_url` with XML call instructions:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -89,6 +89,6 @@ Respond from your `voice_url` with TwiML:
 - Set `status_callback` on the number to receive status updates for incoming calls.
 - Incoming calls appear in `GET /calls` with `direction: "inbound"`. Child legs created by `<Dial>` have `direction: "outbound_dial"` and link back via `parent_call_id`.
 
-<Info title="TwiML & callback request format">
+<Info title="Instruction & callback request format">
   Requests sent to your `voice_url`, `voice_fallback_url`, `url`, and `status_callback` endpoints use Twilio's form-encoded parameters (`CallSid`, `From`, `To`, `CallStatus`) signed with `X-Twilio-Signature`—not the signed JSON format described in [Webhooks](/webhooks).
 </Info>
