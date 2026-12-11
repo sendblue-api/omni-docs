@@ -89,9 +89,22 @@ def sanitize_sids(node, seen=None):
                 sanitize_sids(v, seen)
 
 
+def neutral_markup(prose):
+    """Call the call and reply markup XML, not by Twilio's product name (TwiML).
+
+    Field names such as `twiml` are inline code and stay as they are.
+    """
+    prose = re.sub(r"\b([Aa]) TwiML (?=`<)", r"\1n ", prose)  # a TwiML `<Enqueue>` -> an `<Enqueue>`
+    prose = re.sub(r"\bTwiML (?=`<)", "", prose)
+    prose = re.sub(r"\bin TwiML\b", "in call instructions", prose)
+    prose = re.sub(r"\bTwiML(?=\s+(?:and\s+status\s+)?requests?\b)", "instruction", prose)
+    prose = re.sub(r"\b([Aa]) TwiML\b", r"\1n XML", prose)
+    return re.sub(r"\bTwiML\b", "XML", prose)
+
+
 def brand_prose(text):
     """Use the public brand in prose, preserving inline code and URLs."""
-    parts = re.split(r"(`[^`]*`|https?://[^\s)]+)", text)
+    parts = re.split(r"(`[^`]*`|https?://[^\s)]+)", neutral_markup(text))
     for i in range(0, len(parts), 2):
         prose = parts[i].replace("Sendblue Omni", "Sendblue")
         prose = re.sub(r"\ban Omni\b", "a Sendblue", prose)

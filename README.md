@@ -27,7 +27,7 @@ The `Sync API reference` workflow (`.github/workflows/sync-reference.yml`) runs 
 1. Add the repository secret `OMNI_READ_TOKEN` — a fine-grained PAT with read-only **Contents** access to `sendblue-api/omni`.
 2. In **Settings → Actions → General**, enable **Allow GitHub Actions to create and approve pull requests**.
 
-The generator uses Sendblue in public description prose while preserving technical identifiers, URLs, and titles. Other reference wording comes from Omni's contract; edit `contracts/native/openapi.yaml` in Omni to change it. Sidebar labels and placement belong in `scripts/reference_navigation.yaml`. The generator applies these labels with `x-mint.metadata.sidebarTitle` and updates only the API reference tab's groups in `docs.json`. It preserves the source summaries, tags, and generated URLs.
+The generator uses Sendblue in public description prose while preserving technical identifiers, URLs, and titles. It also calls the voice markup XML or call instructions rather than TwiML, Twilio's product name; field names such as `twiml` stay as they are. Other reference wording comes from Omni's contract; edit `contracts/native/openapi.yaml` in Omni to change it. Sidebar labels and placement belong in `scripts/reference_navigation.yaml`. The generator applies these labels with `x-mint.metadata.sidebarTitle` and updates only the API reference tab's groups in `docs.json`. It preserves the source summaries, tags, and generated URLs.
 
 The catalog places every live endpoint and the outbound webhook. When Omni adds an endpoint the catalog doesn't list yet, the sync still runs: the endpoint is published under **Other → Uncategorized**, titled from its contract summary, and the sync pull request names it so it can be placed deliberately. `scripts/check_reference.py` prints a warning for each one until it is placed. A catalog entry listed twice, or one for an endpoint Omni removed, still fails the sync. Run the generator after editing the catalog, and commit both `api-reference/openapi.yaml` and `docs.json`. The checker verifies exhaustive navigation and detects stale labels; do not edit generated groups by hand.
 
@@ -48,6 +48,7 @@ python3 scripts/check_reference.py
 
 - Document only what is live. Leave out planned behaviour, or state plainly when something is not available yet.
 - Base all behaviour on Omni's contract and docs. Never describe undocumented or unverified behaviour.
+- Call the voice markup XML call instructions, not TwiML (Twilio's product name). Twilio-compatible wire details such as `X-Twilio-Signature` and the `twiml` field keep their names.
 - Internal progress trackers do not belong in this repository.
 
 ## Guide organization

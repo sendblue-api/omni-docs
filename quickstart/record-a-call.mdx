@@ -59,8 +59,8 @@ description: Record outbound, inbound, or live calls, pause and stop recordings,
     This endpoint returns `409 conflict` if the call isn't in progress or already has an active recording, and `402 insufficient_funds` if your balance can't cover the maximum remaining duration. Retrying with the same `Idempotency-Key` returns the original recording.
   </Tab>
 
-  <Tab title="With TwiML <Record>">
-    To record an incoming call—or just one segment of a call—use the `<Record>` verb in your TwiML:
+  <Tab title="With the <Record> verb">
+    To record an incoming call—or just one segment of a call—use the `<Record>` verb in your call instructions:
 
     ```xml
     <?xml version="1.0" encoding="UTF-8"?>
