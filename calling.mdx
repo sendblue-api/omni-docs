@@ -4,11 +4,14 @@ sidebarTitle: Overview
 description: Place, receive, control, and record US phone calls with XML call instructions, plus conferences, queues, and live media.
 ---
 
-Place and receive US phone calls on numbers you own in Sendblue. Purchased US numbers support voice immediately—no 10DLC campaign registration required. Calls run XML call instructions (inline or hosted at your URL), support live redirection, recording, conferences, queues, and live media streams, and emit signed `call.updated` and `call.completed` webhooks.
+Place and receive US phone calls on numbers you own in Sendblue. For an existing iMessage or A2P SMS line, use [Advanced call routing](/quickstart/advanced-call-routing) to choose incoming routes, caller IDs and Voice API access. Calls run XML call instructions (inline or hosted at your URL), support live redirection, recording, conferences, queues, and live media streams, and emit signed `call.updated` and `call.completed` webhooks.
 
 ## Guides
 
 <CardGroup cols={2}>
+  <Card title="Advanced call routing" icon="route" href="/quickstart/advanced-call-routing" arrow="true">
+    Forward calls, ring a team, rotate agents, build a phone menu or connect a queue or voice agent.
+  </Card>
   <Card title="Place and receive a call" icon="phone-outgoing" href="/quickstart/calls" arrow="true">
     Start outbound calls with XML call instructions, control active calls, and configure inbound `voice_url` routing.
   </Card>
@@ -23,7 +26,7 @@ Place and receive US phone calls on numbers you own in Sendblue. Purchased US nu
   </Card>
 </CardGroup>
 
-## How it works
+## Use a voice number purchased through the API
 
 <Steps>
   <Step title="Buy a US number">
@@ -41,7 +44,7 @@ Place and receive US phone calls on numbers you own in Sendblue. Purchased US nu
 
 | Capability | Details |
 | --- | --- |
-| **Voice readiness** | Active immediately after number purchase—no 10DLC registration needed. |
+| **Voice readiness** | Check `capabilities.calls` for a purchased voice number. For existing workspace lines, [check activation and API access](/quickstart/advanced-call-routing#configure-one-line). |
 | **Supported verbs** | `<Say>`, `<Play>`, `<Pause>`, `<Gather>` (keypad), `<Dial>`, `<Record>`, `<Redirect>`, `<Reject>`, and `<Hangup>`; `<Dial><Conference>`, `<Enqueue>`, `<Dial><Queue>`, and `<Leave>` for conferences and queues; `<Start>` with `<Stream>`, `<Siprec>`, or `<Transcription>` for live media. |
 | **Call limits** | Ring timeout `5`–`120` s (default `60` s); max answered duration `30`–`14,400` s (default `14,400` s). |
 | **Recordings** | `mono` or `dual` channels; `inbound`, `outbound`, or `both` tracks; start live with `POST /calls/{call_id}/recordings`; pause, resume, or stop with `PATCH /recordings/{recording_id}`; authenticated `wav` or `mp3` downloads. |

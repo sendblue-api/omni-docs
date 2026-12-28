@@ -3,7 +3,11 @@ title: Place and receive a call
 description: Run outbound and inbound US phone calls with inline or URL-hosted XML call instructions.
 ---
 
-Calls are US phone calls. Any US number you purchase can place and receive calls right away—voice requires no 10DLC campaign registration. Confirm `capabilities.calls` on `GET /numbers/{phone_number}`.
+For a US number purchased through the API, confirm `capabilities.calls` on `GET /numbers/{phone_number}`. Voice calls do not require a 10DLC campaign.
+
+<Note>
+  Using an existing iMessage or A2P SMS line in the Beta Dashboard? Start with [Advanced call routing](/quickstart/advanced-call-routing) to enable API calls and choose how the line handles incoming calls.
+</Note>
 
 Every call runs an XML document of call instructions. Supported verbs include `<Say>`, `<Play>`, `<Pause>`, `<Gather>` (keypad input), `<Dial>` (to a phone number), `<Record>`, `<Redirect>`, `<Reject>`, and `<Hangup>`.
 
