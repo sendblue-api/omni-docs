@@ -14,6 +14,7 @@ concurrency: sync-reference
 jobs:
   sync:
     if: github.ref == 'refs/heads/main'
+    environment: reference-sync
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -22,17 +23,25 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Fetch only the contract at one revision
+      - name: Check out the contract with the read-only deploy key
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: sendblue-api/omni
+          ref: main
+          ssh-key: ${{ secrets.OMNI_READ_SSH_KEY }}
+          persist-credentials: false
+          path: .contract-source
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /contracts/native/openapi.yaml
+          show-progress: false
+      - name: Isolate the input and remove the private checkout
         id: contract
-        env:
-          GH_TOKEN: ${{ secrets.OMNI_READ_TOKEN }}
         run: |
-          sha=$(gh api repos/sendblue-api/omni/commits/main --jq .sha)
-          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
-          gh api -H "Accept: application/vnd.github.raw+json" \
-            "repos/sendblue-api/omni/contents/contracts/native/openapi.yaml?ref=$sha" \
-            > "$RUNNER_TEMP/contract.yaml"
-          echo "sha=${sha:0:12}" >> "$GITHUB_OUTPUT"
+          trap 'rm -rf .contract-source' EXIT
+          source_file=.contract-source/contracts/native/openapi.yaml
+          [[ -f "$source_file" && ! -L "$source_file" ]]
+          mv "$source_file" "$RUNNER_TEMP/contract.yaml"
+          echo "sha=$(git -C .contract-source rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
       - name: Generate and check before publishing anything
         id: build
         run: |
