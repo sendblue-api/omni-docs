@@ -3,11 +3,9 @@ title: Register an RCS brand and agent
 description: Register your business and a branded RCS agent in Sendblue, test it on invited phones, then submit it for carrier vetting and launch.
 ---
 
-RCS (Rich Communication Services) lets you text from a branded business sender called an **RCS agent**. On phones and mobile networks that support RCS, the conversation can display your business name, logo, banner, description, and contact links. Sendblue reports delivery and read status when it receives those updates. Send to a US number in the form `+1` followed by 10 digits. While testing, send only to a phone that has accepted your invitation. Sendblue never falls back to SMS. If the carrier refuses the send, it can report `failed` with `carrier_rejected` or `carrier_delivery_failed`. If Sendblue cannot confirm an outcome, it can report `unknown`. Sendblue releases a hold that is still open when the message fails or becomes unknown.
+Register a **brand** (your legal business) and an **agent** (the sender customers see). A workspace admin can start in **Settings → RCS** in the Beta Dashboard or [use the API](#set-up-with-the-api).
 
-Register a **brand** (your legal business) and an **agent** (the branded sender your customers will see). Invite test phones and use the API to send them test messages. To start in the Beta Dashboard, a workspace admin can create the workspace's Sendblue API account in **Settings > RCS** and fund its wallet. The first brand enrolls the account for RCS registration. To message the public, submit the agent for carrier vetting and launch through the API (see [Go live](#go-live)).
-
-Sendblue's carrier partner is Telnyx. Telnyx handles brand and agent registration, test invitations, and agent review. Mobile networks such as T-Mobile and AT&T connect recipients' phones. The test-phone restriction is explained below.
+Invite test phones and use the API to send text, [rich cards and carousels](/quickstart/rcs-cards) to accepted devices. After [vetting and launch](#go-live), a live sender can also appear in [Conversations](/rcs#send-in-the-beta-dashboard).
 
 <Warning>
   You can't edit or delete a submitted brand or agent in the Dashboard or API. Register a new one to correct the details. Accepted submissions count toward your [limits](#limits), including entries that later fail or are rejected. Check [Before you submit](#before-you-submit) first.
@@ -15,11 +13,13 @@ Sendblue's carrier partner is Telnyx. Telnyx handles brand and agent registratio
 
 ## Fees
 
-Brand registration, agent registration, and test-phone invitations are free. Your company still needs one paid wallet top-up or automatic refill before registering its first brand. Each outbound test message uses your account's RCS message rate, which is $0.022 by default. Sendblue holds the price when it accepts a send and charges it when the carrier confirms the send. Inbound RCS messages and the automatic HELP reply are free.
+Your company needs a successful wallet payment or automatic refill before its first brand registration. Test messages use the same [billing rules](/rcs#statuses-and-billing) as customer messages.
 
-Read your workspace's vetting, carrier approval, and monthly quotes in `GET /prices?include=rcs` after the first brand enrolls the account. The response includes assigned rates available for the account. A vetting order holds its one-time quote when you place it, and the quote is charged when the carrier accepts the submission. A launch order holds its separate carrier approval quote. The quote is charged only on a qualifying carrier approval; it stays held while the outcome is pending and is released in the cases listed under [Go live](#go-live), and the order locks in the monthly rate. The first monthly period is due when Sendblue records that the carrier accepted the launch, which can be before the agent can message the public. Make sure your balance covers the applicable holds and charges. Outbound messages are billed separately.
+After the first brand enrolls the account, review your account's quotes in **Review fees and orders** or `GET /prices?include=rcs` before submitting a paid request.
 
-At the time of writing, the default quotes are 100 US dollars for vetting, 500 US dollars for network approval, and 100 US dollars for each month. The quotes in `GET /prices?include=rcs` for your account are the source of truth. With those quotes, the total for vetting, network approval, and the first month is 700 US dollars (100 + 500 + 100) if the 500-dollar approval hold is charged, or 200 US dollars (100 + 100) if that hold is released. You may still need to cover the 500-dollar hold while the first monthly charge is due. Test sends are billed separately.
+- **Vetting** places a hold when you submit. Sendblue charges it when the carrier accepts the submission.
+- **Launch** reserves a separate approval fee and locks in the monthly rate. A qualifying network approval triggers the approval charge. See [Go live](#go-live) for release conditions.
+- **Monthly billing** begins when Sendblue records that the carrier accepted the launch. The first month can be due while the approval hold is still pending.
 
 ## Prerequisites
 
@@ -27,7 +27,7 @@ At the time of writing, the default quotes are 100 US dollars for vetting, 500 U
 - A US business with an Employer Identification Number (EIN).
 - **API credentials:** To register through the API, use a server-side credential with `brands:write` and `brands:read` for brands, and `campaigns:write` and `campaigns:read` for agents and test phones. Sending a test message needs `messages:send`, and reading its status needs `messages:read`. See [Get a server-side API key](/quickstart/setup#2-get-a-server-side-api-key). The Dashboard uses its own registration key for the steps in **Settings > RCS**. Vetting and launch orders need `campaigns:write`, reading their prices needs `prices:read`, and reading the monthly fee needs `campaigns:read`.
 - The named contact, logo and banner images, brand color, and web pages listed in [Before you submit](#before-you-submit).
-- A test phone with a US number that can receive RCS. The carrier does not accept T-Mobile or AT&T numbers as test devices; invite a US number on another mobile network, and have the phone's owner accept the invitation in their messaging app before sending (`test_devices` shows `accepted` once they have).
+- A US phone with RCS business messaging enabled. Some mobile networks do not support test invitations. Wait for the owner to accept the invitation in their messaging app.
 
 <Tip>
   Subscribe a [webhook endpoint](/webhooks) to `rcs.brand.updated` and `rcs.agent.updated` to receive registration status updates.
@@ -37,7 +37,7 @@ At the time of writing, the default quotes are 100 US dollars for vetting, 500 U
 
 Review these details before you submit. Each brand or agent Sendblue accepts for registration counts toward your [limits](#limits), even if it later fails or is rejected.
 
-- [ ] **Legal name and US EIN:** Use the legal business name and EIN from your IRS records. Enter the EIN as nine digits or in the form `12-3456789`. Sendblue passes these details to Telnyx without a separate manual review.
+- [ ] **Legal name and US EIN:** Use the legal business name and EIN from your IRS records. Enter the EIN as nine digits or in the form `12-3456789`. Sendblue submits these details for verification as entered.
 - [ ] **Named contact with a work email:** Use a real person's first name, last name, phone number, and personal email at your business domain (for example `ada@example.com`). The carrier refuses shared mailboxes (`support@`, `info@`) and free email providers (`gmail.com`, `yahoo.com`).
 - [ ] **Logo image (`logo_url`):** Publicly reachable over `https://` with no sign-in, PNG or JPEG, **224 × 224 pixels**, at most **50 KB**.
 - [ ] **Banner image (`hero_url`):** Publicly reachable over `https://` with no sign-in, PNG or JPEG, **1440 × 448 pixels**, at most **200 KB**.
@@ -79,13 +79,13 @@ In the Sendblue [Beta Dashboard](https://beta.sendblue.com), open **Settings > R
   </Step>
 
   <Step title="Invite a test phone">
-    On the agent's page, under **Test phones**, enter a US phone number (for example `+14155550100`) and click **Invite**. The carrier does not accept T-Mobile or AT&T numbers as test devices, so use a US number on another mobile network.
+    On the agent's page, under **Test phones**, enter a US phone number (for example `+14155550100`) and click **Invite**. If the network does not support test invitations, try another eligible phone.
 
     While the invitation shows **Invitation pending**, ask the phone's owner to look for and accept the invitation in their messaging app. Wait for **Accepted** before sending. If they decline or the invitation never arrives, choose **Withdraw** to remove it and then invite the number again. If the Dashboard says withdrawal is still in progress, try again later.
   </Step>
 </Steps>
 
-After a test phone shows **Accepted** and the agent shows **Testing**, copy the **Agent ID** from the agent page. Sending a test message requires the API. Get a [server-side API key](/quickstart/setup#2-get-a-server-side-api-key), then follow [Send a message](/rcs#send-a-message). Use a new `Idempotency-Key` for each new message. A key must have 1–128 visible ASCII characters. If you retry the same send with identical details, reuse its original key. Save a screen recording of the phone showing the agent's START, STOP, and HELP replies if you plan to apply for launch later. In **Settings > RCS**, open your agent and choose **Review fees and orders** to see the applicable prices and submit vetting and launch. You can also use the API; see [Go live](#go-live).
+After a test phone shows **Accepted** and the agent shows **Testing**, copy the **Agent ID** from the agent page. While the agent is testing, send through the API. Only live, approved senders appear in the Conversations picker. Get a [server-side API key](/quickstart/setup#2-get-a-server-side-api-key), then follow [Send a message](/rcs#send-a-message). Use a new `Idempotency-Key` for each new message. A key must have 1–128 visible ASCII characters. If you retry the same send with identical details, reuse its original key. Save a screen recording of the phone showing the agent's START, STOP, and HELP replies if you plan to apply for launch later. In **Settings > RCS**, open your agent and choose **Review fees and orders** to see the applicable prices and submit vetting and launch. You can also use the API; see [Go live](#go-live).
 
 ## Brand field values
 
@@ -185,7 +185,7 @@ Open a terminal and set `SENDBLUE_KEY_ID` and `SENDBLUE_KEY_SECRET` as shown in 
   </Step>
 
   <Step title="Invite a test phone">
-    While the agent is `testing`, it can message test phones whose owners accepted its invitation via [`POST /rcs/agents/{agent_id}/test_devices`](/api-reference/messages/invite-a-handset-to-test-an-rcs-agent-before-launch). The carrier does not accept T-Mobile or AT&T numbers as test devices; the phone's owner must accept the invitation in their messaging app before the agent can message it, and `test_devices` shows `accepted` once they have. Send only to accepted test phones.
+    While the agent is `testing`, it can message test phones whose owners accepted its invitation via [`POST /rcs/agents/{agent_id}/test_devices`](/api-reference/messages/invite-a-handset-to-test-an-rcs-agent-before-launch). Check for `accepted` in `test_devices` before messaging that number.
 
     ```bash
     curl https://omni-api.sendblue.com/rcs/agents/$AGENT_ID/test_devices \
@@ -207,7 +207,7 @@ Open a terminal and set `SENDBLUE_KEY_ID` and `SENDBLUE_KEY_SECRET` as shown in 
   </Step>
 
   <Step title="Send your first message">
-    With an accepted test device, send as described in [RCS business messaging](/rcs):
+    Use an accepted test phone for this text example. To test media, follow [Send an RCS rich card or carousel](/quickstart/rcs-cards).
 
     ```bash
     curl https://omni-api.sendblue.com/rcs/messages \
@@ -309,7 +309,7 @@ To message the public, an agent goes through two paid steps: [carrier vetting](/
 
     Once your first brand has enrolled your account in RCS registration, `include=rcs` adds the assigned `rcs.agent.vetting`, `rcs.agent.carrier_approval`, and `rcs.agent.us.month` rates to the list. For vetting, use the `rcs.agent.vetting` amount as `expected_price_micro_usd`. For launch, use `rcs.agent.carrier_approval` as `expected_price_micro_usd` and `rcs.agent.us.month` as `expected_monthly_price_micro_usd`. Use `price.amount_micro_usd` for each amount. If a quote changes, read the prices again before submitting a new request.
 
-    The examples below use `VETTING_PRICE`, `APPROVAL_PRICE`, and `MONTHLY_PRICE` as set above. At the time of writing, the defaults are `100000000`, `500000000`, and `100000000` (100, 500, and 100 US dollars); the list is the source of truth for your account. A variable left empty means the list has no such rate for your account yet. A quote that has changed since answers `409` with `price_changed`, and a quote that is not available for your account answers `422` with `not_offered`. Neither takes a hold.
+    Use the returned values for `VETTING_PRICE`, `APPROVAL_PRICE` and `MONTHLY_PRICE`. If a required variable is empty, stop and check availability. On `409 price_changed`, fetch and review the new quote. A missing quote returns `422 not_offered`. Neither response takes a hold.
   </Step>
 
   <Step title="Submit the agent for vetting">
@@ -384,11 +384,11 @@ To message the public, an agent goes through two paid steps: [carrier vetting](/
 
     A `202` returns the order, as for vetting, with `kind: "launch"`. When the carrier takes the launch, its order reads `submitted`. Sendblue starts the monthly billing schedule from the recorded acceptance once the subscription worker enrolls it. See [The monthly agent fee](#the-monthly-agent-fee).
 
-    **The carrier approval fee (what normally happens).** It is held on your balance when the `202` is returned. A launch hold is charged when the carrier partner reports a qualifying T-Mobile or U.S. Cellular approval dated after the launch was sent, or when Sendblue confirms the fee from the carrier partner's records. The order's `carrier_fee` then reads `charged`. An agent has one launch: `sections.campaign` and `sections.testing` follow the carrier's review, and the agent reads `live` once the carrier makes it live.
+    **The carrier approval fee (what normally happens).** It is held on your balance when the `202` is returned. A launch hold is charged when a network reports a qualifying approval dated after the launch was sent, or when Sendblue confirms the fee from network records. The order's `carrier_fee` then reads `charged`. An agent has one launch: `sections.campaign` and `sections.testing` follow the carrier's review, and the agent reads `live` once the carrier makes it live.
 
     **Edge cases and exceptions**
 
-    - **Returned.** Sendblue releases the hold when a fee-charging network rejects the agent, or when the agent is rejected or fails, unless a qualifying approval was reported: that approval takes precedence and the fee is charged. When the carrier partner's acceptance doesn't report each network's decision, the hold is returned at acceptance and `carrier_fee` reads `unreported`. Sendblue can also settle a held fee from the carrier partner's records, charging or releasing it. It also releases the hold if a definite carrier validation refusal occurs or the order is closed before sending; the order then reads `refused`.
+    - **Returned.** Sendblue releases the hold when a fee-charging network rejects the agent, or when the agent is rejected or fails, unless a qualifying approval was reported: that approval takes precedence and the fee is charged. When the carrier partner's acceptance doesn't report each network's decision, the hold is returned at acceptance and `carrier_fee` reads `unreported`. Sendblue can also settle a held fee from network records, charging or releasing it. It also releases the hold if a definite carrier validation refusal occurs or the order is closed before sending; the order then reads `refused`.
     - **Not covered.** If your balance, your spending limit, or unpaid debt doesn't allow the hold, the request answers `402` `insufficient_funds`. Nothing is held and no order is created.
     - **Not confirmed.** When the carrier's answer doesn't say whether it took the launch, the order reads `in_review` with `failure_code` `confirming_with_carrier`. The hold stays and nothing is sent again. If Sendblue confirms that the partner took an otherwise unconfirmed launch, the approval hold remains open while Sendblue determines its outcome. If it did not, the order reads `refused` and the hold is released.
     - **Pending.** A pending decision keeps the fee held, with no time limit. A rejected section does not release it.

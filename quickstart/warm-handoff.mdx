@@ -136,7 +136,7 @@ ROOM="support-4821"   # any unique name for this conversation, 1 to 128 characte
 
 ## Callback events
 
-`status_callback` and `conference_status_callback` are per-request URLs that use Twilio's form-encoded parameters signed with `X-Twilio-Signature`—not the signed JSON format described in [Webhooks](/webhooks):
+`status_callback` and `conference_status_callback` receive signed form data. Registered [webhooks](/webhooks) use a separate JSON signature.
 
 - **Call leg events (`status_callback`):** `initiated`, `ringing`, `answered`, `completed`
 - **Conference events (`conference_status_callback`):** conference `start` and `end`, plus per-participant `join`, `leave`, and `hold` updates

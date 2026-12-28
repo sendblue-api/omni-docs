@@ -61,6 +61,8 @@
     endpoints:
     - endpoint: POST /rcs/messages
       title: Send RCS message
+    - endpoint: GET /rcs/messages
+      title: Read RCS conversation
     - endpoint: GET /rcs/messages/{message_id}
       title: Get RCS message
     - endpoint: POST /rcs/brands
@@ -73,6 +75,8 @@
       title: Register RCS agent
     - endpoint: GET /rcs/agents
       title: List RCS agents
+    - endpoint: GET /rcs/connected_agents
+      title: List connected RCS senders
     - endpoint: GET /rcs/agents/{agent_id}
       title: Get RCS agent
     - endpoint: POST /rcs/agents/{agent_id}/test_devices

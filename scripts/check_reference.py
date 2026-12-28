@@ -12,6 +12,7 @@ import re
 import sys
 
 import yaml
+from build_reference import rcs_examples
 from reference_navigation import build_navigation, operations, uncatalogued
 import check_wallet_docs
 
@@ -23,9 +24,21 @@ for marker in ("x-status", "x-auth", "x-permission"):
         errors.append(f"api-reference/openapi.yaml contains {marker}: regenerate it with scripts/build_reference.py")
 # Prevent hex AC/SK placeholder SIDs from triggering GitHub Push Protection.
 SID_PATTERN = re.compile(r"\b(?:AC|SK)[0-9a-fA-F]{32}\b")
-for path in [ROOT / "api-reference" / "openapi.yaml", *sorted(ROOT.rglob("*.mdx"))]:
-    if SID_PATTERN.search(path.read_text()):
+PRIVATE_COPY = re.compile(
+    r"\b(?:telnyx|twilio|t-mobile|at&(?:amp;)?t|verizon|u\.?s\.? cellular|the campaign registry|"
+    r"stripe|sinch|vonage|plivo|messagebird|commas)\b|"
+    r"\$\s*\d|\bUSD\s+\d|\b\d+(?:\.\d+)?\s+(?:US )?(?:dollars?|cents?|USD)\b|"
+    r"""\b(?:amount|amount_micro_usd|price_micro_usd|expected_price_micro_usd|price|unit_price)["']?\s*:\s*["']?\d""",
+    re.I,
+)
+for path in [ROOT / "docs.json", *sorted((ROOT / "api-reference").rglob("*.yaml")), *sorted(ROOT.rglob("*.mdx"))]:
+    text = path.read_text()
+    if SID_PATTERN.search(text):
         errors.append(f"{path.relative_to(ROOT)} contains a 32-hex AC/SK placeholder SID; use non-hex x placeholders")
+    # Shell positional arguments in code samples are not prices.
+    text = re.sub(r'(?<=[@-])\$\d(?=[;"])', '', text)
+    if PRIVATE_COPY.search(text):
+        errors.append(f"{path.relative_to(ROOT)} includes a provider name or fixed monetary amount")
 
 
 def pages(node):
@@ -41,6 +54,9 @@ def pages(node):
 
 config = json.loads((ROOT / "docs.json").read_text())
 parsed = yaml.safe_load(spec)
+rcs_send = parsed["paths"]["/rcs/messages"]["post"]["requestBody"]["content"]["application/json"]
+if rcs_send.get("examples") != rcs_examples():
+    errors.append("RCS guide and reference examples differ. Regenerate the reference.")
 if parsed.get("servers") != [{"url": "https://omni-api.sendblue.com", "description": "Production"}]:
     errors.append("Public API examples must use the Omni production origin")
 available = operations(parsed)

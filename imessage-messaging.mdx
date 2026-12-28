@@ -80,7 +80,7 @@ Example `message.delivered` event:
     "body": "Your order has shipped.",
     "media_urls": [],
     "segments": null,
-    "price": { "amount_micro_usd": 10000, "currency": "USD" },
+    "price": null,
     "error_code": null,
     "status_callback": null,
     "channel": "imessage",
@@ -91,7 +91,7 @@ Example `message.delivered` event:
 }
 ```
 
-*(The price above is illustrative.)* Because `data` is a snapshot taken at the transition, `price` can be `null` on a `message.sent` event for fallback lines (where billing settles after `sent`); fetch the message directly to read the settled price.
+Because `data` is a snapshot taken at the transition, `price` can be `null` on a `message.sent` event for fallback lines (where billing settles after `sent`); fetch the message directly to read the settled price.
 
 Example `message.received` event:
 

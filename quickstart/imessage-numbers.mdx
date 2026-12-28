@@ -36,7 +36,6 @@ iMessage numbers are provisioned by Sendblue rather than purchased instantaneous
       "quantity": 1,
       "area_code": "415",
       "note": "San Francisco preferred",
-      "price": "15.00",
       "status": "pending",
       "phone_numbers": [],
       "reason": null,
@@ -46,7 +45,7 @@ iMessage numbers are provisioned by Sendblue rather than purchased instantaneous
     ```
 
     - `quantity` accepts `1` to `100`. `area_code` and `note` are optional preferences.
-    - `price` is the total USD quote string for the requested quantity at your rate when submitted (the value above is illustrative).
+    - `price` is the total USD quote string for the requested quantity at your rate when submitted (omitted from the example).
     - Required permissions: `number_orders:create` to create, `number_orders:read` to inspect/list, and `number_orders:cancel` to cancel.
 
     <Note>

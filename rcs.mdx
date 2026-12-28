@@ -1,43 +1,50 @@
 ---
 title: RCS business messaging
 sidebarTitle: Overview
-description: Send branded RCS text from your business's agent, receive replies, and track delivery and read receipts.
+description: Send branded text, rich cards and swipeable carousels from the API or Beta Dashboard. Track delivery and receive quick replies.
 ---
 
-RCS (Rich Communication Services) lets you text from a branded business sender called an **RCS agent**. On phones and mobile networks that support RCS, the conversation can display your business name, logo, banner, description, and contact links. Sendblue reports delivery and read status when it receives those updates. Send to a US number in the form `+1` followed by 10 digits. While testing, send only to a phone that has accepted your invitation. Sendblue never falls back to SMS. If the carrier refuses the send, it can report `failed` with `carrier_rejected` or `carrier_delivery_failed`. If Sendblue cannot confirm an outcome, it can report `unknown`. Sendblue releases a hold that is still open when the message fails or becomes unknown.
-
-<Note>
-  **New to RCS? Start with [Register an RCS brand and agent](/quickstart/register-rcs).** You register your own brand and agent—with no request to Sendblue—in the Dashboard or through the API. The guide walks you through registration, testing, vetting, and launch, and the costs of each.
-</Note>
+An **RCS agent** is the business sender your customer sees in their messaging app. Use it to send a text, invite someone to an event with a [rich card](/quickstart/rcs-cards#send-one-card), or let them browse a [carousel](/quickstart/rcs-cards#send-a-carousel).
 
 ## How it works
 
-<Steps>
-  <Step title="Register your brand and agent">
-    An RCS agent is your branded sender: a display name, logo, banner image, description, and contact details. You [register your business and the agent](/quickstart/register-rcs), and Sendblue registers them with our carrier partner (referred to below as **the carrier**).
-  </Step>
-  <Step title="Test on invited phones">
-    While the agent is `testing`, it can message phones you invite as test devices, once each owner accepts the invitation in their messaging app. To message the public, it then goes through carrier vetting and launch ([Go live](/quickstart/register-rcs#go-live)).
-  </Step>
-  <Step title="Send messages">
-    Call [`POST /rcs/messages`](/api-reference/messages/send-branded-rcs-text-using-an-enrolled-agent) with the `agent_id`, a US recipient, and the text.
-  </Step>
-  <Step title="Track delivery and replies">
-    Register a [webhook endpoint](/webhooks) for the `rcs.message.*` events, or fetch a message with [`GET /rcs/messages/{message_id}`](/api-reference/messages/read-one-incoming-or-outgoing-rcs-message).
-  </Step>
-</Steps>
+1. [Register your brand and agent](/quickstart/register-rcs) in the Beta Dashboard or through the API.
+2. Invite a US test phone. After the owner accepts, use the API to test while the agent is in `testing`.
+3. [Submit for vetting and launch](/quickstart/register-rcs#go-live). Wait for `live` before messaging customers.
+4. Send through [Conversations](#send-in-the-beta-dashboard) or the [API](#send-a-message). Track delivery and replies through [webhooks](#webhooks).
 
 ## At a glance
 
-| Capability | Details |
+| Format | Request to `POST /rcs/messages` |
 | --- | --- |
-| **Sender** | Your branded sender is identified by `agent_id`. |
-| **Recipients** | US numbers in E.164 form (`+1` followed by 10 digits, such as `+14155550101`) on phones and mobile networks that support RCS. |
-| **Content** | Up to 160 UTF-8 bytes (up to 160 plain ASCII characters, or fewer with multibyte characters such as accented letters or emoji). The send endpoint accepts plain text. |
-| **Fallback** | None. Check `status` and `failure` for the outcome. |
-| **Receipts** | `sent`, `delivered`, and `read`. |
-| **Replies** | Inbound texts arrive as `rcs.message.received` events. |
-| **Billing** | One fixed price per outbound message (0.022 US dollars by default; see [Fees](/quickstart/register-rcs#fees)), held when accepted and charged once the carrier confirms it was sent. Sendblue doesn't charge for inbound RCS messages or its automatic HELP reply. The carrier handles STOP and START responses. |
+| Text | `body` with up to 160 UTF-8 bytes. Accented characters and emoji may take multiple bytes. |
+| Rich card | `cards` with one item containing a title and an image or video. |
+| Carousel | `cards` with 2–10 items in display order. |
+
+Each card can include a description and up to four website, call or quick reply buttons. Choose exactly one of `body` or `cards`. See [examples and limits](/quickstart/rcs-cards).
+
+Send to an RCS-capable US number in the form `+1` followed by ten digits. **RCS has no SMS fallback.** Check [message status](#statuses-and-billing) to see whether delivery succeeded.
+
+## Send in the Beta Dashboard
+
+Open a contact in **Conversations** and select the sending line next to **Send**. Choose **RCS**, then select a business sender. This option appears only when your workspace has an eligible, live sender and you have permission to send.
+
+- For a text, enter your message in the composer.
+- For a card, select **Rich card**, enter a public image or video URL and a title, then add buttons as needed. Select **Add card** to create a carousel. Check the preview and order before sending.
+- Delivery status and quick replies appear in the same thread as iMessage and SMS. The inbox preview identifies the channel. Use **Unresponded** to find replies that need attention.
+
+Manage registrations, test phones and launch requests in **Settings → RCS**.
+
+## Find your sender
+
+Copy the **Agent ID** from **Settings → RCS** or list senders with an API key that has `campaigns:read`.
+
+| Source | API |
+| --- | --- |
+| Agents registered through Sendblue | [`GET /rcs/agents`](/api-reference/messages/list-rcs-agents) returns registered agents and their status. |
+| Senders connected outside registration | [`GET /rcs/connected_agents`](/api-reference/messages/list-enabled-rcs-senders-connected-outside-registration) returns enabled sender IDs. Confirm launch status with the team that connected the sender. |
+
+Use the returned `id` as `agent_id`. Both lists support [pagination](/pagination). A connected sender may still be restricted to accepted test phones.
 
 ## Send a message
 
@@ -48,7 +55,9 @@ RCS (Rich Communication Services) lets you text from a branded business sender c
 - Available balance to cover the message hold when accepted.
 
 <Steps>
-  <Step title="Send the text">
+  <Step title="Choose a format">
+    This example sends a text through [`POST /rcs/messages`](/api-reference/messages/send-rcs-text-a-rich-card-or-a-carousel-using-an-enrolled-agent). For interactive content, use the [rich card and carousel examples](/quickstart/rcs-cards).
+
     Replace the example `agent_id` and `to` with your own. Use a new `Idempotency-Key` for a new message, and reuse the same key and request details when retrying that message.
 
     ```bash
@@ -95,7 +104,11 @@ RCS (Rich Communication Services) lets you text from a branded business sender c
   </Step>
 </Steps>
 
+To read the thread, use [`GET /rcs/messages` with `agent_id` and `number`](/quickstart/rcs-cards#read-a-conversation).
+
 ## Statuses and billing
+
+Sendblue reserves one outbound text or rich-message charge from the wallet when it accepts the request. A standalone card and a whole carousel each count as **one rich message**. The same rules apply to test sends.
 
 | `status` | Meaning |
 | --- | --- |
@@ -121,6 +134,8 @@ Register these event types on a [webhook endpoint](/webhooks):
 | `rcs.message.failed` | The message failed or its outcome could not be confirmed. |
 | `rcs.message.received` | The recipient replied. |
 
+For a card or carousel, `data.cards` preserves the content. A suggested reply arrives as `rcs.message.received` with the button label in `data.body`, the action ID in `data.quick_reply.id` and the original message ID in `data.quick_reply.in_reply_to`. See a [complete reply event](/quickstart/rcs-cards#match-a-quick-reply).
+
 Each event's `data` is the message as `GET /rcs/messages/{message_id}` returns it. For a reply, `inbound` is `true`, `status` is `received`, and `number` is the sender's phone number.
 
 ## Opt-outs and keywords
@@ -139,10 +154,10 @@ The keyword message itself still arrives as an `rcs.message.received` event. An 
 
 | Response | Cause |
 | --- | --- |
-| `400 invalid_request` | The text is blank, exceeds 160 UTF-8 bytes, uses unsupported control characters, or the recipient is outside the US number format. The error can also identify a malformed request or missing idempotency key. |
+| `400 invalid_request` | Check the US recipient, idempotency key, text length and [card limits](/quickstart/rcs-cards#card-and-button-limits). Supply either `body` or `cards`. |
 | `402 insufficient_funds` | Your balance, your spending limit, or unpaid debt doesn't cover the message. |
 | `404 not_found` | The agent ID does not identify a configured sender in your account, or the sender has not finished registering. |
 | `409 idempotency_conflict` | The `Idempotency-Key` was already used for a different request. |
 | `422 unprocessable` | Check `details.reason`: `recipient_opted_out` (the recipient opted out), `rcs_agent_disabled` (the sender is disabled), or `rcs_price_missing` (your account has no RCS message price). |
 
-See [Errors](/errors) for the full error format.
+A queued message can still fail device or media checks. See [troubleshooting](/quickstart/rcs-cards#troubleshoot-a-send) and the [error format](/errors).

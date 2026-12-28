@@ -46,8 +46,8 @@ CREDENTIALS = {
     "admin": "a signed-in administrator",
 }
 DESCRIPTION = """\
-The Sendblue API: messages, numbers, calls, recordings, media, 10DLC
-registration, billing and webhooks for US messaging and calling.
+The Sendblue API covers messages, numbers, calls, recordings, media, 10DLC
+registration, [RCS business messaging](/rcs), billing and webhooks.
 
 Operations on this page are live unless their description says otherwise,
 and each description explains any account, pricing, or rollout requirements.
@@ -59,7 +59,7 @@ host with no version prefix. See the guides for [authentication](/authentication
 
 # The contract explains unavailable members in its own vocabulary; say it plainly.
 MARKER = re.compile(r"\b(is|are) marked `x-status: planned`\s+in `\w+`")
-# GitHub Push Protection flags AC/SK + 32 hex chars as Twilio credentials in public repos.
+# GitHub Push Protection flags AC/SK + 32 hex chars as credentials in public repos.
 PLACEHOLDER_SID = re.compile(r"\b(AC|SK)[0-9a-fA-F]{32}\b")
 
 
@@ -90,7 +90,7 @@ def sanitize_sids(node, seen=None):
 
 
 def neutral_markup(prose):
-    """Call the call and reply markup XML, not by Twilio's product name (TwiML).
+    """Use XML for call instructions and replies.
 
     Field names such as `twiml` are inline code and stay as they are.
     """
@@ -113,11 +113,49 @@ def brand_prose(text):
     return "".join(parts)
 
 
+def public_description(text):
+    """Keep the wire format intact while describing callbacks and eligibility generically."""
+    replacements = {
+        "Words and phrases the speech is likely to hold, separated by commas.": "A comma-separated list of words and phrases likely to appear in the speech.",
+        "Twilio's parameter names": "the same parameter names",
+        "Twilio's form": "the standard form",
+        "Twilio-style form": "form",
+        "Twilio-compatible one": "compatibility API",
+        "`X-Twilio-Signature`": "the callback signature header",
+        "I-Twilio-Idempotency-Token": "the callback idempotency header",
+        "The Campaign Registry's standard use cases": "Standard campaign use cases",
+        "a qualifying T-Mobile or U.S. Cellular": "a qualifying network",
+        "with the callback signature header using the account token": "using the account token",
+        "Millionths of a US dollar. 1 USD is 1000000.": "Millionths of a US dollar.",
+    }
+    for source, public in replacements.items():
+        text = text.replace(source, public)
+    text = re.sub(r"The carrier does not accept T-Mobile or AT&T\s+numbers as test devices\.",
+                  "Some mobile networks do not support test invitations.", text)
+    return re.sub(r"USD from \$[\d,.]+ to \$[\d,.]+ in whole cents", "USD in whole cents within the account's checkout range", text)
+
+
+def has_amount(value):
+    if isinstance(value, list):
+        return any(map(has_amount, value))
+    if isinstance(value, dict):
+        return any(k in {"price", "amount", "amount_micro_usd"} and v is not None
+                   or has_amount(v) for k, v in value.items())
+    return False
+
+
 def reword(node):
     if isinstance(node, dict):
+        # Never substitute a made-up quote in a typed example. Drop the example,
+        # leaving the field, its type, validation and required status intact.
+        for key in ("example", "examples"):
+            if has_amount(node.get(key)):
+                del node[key]
+        if "example" in node and "USD in whole cents" in public_description(str(node.get("description", ""))):
+            del node["example"]
         for k, v in node.items():
             if k == "description" and isinstance(v, str):
-                node[k] = brand_prose(MARKER.sub(r"\1 not available yet", v))
+                node[k] = public_description(brand_prose(MARKER.sub(r"\1 not available yet", v)))
             else:
                 reword(v)
     elif isinstance(node, list):
@@ -267,9 +305,41 @@ def build(text):
     return out, live, sum(1 for i in spec["paths"].values() for m in METHODS if m in i)
 
 
+def rcs_examples():
+    """Use the same requests in the guide and in the API explorer."""
+    overview = (ROOT / "rcs.mdx").read_text()
+    guide = (ROOT / "quickstart/rcs-cards.mdx").read_text()
+    text, card, carousel = [json.loads(body) for body in re.findall(r"-d '(\{.*?\})'", overview + guide, re.S)]
+    return {
+        "text": {"summary": "Text", "value": text},
+        "card": {"summary": "Rich card", "value": card},
+        "carousel": {"summary": "Carousel", "value": carousel},
+    }
+
+
+def refresh_rcs(live):
+    """Refresh only branded RCS, leaving other channels on their published contract."""
+    published = yaml.safe_load(OUT.read_text())
+    published["info"]["description"] = live["info"]["description"]
+    for path in list(published["paths"]):
+        if path.startswith("/rcs/") and path not in live["paths"]:
+            del published["paths"][path]
+    for path, item in live["paths"].items():
+        if path.startswith("/rcs/"):
+            published["paths"][path] = item
+    for name, schema in live["components"]["schemas"].items():
+        if name.startswith("Rcs") or name == "ConnectedRcsAgentList":
+            published["components"]["schemas"][name] = schema
+    published["components"]["parameters"]["Limit20"] = live["components"]["parameters"]["Limit20"]
+    reword(published)
+    return published
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--contract")
+    p.add_argument("--rcs-only", action="store_true",
+                   help="refresh branded RCS without changing other published operations")
     p.add_argument("--omni-repo")
     p.add_argument("--ref", default="origin/main")
     p.add_argument("--check", action="store_true", help="do not write; exit 1 if the committed file is stale")
@@ -278,6 +348,12 @@ def main():
     args = p.parse_args()
     text, source = load_contract(args)
     out, live, total = build(text)
+    if args.rcs_only:
+        out = refresh_rcs(out)
+        live = sum(m in item for item in out["paths"].values() for m in METHODS)
+    send = out["paths"]["/rcs/messages"]["post"]
+    send["description"] += "\nSee [rich cards, carousels and quick replies](/quickstart/rcs-cards).\n"
+    send["requestBody"]["content"]["application/json"]["examples"] = rcs_examples()
     unplaced = uncatalogued(out)
     groups = build_navigation(out)
     if args.report_unplaced:
@@ -292,6 +368,8 @@ def main():
     rendered_config = json.dumps(config, indent=2, ensure_ascii=False) + "\n"
     header = ("# GENERATED by scripts/build_reference.py. Do not edit by hand.\n"
               f"# Source: {REPO} {CONTRACT} ({live} live operations of {total}).\n")
+    if args.rcs_only:
+        header = header.splitlines()[0] + f"\n# Source: {REPO} {CONTRACT} ({live} published operations).\n"
     rendered = header + yaml.dump(out, Dumper=Dumper, sort_keys=False, allow_unicode=True, width=100)
     if args.check:
         if not OUT.exists() or OUT.read_text() != rendered:

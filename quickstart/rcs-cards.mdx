@@ -1,0 +1,148 @@
+---
+title: Send an RCS rich card or carousel
+sidebarTitle: Rich cards and carousels
+description: Send images or video with website, call and quick reply buttons. Match a reply to its original card and read conversation history.
+---
+
+Use [`POST /rcs/messages`](/api-reference/messages/send-rcs-text-a-rich-card-or-a-carousel-using-an-enrolled-agent) for all three formats. Supply `body` for plain text or `cards` for rich content. One item in `cards` displays a standalone card. Two to ten items form a swipeable carousel in the order you supply.
+
+<Note>
+  An entire carousel counts as one rich message. RCS has no automatic SMS fallback. Check [delivery events](/rcs#webhooks) after the API accepts a send.
+</Note>
+
+## Before sending
+
+- Choose an [RCS sender](/rcs#find-your-sender). A testing agent can send only to a phone that accepted its invitation. Use a live agent for customer traffic.
+- Use a [server-side key](/authentication) with `messages:send`. Reading status or history requires `messages:read`. Your account needs a rich-message rate and enough available wallet balance.
+- Replace the sample agent ID, US phone number, website and media links. The example domains are placeholders. Keep your media accessible through delivery.
+- Set `SENDBLUE_KEY_ID` and `SENDBLUE_KEY_SECRET` in your environment. Use a new `Idempotency-Key` for each new message. On a timeout, retry the same payload with its original key.
+
+## Send one card
+
+This invitation lets the recipient open the event page, call the organizer or request a reminder. The reply ID lets your application distinguish that choice from a typed message.
+
+```bash
+curl https://omni-api.sendblue.com/rcs/messages \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+  -H "Idempotency-Key: photography-invitation-001" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "agent_id": "a44faa7d-4798-40d2-8c6e-8a1c759ac6b2",
+    "to": "+14155550101",
+    "cards": [
+      {
+        "title": "Practical photography",
+        "description": "Join our live workshop on Friday at 2 pm ET.",
+        "media_url": "https://media.example.com/workshop.jpg",
+        "actions": [
+          {"type": "url", "label": "Join webinar", "url": "https://example.com/workshop"},
+          {"type": "call", "label": "Call the studio", "number": "+14155550102"},
+          {"type": "reply", "label": "Remind me", "id": "reminder"}
+        ]
+      }
+    ]
+  }'
+```
+
+A new send returns `201` with `status: queued`. Store the returned message `id`. An identical retry returns `200` with the same ID. Reusing the key with changed content returns `409`.
+
+## Send a carousel
+
+This example combines photos and video. Each card has its own action. Send all three cards in **one request** so recipients can swipe between them.
+
+```bash
+curl https://omni-api.sendblue.com/rcs/messages \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+  -H "Idempotency-Key: photography-lessons-001" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "agent_id": "a44faa7d-4798-40d2-8c6e-8a1c759ac6b2",
+    "to": "+14155550101",
+    "cards": [
+      {
+        "title": "Light",
+        "media_url": "https://media.example.com/light.jpg",
+        "actions": [{"type": "url", "label": "View lesson", "url": "https://example.com/light"}]
+      },
+      {
+        "title": "Focus",
+        "media_url": "https://media.example.com/focus.mp4",
+        "actions": [{"type": "reply", "label": "Send focus tips", "id": "focus-tips"}]
+      },
+      {
+        "title": "Color",
+        "media_url": "https://media.example.com/color.png",
+        "actions": [{"type": "url", "label": "View lesson", "url": "https://example.com/color"}]
+      }
+    ]
+  }'
+```
+
+## Card and button limits
+
+| Field | Requirement |
+| --- | --- |
+| `title` | Required. One line of 1–200 characters. |
+| `media_url` | Required. Public HTTPS link to a JPEG, PNG, GIF or MP4 file up to 4 MiB. Use `.jpg`, `.jpeg`, `.png`, `.gif` or `.mp4` matching the actual file. |
+| `description` | Optional. If present, 1–2,000 characters. |
+| `actions` | Up to four buttons per card. Each needs a `type` and a single-line `label` of 1–25 characters. |
+| Links | Up to 2,048 characters. Use a public host with no embedded credentials, custom port or IP literal. Use direct media links without redirects. |
+| Request size | Up to 48 KiB of normalized card JSON within a 64 KiB request. |
+
+Give each button only the field that matches its type.
+
+| `type` | Field | What happens |
+| --- | --- | --- |
+| `url` | `url` with a public HTTPS link | Opens a website. |
+| `call` | `number` starting with `+` followed by 8–15 digits | Opens the phone dialer. |
+| `reply` | `id` unique across the message, with 1–64 ASCII letters, digits, dots, hyphens or underscores | Sends the label as a reply with the ID you chose. Avoid HELP and [consent keywords](/rcs#opt-outs-and-keywords) as labels. |
+
+## Match a quick reply
+
+Subscribe to [`rcs.message.received`](/webhooks#event-types). When the recipient taps **Remind me**, the event includes a new inbound message. Match `data.quick_reply.in_reply_to` to the original outbound message ID and `data.quick_reply.id` to the action. A typed reply can have the same label, so check for `quick_reply` before handling a button choice.
+
+```json
+{
+  "id": "EV0123456789abcdef0123456789abcdef",
+  "type": "rcs.message.received",
+  "created_at": "2026-12-15T18:01:00Z",
+  "data": {
+    "id": "RM1123456789abcdef0123456789abcdef",
+    "agent_id": "a44faa7d-4798-40d2-8c6e-8a1c759ac6b2",
+    "number": "+14155550101",
+    "body": "Remind me",
+    "quick_reply": {
+      "id": "reminder",
+      "in_reply_to": "RM0123456789abcdef0123456789abcdef"
+    },
+    "inbound": true,
+    "status": "received",
+    "billing": null,
+    "failure": null,
+    "created_at": "2026-12-15T18:01:00Z",
+    "updated_at": "2026-12-15T18:01:00Z"
+  }
+}
+```
+
+[Verify the signature](/webhooks#verify-the-signature) and deduplicate deliveries by the event `id`. Your application handles the requested follow-up. Opening a website or the dialer does not send a quick reply.
+
+## Read a conversation
+
+Call [`GET /rcs/messages`](/api-reference/messages/read-a-branded-rcs-conversation-newest-first) with the same `agent_id` and the recipient's `number`. Use `--data-urlencode` to preserve the leading `+`.
+
+```bash
+curl --get https://omni-api.sendblue.com/rcs/messages \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+  --data-urlencode "agent_id=a44faa7d-4798-40d2-8c6e-8a1c759ac6b2" \
+  --data-urlencode "number=+14155550101" \
+  --data-urlencode "limit=20"
+```
+
+`data` contains up to 20 messages, newest first. For an older page, pass `next_cursor` as `cursor` with the same agent and number. Stop when `next_cursor` is `null`. For a single message, call [`GET /rcs/messages/{message_id}`](/api-reference/messages/read-one-incoming-or-outgoing-rcs-message). Read `cards` for the original content and `body` for the text summary.
+
+## Troubleshoot a send
+
+- **The API refused the request.** Check that you supplied exactly one of `body` or `cards`, the agent belongs to the account, the recipient has opted in and the wallet can cover the hold. See [common errors](/rcs#common-errors).
+- **The message is still queued.** Temporary device or media checks retry against the original hold for up to one hour. Avoid sending a second copy with a new key.
+- **The message failed.** Check `failure` on the message or the `rcs.message.failed` event. `rcs_unsupported` means a required feature is unavailable on the device. For `invalid_media`, check that the file is public, within the size limit and matches its extension. `submission_deadline` means the submission window expired. A terminal failure before submission releases the hold.
