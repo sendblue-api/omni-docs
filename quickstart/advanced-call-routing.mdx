@@ -1,0 +1,186 @@
+---
+title: Advanced call routing
+description: Choose which iMessage and A2P SMS numbers can make calls and how each number handles incoming calls.
+---
+
+Use a phone menu for Sales, ring Support together, or send calls to a different destination for each number. In an eligible workspace, you can manage these settings in the Beta Dashboard or from your server.
+
+## Set up a number in the Beta Dashboard
+
+1. As a workspace admin, open **Settings → Calling** and turn on **Advanced call routing**.
+2. Select **Add number** and search for an existing iMessage or A2P SMS number. This does not buy a number.
+3. For an A2P SMS line, turn on **Allow calls on this number**. Choose whether the number appears in **Call from** and whether to **Allow API calls**.
+4. Choose how incoming calls should ring and save. In **Conversations**, select **Call from** to use that caller ID for a call.
+
+The workspace switch starts off. Enabling it for the first time leaves your existing calling, SMS and default caller ID unchanged. Turning it back on restores saved choices. Selecting a sender for a text does not change your caller ID.
+
+## Read and enable routing by API
+
+Use your existing [Sendblue API key pair](/authentication#existing-sendblue-api-keys) on your server. The settings API and the Voice API use different base URLs. The examples use Bash and read the key pair from environment variables.
+
+```bash
+ROUTING_URL=https://api.sendblue.co/api/v3/sms/calling
+VOICE_URL=https://omni-api.sendblue.com
+
+sendblue() {
+  printf 'sb-api-key-id: %s\nsb-api-secret-key: %s\n' \
+    "$SENDBLUE_KEY_ID" "$SENDBLUE_KEY_SECRET" |
+    curl --silent --show-error --fail-with-body --header @- "$@"
+}
+
+sendblue "$ROUTING_URL"
+```
+
+A workspace that has never enabled routing returns an empty list.
+
+```json
+{"advanced":{"enabled":false,"revision":0},"data":[]}
+```
+
+If routing is off, send the current `advanced.revision` to enable it. The example uses the initial revision. Read the list again to see the eligible lines.
+
+```bash
+sendblue -X PUT "$ROUTING_URL" \
+  -H 'Content-Type: application/json' \
+  -d '{"enabled":true,"revision":0}'
+
+sendblue "$ROUTING_URL"
+```
+
+## Configure one line
+
+Set `LINE_ID` to the selected entry’s `id` in `data`. Use that line’s own `revision` for every update. Replace the example revision and phone numbers before running a request. A released and repurchased number can have a new ID.
+
+| Field | iMessage (`imessage`) | A2P SMS (`a2p`) |
+| --- | --- | --- |
+| `enabled` | Show the number in **Call from**. Incoming routing is independent. | Activate calling on the number. Starts off. |
+| `menu_enabled` | Omit this field. | Show the active number in **Call from**. Defaults to true. |
+| `api_enabled` | Allow outbound Voice API calls. Starts off. | Allow outbound Voice API calls once active. Defaults to true. |
+
+### Forward an A2P line without enabling outbound calls
+
+```bash
+sendblue -X PUT "$ROUTING_URL/$LINE_ID" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "revision": 0,
+    "enabled": true,
+    "menu_enabled": false,
+    "api_enabled": false,
+    "route": {"mode":"forward","destinations":["+14155550122"]}
+  }'
+```
+
+### Enable outbound calls on an iMessage line
+
+For this example, choose an eligible `+1` iMessage line. Omitting `route` preserves its current incoming call settings.
+
+```bash
+sendblue -X PUT "$ROUTING_URL/$LINE_ID" \
+  -H 'Content-Type: application/json' \
+  -d '{"revision":0,"enabled":true,"api_enabled":true}'
+```
+
+Each update returns the saved line. If activation is pending, read the list again. Wait for `status: active` on an A2P line with `api_enabled: true`, or `api_status: active` on an iMessage line. An iMessage line’s `status` describes caller ID visibility.
+
+## Choose an incoming route
+
+Include one of these objects as `route` in the line update, along with the current `revision` and your desired `enabled` value. Use distinct destinations in `+1` format. A number cannot forward to itself. Custom routing on iMessage requires a `+1` line.
+
+| Dashboard choice | What happens | Example `route` |
+| --- | --- | --- |
+| Dashboard | Use existing workspace ringing and forwarding. | `{"mode":"dashboard"}` |
+| Forward calls | Ring one number. | `{"mode":"forward","destinations":["+14155550122"]}` |
+| Ring together | Ring 2–10 numbers at once. The first answer connects. | `{"mode":"simultaneous","destinations":["+14155550122","+14155550123"]}` |
+| Round robin | Rotate who rings first. Try the other numbers in order. Use 2–10 numbers. | `{"mode":"round_robin","destinations":["+14155550122","+14155550123"]}` |
+| Call queue | Connect callers as agents become available. Forward after 10–120 seconds. | `{"mode":"queue","destinations":["+14155550122","+14155550123"],"wait_seconds":60,"fallback":"+14155550124"}` |
+| AI voice agent | Connect a two-way audio stream to a secure WebSocket. | `{"mode":"agent","agent_url":"wss://voice.example.com/agent"}` |
+
+### Phone menu
+
+Use a greeting of up to 320 characters and a different digit for each option. The fallback handles silence or an invalid choice.
+
+```json
+{
+  "mode": "ivr",
+  "greeting": "Press 1 for Sales or 2 for Support.",
+  "options": [
+    {"digit":"1","label":"Sales","destination":"+14155550122"},
+    {"digit":"2","label":"Support","destination":"+14155550123"}
+  ],
+  "fallback": "+14155550124"
+}
+```
+
+### AI voice agent requirements
+
+Confirm streaming access, a configured streaming rate and a sufficient spending limit before routing live traffic. Saving a URL only checks its format. Use a public `wss://` hostname without credentials, a custom port, a query string or a fragment. The agent receives mono 8 kHz μ-law audio and can send audio back to the caller.
+
+## Place and track a call
+
+`GET /api/v3/sms/calling/caller-ids` lists active **Call from** choices without routing details. Check the full line settings above for API access.
+
+```bash
+sendblue "$ROUTING_URL/caller-ids"
+```
+
+<Warning>
+  Dashboard calls are included. The following Voice API request places a billable call using your workspace Wallet. Use an API-enabled source, a destination you control and your own HTTPS callback URL.
+</Warning>
+
+Set `CALL_KEY` to a new unique value for each call. Reuse the same value and request body when retrying a timeout.
+
+```bash
+sendblue -X POST "$VOICE_URL/calls" \
+  -H "Idempotency-Key: $CALL_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "from": "+14155550101",
+    "to": "+14155550122",
+    "time_limit_seconds": 60,
+    "twiml": "<Response><Say>Hello.</Say></Response>",
+    "status_callback": "https://example.com/call-status"
+  }'
+```
+
+A `201` response means the call was queued. Set `CALL_ID` to the returned `id`. Read the call to check its status, duration and settled price. A forwarded leg links to the incoming call through `parent_call_id`.
+
+```bash
+sendblue "$VOICE_URL/calls/$CALL_ID"
+```
+
+### Receive status updates
+
+For an eligible purchased number handled by the Voice API, set only `status_callback` to preserve the incoming route. Encode the leading plus sign as `%2B`.
+
+```bash
+sendblue -X PATCH "$VOICE_URL/numbers/%2B14155550101" \
+  -H 'Content-Type: application/json' \
+  -d '{"status_callback":"https://example.com/call-status"}'
+```
+
+Verify signed form callbacks using the Voice account token, the exact public URL and the form fields. Match `CallSid` to the call ID and deduplicate repeated status updates by `CallSid` and `CallStatus`. The `call.updated` and `call.completed` [JSON webhooks](/webhooks) use a separate signature. For calls handled by the Beta Dashboard, see [Dashboard call logs](https://docs.sendblue.com/calling/#call-logs).
+
+## Turn routing off
+
+Replace each example revision with the latest value for the workspace or line.
+
+| Scope | Request | Result |
+| --- | --- | --- |
+| Workspace | `PUT $ROUTING_URL` with `{"enabled":false,"revision":1}` | Hide the list and caller ID choices. Saved line settings are retained. |
+| A2P SMS line | `PUT $ROUTING_URL/$LINE_ID` with `{"enabled":false,"revision":1}` | Wait for `status: off`. The route is saved. |
+| iMessage line | `PUT $ROUTING_URL/$LINE_ID` with `{"enabled":false,"api_enabled":false,"route":{"mode":"dashboard"},"revision":1}` | Restore ordinary ringing, hide the caller ID and disable API calls. Hiding the caller ID alone preserves the other settings. |
+
+## Troubleshooting
+
+| Result | Next step |
+| --- | --- |
+| `unavailable` | Check that the line is active, eligible and assigned to this workspace. |
+| `managed_elsewhere` | Keep the number’s existing voice setup. |
+| `blocked` | Contact support before retrying activation. |
+| `401` or `403` | Check the workspace key pair and your permission to manage routing. |
+| `404` | Check workspace eligibility and reload the line list for its current ID. |
+| `409 ADVANCED_ROUTING_DISABLED` | Turn on the workspace switch before editing lines. |
+| `409 CALLING_SETTINGS_CHANGED` | Reload the settings, review intervening changes and use the latest revision. |
+| `422` | Check number format, route fields, menu digits and destinations. |
+| `422 registered_number` or `422 operator_managed` | The number does not accept general Voice API edits. Use the line settings endpoint for routing. |
