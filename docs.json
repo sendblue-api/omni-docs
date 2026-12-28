@@ -202,7 +202,8 @@
             "group": "RCS business messaging",
             "pages": [
               "rcs",
-              "quickstart/register-rcs"
+              "quickstart/register-rcs",
+              "quickstart/rcs-cards"
             ]
           },
           {
@@ -300,12 +301,14 @@
                 "expanded": false,
                 "pages": [
                   "POST /rcs/messages",
+                  "GET /rcs/messages",
                   "GET /rcs/messages/{message_id}",
                   "POST /rcs/brands",
                   "GET /rcs/brands",
                   "GET /rcs/brands/{brand_id}",
                   "POST /rcs/agents",
                   "GET /rcs/agents",
+                  "GET /rcs/connected_agents",
                   "GET /rcs/agents/{agent_id}",
                   "POST /rcs/agents/{agent_id}/test_devices",
                   "DELETE /rcs/agents/{agent_id}/test_devices/{device_id}",
@@ -735,6 +738,10 @@
     {
       "source": "/quickstart/wallet-pass",
       "destination": "/quickstart/wallet-passes"
+    },
+    {
+      "source": "/api-reference/messages/send-branded-rcs-text-using-an-enrolled-agent",
+      "destination": "/api-reference/messages/send-rcs-text-a-rich-card-or-a-carousel-using-an-enrolled-agent"
     }
   ]
 }

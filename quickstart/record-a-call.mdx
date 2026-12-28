@@ -31,7 +31,7 @@ description: Record outbound, inbound, or live calls, pause and stop recordings,
 
     - `recording_channels`: `mono` or `dual`.
     - `recording_track`: `inbound`, `outbound`, or `both`.
-    - `recording_status_callback`: receives `in_progress`, `completed`, and `absent` updates in Twilio's form-encoded callback format (`X-Twilio-Signature`).
+    - `recording_status_callback`: receives `in_progress`, `completed`, and `absent` updates as signed form data.
   </Tab>
 
   <Tab title="On a call in progress">
@@ -54,7 +54,7 @@ description: Record outbound, inbound, or live calls, pause and stop recordings,
     - `channels`: `mono` (default) or `dual` (`dual` requires `track: "both"`).
     - `track`: `inbound`, `outbound`, or `both` (default).
     - `trim`: `do_not_trim` (default) or `trim_silence`.
-    - `status_callback`: receives the events listed in `status_callback_events` (defaults to `["completed"]`) in Twilio's callback format (`X-Twilio-Signature`).
+    - `status_callback`: receives the events listed in `status_callback_events` (defaults to `["completed"]`) as signed form data.
 
     This endpoint returns `409 conflict` if the call isn't in progress or already has an active recording, and `402 insufficient_funds` if your balance can't cover the maximum remaining duration. Retrying with the same `Idempotency-Key` returns the original recording.
   </Tab>

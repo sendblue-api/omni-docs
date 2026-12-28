@@ -90,5 +90,5 @@ Respond from your `voice_url` with XML call instructions:
 - Incoming calls appear in `GET /calls` with `direction: "inbound"`. Child legs created by `<Dial>` have `direction: "outbound_dial"` and link back via `parent_call_id`.
 
 <Info title="Instruction & callback request format">
-  Requests sent to your `voice_url`, `voice_fallback_url`, `url`, and `status_callback` endpoints use Twilio's form-encoded parameters (`CallSid`, `From`, `To`, `CallStatus`) signed with `X-Twilio-Signature`—not the signed JSON format described in [Webhooks](/webhooks).
+  Requests sent to your `voice_url`, `voice_fallback_url`, `url`, and `status_callback` endpoints use signed form-encoded parameters (`CallSid`, `From`, `To` and `CallStatus`). Registered [webhooks](/webhooks) use a separate JSON signature.
 </Info>

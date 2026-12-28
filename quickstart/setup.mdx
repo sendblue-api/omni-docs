@@ -41,7 +41,7 @@ A `200` response returns your account details, `permissions`, and available `cap
 
 Call `GET /prices` (requires `prices:read`) and `GET /admin/billing/balance` (requires `billing:read`). Your balance breaks down into total balance, held funds, and available funds. If a product rate is missing from `GET /prices`, contact Sendblue to have it enabled for your account.
 
-To add funds to your root account via the API, use a credential with `billing:top_up` to call `POST /admin/billing/top_ups` with `{"amount": "25.00"}` and a fresh `Idempotency-Key`. Poll `GET /admin/billing/top_ups/{top_up_id}` until `checkout_url` appears, complete the hosted checkout, and check the top-up again to confirm `status: "succeeded"` (returning from checkout alone doesn't confirm settlement).
+To add funds to your root account via the API, use a credential with `billing:top_up` to call `POST /admin/billing/top_ups` with your chosen `amount` as a decimal string in USD and a fresh `Idempotency-Key`. Poll `GET /admin/billing/top_ups/{top_up_id}` until `checkout_url` appears, complete the hosted checkout, and check the top-up again to confirm `status: "succeeded"` (returning from checkout alone doesn't confirm settlement).
 
 ## 5. Set up a channel
 

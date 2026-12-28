@@ -39,6 +39,9 @@ Managing endpoints:
 | `message.sent`, `message.delivered`, `message.failed` | An outbound message reaches that state (`message.failed` also covers `undelivered`) | Message |
 | `message.read` | A device first reports an outgoing iMessage read (`status` stays `delivered`) | Message with `read_at` |
 | `message.updated` | Any other message status change | Message |
+| `rcs.brand.updated`, `rcs.agent.updated` | A registration or agent changes | RCS brand or agent |
+| `rcs.message.sent`, `rcs.message.delivered`, `rcs.message.read`, `rcs.message.failed` | An RCS send changes state | RCS message with `cards` for rich content |
+| `rcs.message.received` | A recipient replies | RCS message with `quick_reply` when the recipient taps a suggested reply. See [match a quick reply](/quickstart/rcs-cards#match-a-quick-reply). |
 | `call.completed` | A call ends | Call |
 | `call.updated` | Any other call status change | Call |
 | `number.updated` | A number is purchased, configured, assigned to/removed from a campaign, activated, or released | Number routing snapshot |
@@ -62,7 +65,7 @@ Every event uses the same envelope:
     "body": "Your code is 482913",
     "media_urls": [],
     "segments": 1,
-    "price": { "amount_micro_usd": 7900, "currency": "USD" },
+    "price": null,
     "error_code": null,
     "status_callback": null,
     "created_at": "2026-11-23T18:04:05Z",
@@ -169,7 +172,7 @@ To recover those events once the endpoint is enabled:
 </Tip>
 
 <Info title="Status callbacks are separate">
-  Per-message `status_callback` URLs and the instruction and callback URLs of a call use a separate mechanism: they send Twilio's form-encoded parameters signed with `X-Twilio-Signature`, not the signed JSON described here. Webhook endpoints receive their events independently.
+  Per-message `status_callback` URLs and call instruction and callback URLs receive form-encoded parameters. Verify those signatures with the account token. Use the JSON verification steps above only for registered webhook endpoints.
 </Info>
 
 ## Endpoint health and dead letters
