@@ -1,70 +1,35 @@
 ---
 title: Connect WhatsApp
-description: Create a signup link, connect your Meta business, and wait for a sending number to become ready.
+description: Connect your WhatsApp Business account in the Sendblue dashboard, verify sending numbers and follow registration by API.
 ---
 
-Before you begin, make sure you have a [Sendblue API account and key](/quickstart/setup), WhatsApp enabled on your account, and access to your Meta Business Portfolio. Your API key needs `whatsapp:connect`, `whatsapp:read`, and `whatsapp:manage` to complete the steps below.
+First [set up your account](/quickstart/setup) and enable WhatsApp. Use `whatsapp:manage` for setup and number changes, and `whatsapp:read` to check connections and sending numbers.
 
-## 1. Create a signup link
+## Connect your first number
 
-```bash
-curl https://omni-api.sendblue.com/whatsapp/signup_links \
-  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
-  -H "Idempotency-Key: whatsapp-signup-1042" \
-  -H "Content-Type: application/json" \
-  -d '{"return_url": "https://app.example.com/whatsapp/done"}'
-```
+1. Open WhatsApp in the Sendblue dashboard. Choose an eligible Sendblue number and review the removal terms. You can check availability with `GET /whatsapp/numbers/available`.
+2. Complete the authorization window there. It opens only from the dashboard. Starting another setup cancels the account's open setup. Each setup expires after one hour.
+3. Check the connection and number separately. Wait for the connection to be `connected` and the number to be `ready`.
 
-Replace `return_url` with your app's callback URL, or omit the body if you don't need a browser redirect. Save both `id` and `url` from the `201` response.
-
-<Warning>
-  The signup URL expires after 24 hours and is returned **only once**—subsequent reads and idempotent retries return `url: null`. Save it immediately, or generate a new link with a fresh `Idempotency-Key` if you lose it.
-</Warning>
-
-Open the URL (or send it to your Meta business admin). Meta's flow lets them pick or create a business portfolio, WhatsApp account, and sending number.
-
-## 2. Confirm the connection
-
-Poll the signup link using its `id`:
+The dashboard starts `POST /whatsapp/setups`, follows `GET /whatsapp/setups/{setup_id}` and submits the result to `POST /whatsapp/setups/{setup_id}/complete`. Keep verification codes and authorization results private.
 
 ```bash
-curl https://omni-api.sendblue.com/whatsapp/signup_links/WS0123456789abcdef0123456789abcdef \
+curl https://omni-api.sendblue.com/whatsapp/connections \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
+
+curl https://omni-api.sendblue.com/whatsapp/numbers \
   -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
 ```
 
-`status` starts at `pending`, moves to `opened` once the page loads, and ends as `connected`, `failed`, or `expired`. A `connected` link includes `connection_id`. If signup fails, check `failure` and `attempts` for details.
+Subscribe to [signed webhooks](/webhooks) for `whatsapp.connection.updated` and `whatsapp.number.updated`. Check a specific number with `GET /whatsapp/numbers/{number_id}`.
 
-You can also subscribe [webhooks](/webhooks) to `whatsapp.signup.completed`, `whatsapp.signup.failed`, and `whatsapp.connection.updated`. Always rely on the signed webhook or API read—the browser redirect to `return_url` alone does not prove the connection succeeded.
+## Add another number
 
-## 3. Check number readiness
+Once connected, use `POST /whatsapp/numbers` with a new `Idempotency-Key`, `phone_number` and `display_name`. The response is `202` with the number `pending`.
 
-Call `GET /whatsapp/numbers`, or read `GET /whatsapp/connections/{connection_id}` for its `number_ids` and inspect each with `GET /whatsapp/numbers/{number_id}`. Subscribe to `whatsapp.number.updated` to track status changes automatically.
+- **Another eligible Sendblue number** — Review the removal terms before passing `accept_removal_terms: true`. Sendblue handles verification and places a hold on the number until removal is complete.
+- **Your own number** — Only use a number that has never been on WhatsApp. Pass `never_on_whatsapp: true` and choose `sms` or `voice` for `code_method`.
 
-| Number status | Next step |
-| --- | --- |
-| `registering` | Wait for Meta registration to complete |
-| `ready` | Ready to send—continue to [Send and receive](/quickstart/whatsapp-messages) |
-| `pin_required` | Submit the number's existing two-step verification PIN below |
-| `registration_failed` | Check `status_reason` and `retry_at` before retrying |
-| `restricted` | Resolve the restriction in WhatsApp Manager before sending |
-| `disconnected` | Check the connection status and reconnect if needed |
+If your own number reaches `code_required`, send the six-digit `code` and a six-digit `pin` you choose to `POST /whatsapp/numbers/{number_id}/verify`. Use `POST /whatsapp/numbers/{number_id}/request_code` if you need another code.
 
-### Submit an existing PIN
-
-Only call this endpoint when a number is in `pin_required`, or when `registration_failed` has no `retry_at` (or `retry_at` has passed):
-
-```bash
-curl https://omni-api.sendblue.com/whatsapp/numbers/WN0123456789abcdef0123456789abcdef/register \
-  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
-  -H "Idempotency-Key: whatsapp-register-1042" \
-  -H "Content-Type: application/json" \
-  -d '{"pin": "123456"}'
-```
-
-If you don't know the PIN, reset it in WhatsApp Manager first. A `202` response confirms registration is in progress—wait for `status: "ready"`. Calling this endpoint on a number in any other state returns `409 conflict` (`number_not_waiting_for_pin`).
-
-## 4. Send your first message
-
-Once you have a `ready` number on a `connected` connection, you're set. (If a connection enters `suspect`, Sendblue holds new sends while verifying access; a `disconnected` or revoked connection must be reconnected first.)
-
-Continue to [Send and receive on WhatsApp](/quickstart/whatsapp-messages) to send a template or reply inside a 24-hour service window.
+Once the number is `ready`, [send a template or reply](/quickstart/whatsapp-messages).

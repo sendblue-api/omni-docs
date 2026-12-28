@@ -26,7 +26,7 @@ If a network timeout or `503` leaves you unsure whether your request went throug
 
 Each endpoint in the [API reference](/api-reference/messages/send-a-message) indicates whether `Idempotency-Key` is required—check the specific endpoint, as some `PATCH` and `DELETE` operations require it too.
 
-Common examples include sending messages and reactions, creating or modifying groups, buying numbers, submitting 10DLC registrations and corrections, placing calls, creating API keys and webhooks, replaying deliveries, and creating WhatsApp signup links, messages, and templates.
+Common examples include sending messages and reactions, creating or modifying groups, buying numbers, submitting 10DLC registrations and corrections, placing calls, creating API keys and webhooks, replaying deliveries, and starting WhatsApp setup and creating messages and templates.
 
 ## Resource-specific behavior
 
@@ -43,5 +43,4 @@ Common examples include sending messages and reactions, creating or modifying gr
 | **Webhook endpoints** | The initial `201` response includes the signing `secret`; an identical retry returns `200` without `secret`. |
 | **Media uploads** | Reusing a key with the same MIME type and bytes returns the existing upload while active. A different file returns `409`, and an expired or deleted upload returns `404`. |
 | **Contacts, tags & variables** | Reusing the same key and body returns the original created record, even if it was later updated or deleted. |
-| **WhatsApp signup links** | The initial `201` response returns the signup `url` once. Retries and reads return `url: null`, so save the URL immediately. |
 | **Reactions, typing & read receipts** | Reusing a key returns the original command without re-sending it to the device. |

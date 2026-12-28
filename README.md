@@ -22,16 +22,16 @@ python3 scripts/build_reference.py                              # from GitHub vi
 python3 scripts/build_reference.py --omni-repo ../omni --check  # exit 1 if stale
 ```
 
-The `Sync API reference` workflow (`.github/workflows/sync-reference.yml`) runs hourly and opens a pull request whenever the contract changes. To enable it on GitHub:
+The `Sync API reference` workflow (`.github/workflows/sync-reference.yml`) runs hourly on `main`. It downloads one pinned contract outside the checkout, verifies the public copy and runs docs checks before opening or refreshing a PR for changed output. It never publishes the input or diagnostic excerpts. To enable it on GitHub:
 
 1. Add the repository secret `OMNI_READ_TOKEN` — a fine-grained PAT with read-only **Contents** access to `sendblue-api/omni`.
 2. In **Settings → Actions → General**, enable **Allow GitHub Actions to create and approve pull requests**.
 
 To refresh only branded RCS while other channels are on older snapshots, add `--rcs-only` to the build and check commands. This updates the RCS paths, schemas and pagination parameter from the same contract and retains the other published operations.
 
-The generator uses Sendblue in public prose, removes fixed monetary examples and describes carrier and callback details without naming suppliers. Keep the original schema fields and callback wire format. Sidebar labels and placement belong in `scripts/reference_navigation.yaml`. The generator applies these labels with `x-mint.metadata.sidebarTitle` and updates only the API reference tab's groups in `docs.json`. It preserves the source summaries, tags, and generated URLs.
+The generator uses Sendblue in public prose, removes fixed monetary examples and describes carrier and callback details without naming suppliers. Keep the original schema fields and callback wire format. Sidebar labels and placement belong in `scripts/reference_navigation.yaml`. The generator applies these labels with `x-mint.metadata.sidebarTitle` and updates only the API reference tab's groups in `docs.json`. Check redirects when public summaries or tags change. Run `python3 -m unittest discover -s scripts` to test the sync and privacy rules.
 
-The catalog places every live endpoint and the outbound webhook. When Omni adds an endpoint the catalog doesn't list yet, the sync still runs: the endpoint is published under **Other → Uncategorized**, titled from its contract summary, and the sync pull request names it so it can be placed deliberately. `scripts/check_reference.py` prints a warning for each one until it is placed. A catalog entry listed twice, or one for an endpoint Omni removed, still fails the sync. Run the generator after editing the catalog, and commit both `api-reference/openapi.yaml` and `docs.json`. The checker verifies exhaustive navigation and detects stale labels; do not edit generated groups by hand.
+The catalog places every live endpoint and the outbound webhook. When Omni adds an endpoint the catalog doesn't list yet, the sync still runs: the endpoint is published under **Other → Uncategorized**, titled from its contract summary, and the sync pull request names it so it can be placed deliberately. `scripts/check_reference.py` prints a warning for each one until it is placed. Retired endpoints disappear along with any empty groups. Duplicate placements still fail the sync. Run the generator after editing the catalog, and commit both `api-reference/openapi.yaml` and `docs.json`. The checker verifies exhaustive navigation and detects stale labels; do not edit generated groups by hand.
 
 The Wallet Passes endpoints come from this same native contract. The guides and API reference use the Omni production host. Sample icons for the iPhone quickstart live in `examples/`.
 

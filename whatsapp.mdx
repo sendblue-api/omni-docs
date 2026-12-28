@@ -4,11 +4,11 @@ sidebarTitle: Overview
 description: Connect a WhatsApp Business account, send templates and replies, and track delivery.
 ---
 
-Use Sendblue's WhatsApp API to connect your Meta business, manage message templates, and send and receive WhatsApp messages. WhatsApp uses dedicated `/whatsapp` endpoints and `whatsapp.*` webhook events.
+Use Sendblue's WhatsApp API to connect your WhatsApp Business account, manage message templates, and send and receive WhatsApp messages. WhatsApp uses dedicated `/whatsapp` endpoints and `whatsapp.*` webhook events.
 
 <CardGroup cols={2}>
   <Card title="Connect WhatsApp" href="/quickstart/whatsapp-connect">
-    Create a signup link, complete Meta's onboarding flow, and finish number registration.
+    Connect your first number in the dashboard and track verification by API.
   </Card>
   <Card title="Send and receive" href="/quickstart/whatsapp-messages">
     Choose a template or reply, send a message, and track delivery.
@@ -17,18 +17,18 @@ Use Sendblue's WhatsApp API to connect your Meta business, manage message templa
 
 ## Before you start
 
-First [set up your Sendblue account](/quickstart/setup). Connecting WhatsApp requires `whatsapp:connect`; managing numbers and templates requires `whatsapp:manage`; sending requires `whatsapp:send`; and reads require `whatsapp:read`. If you receive `whatsapp_not_enabled`, contact Sendblue to enable WhatsApp on your account.
+First [set up your Sendblue account](/quickstart/setup). Use `whatsapp:manage` for setup, numbers and templates, `whatsapp:send` for sending, and `whatsapp:read` for reads. If you receive `whatsapp_not_enabled`, contact Sendblue to enable WhatsApp on your account.
 
 ## How it works
 
-1. Generate a signup link and share it with the person who manages your Meta business.
-2. Complete Meta's onboarding popup and wait for your connection and sending number to become `ready`.
+1. Choose an eligible Sendblue number in the dashboard's WhatsApp section.
+2. Finish authorization. Wait for a `connected` connection and a `ready` number.
 3. Send an approved template to start a conversation outside a contact's 24-hour service window, or send a free-form reply while the window is open.
 4. Track outcomes with `whatsapp.message.*` webhooks or `GET /whatsapp/messages/{message_id}`.
 
 | Resource | Purpose |
 | --- | --- |
-| Connection (`WC…`) | A Meta messaging account linked to your Sendblue account |
+| Connection (`WC…`) | A WhatsApp Business account linked to your Sendblue account |
 | Number (`WN…`) | A connected sending number and its registration state |
 | Template (`WT…`) | A single language version of a message template and its review status |
 | Message (`WM…`) | An outbound or inbound WhatsApp message |

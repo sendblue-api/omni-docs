@@ -17,6 +17,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - run: python3 -m unittest discover -s scripts
       - name: Reference holds only live operations and no internal markers
         run: python3 scripts/check_reference.py
       - run: npx --yes mint@latest validate

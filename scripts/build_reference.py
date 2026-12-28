@@ -32,6 +32,7 @@ import sys
 
 import yaml
 
+from public_copy import monetary_field, unsafe_example, validate_public
 from reference_navigation import build_navigation, uncatalogued
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -119,6 +120,17 @@ def public_description(text):
         "Words and phrases the speech is likely to hold, separated by commas.": "A comma-separated list of words and phrases likely to appear in the speech.",
         "Twilio's parameter names": "the same parameter names",
         "Twilio's form": "the standard form",
+        "Twilio-style status callback": "form-encoded status callback",
+        "A zero monthly price means Sendblue covers the recurring fee.\n": "",
+        " Zero for a linked portal registration.": "",
+        "WhatsApp's `FB.login`": "the authorization window",
+        "`FB.login`": "the authorization window",
+        "Agora media": "media",
+        "Agora SDK": "media SDK",
+        "checks Agora": "checks the media channel",
+        "An Agora error": "A media service error",
+        "Agora MP4": "MP4",
+        "Agora tokens": "media tokens",
         "Twilio-style form": "form",
         "Twilio-compatible one": "compatibility API",
         "`X-Twilio-Signature`": "the callback signature header",
@@ -128,33 +140,53 @@ def public_description(text):
         "with the callback signature header using the account token": "using the account token",
         "Millionths of a US dollar. 1 USD is 1000000.": "Millionths of a US dollar.",
     }
+    text = re.sub(r"\bMeta\b", "WhatsApp", text)
     for source, public in replacements.items():
         text = text.replace(source, public)
+    text = re.sub(r"The default range is \$[\d,.]+\s+to\s+\$[\d,.]+\.\s*", "", text)
     text = re.sub(r"The carrier does not accept T-Mobile or AT&T\s+numbers as test devices\.",
                   "Some mobile networks do not support test invitations.", text)
     return re.sub(r"USD from \$[\d,.]+ to \$[\d,.]+ in whole cents", "USD in whole cents within the account's checkout range", text)
 
 
-def has_amount(value):
-    if isinstance(value, list):
-        return any(map(has_amount, value))
-    if isinstance(value, dict):
-        return any(k in {"price", "amount", "amount_micro_usd"} and v is not None
-                   or has_amount(v) for k, v in value.items())
-    return False
+def neutral_schemas(schemas):
+    # Preserve the wire properties without enumerating implementation choices.
+    fields = schemas.get("CallTranscriptionStart", {}).get("properties", {})
+    descriptions = {
+        "transcription_engine": "Omit for automatic selection.",
+        "speech_model": "Supported models depend on the transcription engine.",
+        "profanity_filter": "Mask profanity on supported single-track sessions. Set to false for both tracks.",
+        "enable_automatic_punctuation": "Add punctuation when supported by the selected engine.",
+    }
+    for name, description in descriptions.items():
+        if name in fields:
+            fields[name].pop("enum", None)
+            fields[name]["description"] = description
+    provider = schemas.get("FacetimeMediaSession", {}).get("properties", {}).get("provider")
+    if provider:
+        provider.pop("enum", None)
+        provider["description"] = "Media service identifier."
 
 
 def reword(node):
     if isinstance(node, dict):
         # Never substitute a made-up quote in a typed example. Drop the example,
         # leaving the field, its type, validation and required status intact.
-        for key in ("example", "examples"):
-            if has_amount(node.get(key)):
-                del node[key]
-        if "example" in node and "USD in whole cents" in public_description(str(node.get("description", ""))):
+        for name, schema in (node.get("properties") or {}).items():
+            if isinstance(schema, dict) and monetary_field(name, schema):
+                schema.pop("example", None)
+                schema.pop("examples", None)
+        examples = node.get("examples")
+        if isinstance(examples, dict):
+            node["examples"] = {name: ex for name, ex in examples.items() if not unsafe_example(ex)}
+            if not node["examples"]:
+                del node["examples"]
+        elif unsafe_example(examples):
+            del node["examples"]
+        if unsafe_example(node.get("example")):
             del node["example"]
         for k, v in node.items():
-            if k == "description" and isinstance(v, str):
+            if k in ("description", "summary") and isinstance(v, str):
                 node[k] = public_description(brand_prose(MARKER.sub(r"\1 not available yet", v)))
             else:
                 reword(v)
@@ -198,11 +230,11 @@ def load_contract(args):
         sha = subprocess.check_output(git + ["rev-parse", args.ref], text=True).strip()
         return text, sha
     ref = args.ref.removeprefix("origin/")
-    text = subprocess.check_output(
-        ["gh", "api", "-H", "Accept: application/vnd.github.raw",
-         f"repos/{REPO}/contents/{CONTRACT}?ref={ref}"], text=True)
     sha = subprocess.check_output(
         ["gh", "api", f"repos/{REPO}/commits/{ref}", "--jq", ".sha"], text=True).strip()
+    text = subprocess.check_output(
+        ["gh", "api", "-H", "Accept: application/vnd.github.raw",
+         f"repos/{REPO}/contents/{CONTRACT}?ref={sha}"], text=True)
     return text, sha
 
 
@@ -236,8 +268,22 @@ def refs(node, found):
             refs(v, found)
 
 
+class ContractLoader(yaml.SafeLoader):
+    """OpenAPI uses YAML 1.2. Off and on are strings, unlike PyYAML's 1.1 defaults."""
+
+
+def contract_bool(loader, node):
+    value = loader.construct_scalar(node)
+    if value.lower() in ("true", "false"):
+        return value.lower() == "true"
+    return value
+
+
+ContractLoader.add_constructor("tag:yaml.org,2002:bool", contract_bool)
+
+
 def build(text):
-    spec = yaml.safe_load(text)
+    spec = yaml.load(text, Loader=ContractLoader)
     out = copy.deepcopy(spec)
     live = 0
     for path, item in list(out["paths"].items()):
@@ -265,6 +311,7 @@ def build(text):
                 op.pop("x-auth", None)
                 op.pop("x-permission", None)
     strip_planned(out)
+    neutral_schemas(out.get("components", {}).get("schemas", {}))
     reword(out)
     sanitize_sids(out)
     for name, scheme in out.get("components", {}).get("securitySchemes", {}).items():
@@ -356,15 +403,16 @@ def main():
     send["requestBody"]["content"]["application/json"]["examples"] = rcs_examples()
     unplaced = uncatalogued(out)
     groups = build_navigation(out)
-    if args.report_unplaced:
-        pathlib.Path(args.report_unplaced).write_text("".join(f"{endpoint}\n" for endpoint in unplaced))
-    for endpoint in unplaced:
-        print(f"not in reference_navigation.yaml, published under Uncategorized: {endpoint}", file=sys.stderr)
     config_path = ROOT / "docs.json"
     config = json.loads(config_path.read_text())
     api_tab = next(tab for tab in config["navigation"]["tabs"] if tab["tab"] == "API reference")
     api_tab.pop("pages", None)
     api_tab["groups"] = groups
+    validate_public(out, config)
+    if args.report_unplaced:
+        pathlib.Path(args.report_unplaced).write_text("".join(f"{endpoint}\n" for endpoint in unplaced))
+    for endpoint in unplaced:
+        print(f"not in reference_navigation.yaml, published under Uncategorized: {endpoint}", file=sys.stderr)
     rendered_config = json.dumps(config, indent=2, ensure_ascii=False) + "\n"
     header = ("# GENERATED by scripts/build_reference.py. Do not edit by hand.\n"
               f"# Source: {REPO} {CONTRACT} ({live} live operations of {total}).\n")

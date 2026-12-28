@@ -39,7 +39,7 @@ curl https://omni-api.sendblue.com/whatsapp/templates \
   }'
 ```
 
-Replace the connection ID with your own and tailor the body to your real use case. New templates start in `PENDING`—watch `whatsapp.template.updated` webhooks or poll the template until Meta marks it `APPROVED` (if rejected, check `rejected_reason`).
+Replace the connection ID with your own and tailor the body to your real use case. New templates start in `PENDING`—watch `whatsapp.template.updated` webhooks or poll the template until WhatsApp marks it `APPROVED` (if rejected, check `rejected_reason`).
 
 To import templates created in WhatsApp Manager, call `POST /whatsapp/templates/sync` with an `Idempotency-Key` and `{"connection_id": "WC…"}`, then poll `GET /operations/{operation_id}`. Sendblue also syncs automatically after signup and once a day.
 
@@ -93,7 +93,7 @@ A successful send returns `202` with `status: "queued"`. Save the message `id` a
 
 WhatsApp webhooks use the same signed JSON envelope and verification steps as other Sendblue webhooks. Deduplicate on the event `id`, expect out-of-order deliveries, and use `/whatsapp/messages` (not `/messages`) when reading WhatsApp messages.
 
-Sendblue's fee is held at acceptance and charged once WhatsApp reports the message delivered, read, or played. Failed, expired, or `unknown` messages are free. Because `unknown` means Sendblue couldn't confirm whether Meta delivered the message, Sendblue won't resend it automatically—keep in mind that the recipient may have already received it before retrying with a new key.
+Sendblue's fee is held at acceptance and charged once WhatsApp reports the message delivered, read, or played. Failed, expired, or `unknown` messages are free. Because `unknown` means Sendblue couldn't confirm whether WhatsApp delivered the message, Sendblue won't resend it automatically—keep in mind that the recipient may have already received it before retrying with a new key.
 
 ## Common errors
 
@@ -104,7 +104,7 @@ Sendblue's fee is held at acceptance and charged once WhatsApp reports the messa
 | `template_not_found` | Confirm the template belongs to the sender's connection |
 | `number_not_ready` | Check `details.number_status` and complete number registration |
 | `recipient_opted_out` / `marketing_opted_out` | Honor the contact's opt-out—don't retry unchanged |
-| `us_marketing_not_delivered` | Meta doesn't deliver marketing templates to US recipients; don't retry |
+| `us_marketing_not_delivered` | WhatsApp doesn't deliver marketing templates to US recipients; don't retry |
 | `whatsapp_not_enabled` | Contact Sendblue to enable WhatsApp on your account |
 | `402 insufficient_funds` | Add funds to your balance before retrying |
 | `400 invalid_request` | Check `details.field`, message `type`, and the template's `send_schema` |

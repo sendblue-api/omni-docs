@@ -50,24 +50,17 @@ def build_navigation(spec, catalog=None):
     A live operation missing from the catalog does not stop the build: a new Omni
     endpoint used to fail every sync until someone listed it, and the reference
     went stale meanwhile. It is published in a last group instead, titled from
-    its contract summary, until it is placed. A catalog that lists an operation
-    twice, or one that no longer exists, is still an error.
+    its contract summary, until it is placed. Retired operations and the
+    groups they leave empty disappear. Duplicate placements are errors.
     """
     if catalog is None:
         catalog = yaml.safe_load(CATALOG.read_text())
     available = operations(spec)
-    # Keep a pending section out until its spec arrives. Once any endpoint
-    # exists, the same strict placement checks apply to the whole section.
-    catalog = [section for section in catalog
-               if not section.get("pending") or available.keys() & _placed([section]).keys()]
     counts = _placed(catalog)
     duplicates = sorted(key for key, count in counts.items() if count != 1)
     missing = sorted(available.keys() - counts.keys())
-    unknown = sorted(counts.keys() - available.keys())
-    if duplicates or unknown:
-        raise ValueError(
-            f"Update {CATALOG.name}: duplicate={duplicates}, unknown={unknown}"
-        )
+    if duplicates:
+        raise ValueError(f"Update {CATALOG.name}: duplicate={duplicates}")
     navigation = []
     for section in catalog:
         groups = []
@@ -76,6 +69,8 @@ def build_navigation(spec, catalog=None):
                 raise ValueError(f"Empty navigation group: {group['group']}")
             pages = []
             for entry in group["endpoints"]:
+                if entry["endpoint"] not in available:
+                    continue
                 title = entry["title"]
                 if not title or len(title) > TITLE_LIMIT:
                     raise ValueError(f"Use a short sidebar title: {entry['endpoint']}")
@@ -83,8 +78,10 @@ def build_navigation(spec, catalog=None):
                     "metadata", {}
                 )["sidebarTitle"] = title
                 pages.append(entry["endpoint"])
-            groups.append({"group": group["group"], "expanded": False, "pages": pages})
-        navigation.append({"group": section["group"], "pages": groups})
+            if pages:
+                groups.append({"group": group["group"], "expanded": False, "pages": pages})
+        if groups:
+            navigation.append({"group": section["group"], "pages": groups})
     if missing:
         for endpoint in missing:
             available[endpoint].setdefault("x-mint", {}).setdefault("metadata", {})[
