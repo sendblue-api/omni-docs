@@ -22,10 +22,11 @@ python3 scripts/build_reference.py                              # from GitHub vi
 python3 scripts/build_reference.py --omni-repo ../omni --check  # exit 1 if stale
 ```
 
-The `Sync API reference` workflow (`.github/workflows/sync-reference.yml`) runs hourly on `main`. It downloads one pinned contract outside the checkout, verifies the public copy and runs docs checks before opening or refreshing a PR for changed output. It never publishes the input or diagnostic excerpts. To enable it on GitHub:
+The `Sync API reference` workflow (`.github/workflows/sync-reference.yml`) runs hourly on `main`. It checks out only the contract from Omni main, moves the file outside the docs tree and removes the private checkout. It checks the public copy before opening or refreshing a PR for changed output. It never publishes the input or diagnostic excerpts. To enable it on GitHub:
 
-1. Add the repository secret `OMNI_READ_TOKEN` — a fine-grained PAT with read-only **Contents** access to `sendblue-api/omni`.
-2. In **Settings → Actions → General**, enable **Allow GitHub Actions to create and approve pull requests**.
+1. In `omni-docs` create the `reference-sync` environment. Under deployment branches and tags, allow only the branch `main`.
+2. Add a dedicated read-only deploy key to `sendblue-api/omni`. Store its private half only as the `OMNI_READ_SSH_KEY` environment secret in `reference-sync`. The deploy key can read that repository. The workflow limits checkout to `contracts/native/openapi.yaml` and disables credential persistence for this step.
+3. In **Settings → Actions → General**, enable **Allow GitHub Actions to create and approve pull requests**.
 
 To refresh only branded RCS while other channels are on older snapshots, add `--rcs-only` to the build and check commands. This updates the RCS paths, schemas and pagination parameter from the same contract and retains the other published operations.
 
