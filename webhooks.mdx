@@ -77,7 +77,9 @@ Every event uses the same envelope:
 
 `data` is a snapshot captured at the time of the transition. Because pricing can settle afterward, fetch the resource directly if you need its latest state (for example, `GET /numbers/{phone_number}` for live capabilities, pricing, and campaign status).
 
-WhatsApp events cover signup completion and failure, connection and number changes, message receipts and delivery states, template updates, and contact opt-ins/opt-outs. `endpoint.unhealthy` alerts you when another webhook destination starts failing. Check the `EventType` schema in the API reference for the complete list of event names.
+After `campaign.updated`, read `GET /campaigns/{campaign_id}` for current review details and renewal decisions. See [campaign corrections](/quickstart/register-10dlc#correct-a-rejected-campaign) and [renewal](/quickstart/register-10dlc#manage-campaign-renewal).
+
+WhatsApp events cover connection and number changes, message receipts and delivery states, template updates, and contact opt-ins/opt-outs. `endpoint.unhealthy` alerts you when another webhook destination starts failing. Check the `EventType` schema in the API reference for the complete list of event names.
 
 ## Verify the signature
 

@@ -252,7 +252,9 @@
                   "GET /messages",
                   "GET /messages/{message_id}",
                   "PATCH /messages/{message_id}",
-                  "DELETE /messages/{message_id}"
+                  "DELETE /messages/{message_id}",
+                  "POST /messages/{message_id}/app_card",
+                  "POST /imessage/lookups"
                 ]
               },
               {
@@ -273,7 +275,10 @@
                   "GET /groups/{group_id}",
                   "PATCH /groups/{group_id}",
                   "POST /groups/{group_id}/participants",
-                  "DELETE /groups/{group_id}/participants/{address}"
+                  "DELETE /groups/{group_id}/participants/{address}",
+                  "PUT /groups/{group_id}/photo",
+                  "DELETE /groups/{group_id}/photo",
+                  "POST /groups/{group_id}/leave"
                 ]
               },
               {
@@ -333,11 +338,12 @@
             "group": "WhatsApp",
             "pages": [
               {
-                "group": "Connections & signup",
+                "group": "Setup & connections",
                 "expanded": false,
                 "pages": [
-                  "POST /whatsapp/signup_links",
-                  "GET /whatsapp/signup_links/{signup_link_id}",
+                  "POST /whatsapp/setups",
+                  "GET /whatsapp/setups/{setup_id}",
+                  "POST /whatsapp/setups/{setup_id}/complete",
                   "GET /whatsapp/connections",
                   "GET /whatsapp/connections/{connection_id}",
                   "DELETE /whatsapp/connections/{connection_id}"
@@ -347,15 +353,24 @@
                 "group": "Numbers",
                 "expanded": false,
                 "pages": [
+                  "GET /whatsapp/numbers/available",
+                  "POST /whatsapp/numbers",
                   "GET /whatsapp/numbers",
                   "GET /whatsapp/numbers/{number_id}",
-                  "POST /whatsapp/numbers/{number_id}/register"
+                  "POST /whatsapp/numbers/{number_id}/request_code",
+                  "POST /whatsapp/numbers/{number_id}/verify",
+                  "PATCH /whatsapp/numbers/{number_id}",
+                  "GET /whatsapp/numbers/{number_id}/profile",
+                  "PATCH /whatsapp/numbers/{number_id}/profile",
+                  "POST /whatsapp/numbers/{number_id}/check_removal",
+                  "POST /whatsapp/numbers/{number_id}/release"
                 ]
               },
               {
                 "group": "Messages",
                 "expanded": false,
                 "pages": [
+                  "POST /whatsapp/lookups",
                   "POST /whatsapp/messages",
                   "GET /whatsapp/messages",
                   "GET /whatsapp/messages/{message_id}",
@@ -382,13 +397,31 @@
                   "PATCH /whatsapp/contacts/{contact}",
                   "DELETE /whatsapp/contacts/{contact}"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "group": "Telegram",
+            "pages": [
               {
-                "group": "Settings",
+                "group": "Bots",
                 "expanded": false,
                 "pages": [
-                  "GET /whatsapp/settings",
-                  "PATCH /whatsapp/settings"
+                  "POST /telegram/setups",
+                  "POST /telegram/bots/{bot_id}/confirm",
+                  "GET /telegram/bots",
+                  "GET /telegram/bots/{bot_id}",
+                  "DELETE /telegram/bots/{bot_id}"
+                ]
+              },
+              {
+                "group": "Conversations",
+                "expanded": false,
+                "pages": [
+                  "GET /telegram/conversations",
+                  "POST /telegram/messages",
+                  "GET /telegram/conversations/{conversation_id}/messages",
+                  "GET /telegram/messages/{message_id}"
                 ]
               }
             ]
@@ -406,6 +439,22 @@
                   "PATCH /calls/{call_id}",
                   "DELETE /calls/{call_id}",
                   "GET /calls/{call_id}/events"
+                ]
+              },
+              {
+                "group": "FaceTime",
+                "expanded": false,
+                "pages": [
+                  "GET /facetime/lines/{phone_number}",
+                  "POST /facetime/calls",
+                  "POST /facetime/calls/{facetime_call_id}/start",
+                  "POST /facetime/calls/{facetime_call_id}/media",
+                  "POST /facetime/calls/{facetime_call_id}/cancel",
+                  "GET /facetime/calls",
+                  "GET /facetime/calls/{facetime_call_id}",
+                  "GET /facetime/calls/{facetime_call_id}/recording",
+                  "DELETE /facetime/calls/{facetime_call_id}/recording",
+                  "GET /facetime/calls/{facetime_call_id}/transcript"
                 ]
               },
               {
@@ -489,7 +538,8 @@
                   "GET /wallet-passes/templates",
                   "GET /wallet-passes/templates/{template_id}",
                   "PUT /wallet-passes/templates/{template_id}",
-                  "DELETE /wallet-passes/templates/{template_id}"
+                  "DELETE /wallet-passes/templates/{template_id}",
+                  "GET /wallet-passes/templates/{template_id}/artwork/{asset_id}"
                 ]
               },
               {
@@ -551,6 +601,19 @@
                 ]
               },
               {
+                "group": "Contact profiles & locations",
+                "expanded": false,
+                "pages": [
+                  "GET /numbers/{phone_number}/contact_status/{contact}",
+                  "GET /numbers/{phone_number}/locations/{contact}",
+                  "POST /numbers/{phone_number}/contact_profile/reads",
+                  "PATCH /numbers/{phone_number}/contact_profile",
+                  "POST /numbers/{phone_number}/contact_profile/shares",
+                  "DELETE /numbers/{phone_number}/contact_profile",
+                  "GET /contact_profile_commands/{command_id}"
+                ]
+              },
+              {
                 "group": "Number requests",
                 "expanded": false,
                 "pages": [
@@ -596,7 +659,8 @@
                 "pages": [
                   "POST /accounts",
                   "GET /me",
-                  "GET /operations/{operation_id}"
+                  "GET /operations/{operation_id}",
+                  "POST /mcp"
                 ]
               },
               {
@@ -743,6 +807,46 @@
     {
       "source": "/api-reference/messages/send-branded-rcs-text-using-an-enrolled-agent",
       "destination": "/api-reference/messages/send-rcs-text-a-rich-card-or-a-carousel-using-an-enrolled-agent"
+    },
+    {
+      "source": "/api-reference/messages/cancel-a-scheduled-message-or-redact-a-messages-body",
+      "destination": "/api-reference/messages/cancel-a-scheduled-or-queued-message-or-redact-a-messages-content"
+    },
+    {
+      "source": "/api-reference/messages/download-one-attachment-of-a-received-message",
+      "destination": "/api-reference/messages/download-an-attachment-from-a-received-or-historical-message"
+    },
+    {
+      "source": "/api-reference/admin/list-cards-associated-with-the-signed-in-administrators-wallet-payment",
+      "destination": "/api-reference/admin/list-saved-cards-for-the-workspace-wallet"
+    },
+    {
+      "source": "/api-reference/whatsapp/create-a-link-that-connects-a-whatsapp-business-number-to-this-account",
+      "destination": "/quickstart/whatsapp-connect"
+    },
+    {
+      "source": "/api-reference/whatsapp/read-a-signup-link-and-what-became-of-it",
+      "destination": "/quickstart/whatsapp-connect"
+    },
+    {
+      "source": "/api-reference/whatsapp/disconnect-a-messaging-account-from-this-account",
+      "destination": "/api-reference/whatsapp/disconnect-whatsapp-from-this-account"
+    },
+    {
+      "source": "/api-reference/whatsapp/register-a-number-that-already-has-a-two-step-verification-pin",
+      "destination": "/quickstart/whatsapp-connect"
+    },
+    {
+      "source": "/api-reference/whatsapp/opt-a-contact-out-of-or-back-in-to-the-accounts-whatsapp-messages",
+      "destination": "/api-reference/whatsapp/opt-a-contact-out-of-or-back-in-to-the-accounts-messages"
+    },
+    {
+      "source": "/api-reference/whatsapp/read-the-accounts-whatsapp-opt-out-keyword-settings",
+      "destination": "/quickstart/whatsapp-connect"
+    },
+    {
+      "source": "/api-reference/whatsapp/change-the-accounts-whatsapp-opt-out-keyword-settings",
+      "destination": "/quickstart/whatsapp-connect"
     }
   ]
 }

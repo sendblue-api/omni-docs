@@ -13,6 +13,10 @@
       title: Cancel or redact message
     - endpoint: DELETE /messages/{message_id}
       title: Delete message
+    - endpoint: POST /messages/{message_id}/app_card
+      title: Update app card
+    - endpoint: POST /imessage/lookups
+      title: Look up iMessage availability
   - group: Reactions
     endpoints:
     - endpoint: POST /messages/{message_id}/reactions
@@ -35,6 +39,12 @@
       title: Add participant
     - endpoint: DELETE /groups/{group_id}/participants/{address}
       title: Remove participant
+    - endpoint: PUT /groups/{group_id}/photo
+      title: Set group photo
+    - endpoint: DELETE /groups/{group_id}/photo
+      title: Remove group photo
+    - endpoint: POST /groups/{group_id}/leave
+      title: Leave group
   - group: Typing & read receipts
     endpoints:
     - endpoint: POST /read_receipts
@@ -99,12 +109,14 @@
       title: Update opt-out
 - group: WhatsApp
   groups:
-  - group: Connections & signup
+  - group: Setup & connections
     endpoints:
-    - endpoint: POST /whatsapp/signup_links
-      title: Create signup link
-    - endpoint: GET /whatsapp/signup_links/{signup_link_id}
-      title: Get signup link
+    - endpoint: POST /whatsapp/setups
+      title: Start setup
+    - endpoint: GET /whatsapp/setups/{setup_id}
+      title: Get setup
+    - endpoint: POST /whatsapp/setups/{setup_id}/complete
+      title: Complete setup
     - endpoint: GET /whatsapp/connections
       title: List connections
     - endpoint: GET /whatsapp/connections/{connection_id}
@@ -113,14 +125,32 @@
       title: Disconnect account
   - group: Numbers
     endpoints:
+    - endpoint: GET /whatsapp/numbers/available
+      title: Find available numbers
+    - endpoint: POST /whatsapp/numbers
+      title: Add number
     - endpoint: GET /whatsapp/numbers
       title: List numbers
     - endpoint: GET /whatsapp/numbers/{number_id}
       title: Get number
-    - endpoint: POST /whatsapp/numbers/{number_id}/register
-      title: Register number
+    - endpoint: POST /whatsapp/numbers/{number_id}/request_code
+      title: Request verification code
+    - endpoint: POST /whatsapp/numbers/{number_id}/verify
+      title: Verify number
+    - endpoint: PATCH /whatsapp/numbers/{number_id}
+      title: Change display name
+    - endpoint: GET /whatsapp/numbers/{number_id}/profile
+      title: Get business profile
+    - endpoint: PATCH /whatsapp/numbers/{number_id}/profile
+      title: Update business profile
+    - endpoint: POST /whatsapp/numbers/{number_id}/check_removal
+      title: Check number removal
+    - endpoint: POST /whatsapp/numbers/{number_id}/release
+      title: Release number
   - group: Messages
     endpoints:
+    - endpoint: POST /whatsapp/lookups
+      title: Look up WhatsApp availability
     - endpoint: POST /whatsapp/messages
       title: Send message
     - endpoint: GET /whatsapp/messages
@@ -151,12 +181,30 @@
       title: Update opt-out
     - endpoint: DELETE /whatsapp/contacts/{contact}
       title: Delete contact
-  - group: Settings
+- group: Telegram
+  groups:
+  - group: Bots
     endpoints:
-    - endpoint: GET /whatsapp/settings
-      title: Get WhatsApp settings
-    - endpoint: PATCH /whatsapp/settings
-      title: Update WhatsApp settings
+    - endpoint: POST /telegram/setups
+      title: Start bot setup
+    - endpoint: POST /telegram/bots/{bot_id}/confirm
+      title: Confirm bot
+    - endpoint: GET /telegram/bots
+      title: List bots
+    - endpoint: GET /telegram/bots/{bot_id}
+      title: Get bot
+    - endpoint: DELETE /telegram/bots/{bot_id}
+      title: Disconnect bot
+  - group: Conversations
+    endpoints:
+    - endpoint: GET /telegram/conversations
+      title: List conversations
+    - endpoint: POST /telegram/messages
+      title: Send message
+    - endpoint: GET /telegram/conversations/{conversation_id}/messages
+      title: List messages
+    - endpoint: GET /telegram/messages/{message_id}
+      title: Get message
 - group: Voice
   groups:
   - group: Calls
@@ -173,6 +221,28 @@
       title: Delete call
     - endpoint: GET /calls/{call_id}/events
       title: List call HTTP events
+  - group: FaceTime
+    endpoints:
+    - endpoint: GET /facetime/lines/{phone_number}
+      title: Check line readiness
+    - endpoint: POST /facetime/calls
+      title: Create call
+    - endpoint: POST /facetime/calls/{facetime_call_id}/start
+      title: Start call
+    - endpoint: POST /facetime/calls/{facetime_call_id}/media
+      title: Renew media tokens
+    - endpoint: POST /facetime/calls/{facetime_call_id}/cancel
+      title: Cancel call
+    - endpoint: GET /facetime/calls
+      title: List calls
+    - endpoint: GET /facetime/calls/{facetime_call_id}
+      title: Get call
+    - endpoint: GET /facetime/calls/{facetime_call_id}/recording
+      title: Get recording
+    - endpoint: DELETE /facetime/calls/{facetime_call_id}/recording
+      title: Delete recording
+    - endpoint: GET /facetime/calls/{facetime_call_id}/transcript
+      title: Get transcript
   - group: Recordings
     endpoints:
     - endpoint: GET /calls/{call_id}/recordings
@@ -242,7 +312,6 @@
     - endpoint: PATCH /calls/{call_id}/transcriptions/{session}
       title: Stop transcription
 - group: Wallet Passes
-  pending: true
   groups:
   - group: Passes & usage
     endpoints:
@@ -274,6 +343,8 @@
       title: Replace template
     - endpoint: DELETE /wallet-passes/templates/{template_id}
       title: Delete unused template
+    - endpoint: GET /wallet-passes/templates/{template_id}/artwork/{asset_id}
+      title: Get template artwork
   - group: Events & registrants
     endpoints:
     - endpoint: GET /wallet-passes/events
@@ -342,6 +413,22 @@
       title: Assign campaign
     - endpoint: DELETE /numbers/{phone_number}/campaign
       title: Remove campaign
+  - group: Contact profiles & locations
+    endpoints:
+    - endpoint: GET /numbers/{phone_number}/contact_status/{contact}
+      title: Check contact status
+    - endpoint: GET /numbers/{phone_number}/locations/{contact}
+      title: Get shared location
+    - endpoint: POST /numbers/{phone_number}/contact_profile/reads
+      title: Read profile
+    - endpoint: PATCH /numbers/{phone_number}/contact_profile
+      title: Update profile
+    - endpoint: POST /numbers/{phone_number}/contact_profile/shares
+      title: Share profile
+    - endpoint: DELETE /numbers/{phone_number}/contact_profile
+      title: Remove profile
+    - endpoint: GET /contact_profile_commands/{command_id}
+      title: Get profile command
   - group: Number requests
     endpoints:
     - endpoint: POST /numbers/orders
@@ -371,11 +458,11 @@
     - endpoint: POST /campaigns
       title: Register campaign
     - endpoint: GET /campaigns
-      title: List campaigns
+      title: List campaigns or find submission
     - endpoint: GET /campaigns/{campaign_id}
       title: Get campaign
     - endpoint: PATCH /campaigns/{campaign_id}
-      title: Update renewal
+      title: Update name or renewal
     - endpoint: DELETE /campaigns/{campaign_id}
       title: Deactivate campaign
     - endpoint: GET /campaigns/{campaign_id}/correction
@@ -392,6 +479,8 @@
       title: Get current account
     - endpoint: GET /operations/{operation_id}
       title: Get operation
+    - endpoint: POST /mcp
+      title: Model Context Protocol
   - group: API keys
     endpoints:
     - endpoint: GET /admin/keys

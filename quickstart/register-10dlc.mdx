@@ -9,7 +9,7 @@ US carriers require 10DLC registration before a local phone number can send or r
 
 - An active Sendblue account with available balance (see [Set up your account](/quickstart/setup)).
 - A US business with an Employer Identification Number (EIN). Sole proprietors are not currently supported.
-- An API key or credential with `brands:write`, `campaigns:write`, `numbers:purchase`, `numbers:write`, and `prices:read`.
+- An API key or credential with `brands:read`, `brands:write`, `campaigns:read`, `campaigns:write`, `numbers:read`, `numbers:purchase`, `numbers:write`, and `prices:read`.
 - A public HTTPS website, privacy policy URL, and terms of service URL for your business.
 
 <Tip>
@@ -62,9 +62,12 @@ US carriers require 10DLC registration before a local phone number can send or r
       }'
     ```
 
+    - To reject a changed registration fee, pass the accepted `brand.registration` amount in `expected_price_micro_usd`.
     - `entity_type` accepts `PRIVATE_PROFIT`, `PUBLIC_PROFIT` (also requires `stock_symbol` and `stock_exchange`), `NON_PROFIT`, or `GOVERNMENT`.
     - `tax_id` is write-only—responses only show `tax_id_last4`.
     - A `201` response returns your brand `id` (`BN…`) with `status: "pending"` and an `operation_id`.
+
+    On the first registration, Sendblue may need to prepare SMS for a funded workspace. If you get `503` with `error.details.reason` set to `registration_setup_pending`, wait for `Retry-After` and repeat the same request with the **same idempotency key**. No brand or fee hold was created. For `registration_setup_review`, contact support.
 
     Wait for verification by watching `brand.updated` webhooks or polling `GET /brands/{brand_id}` until `status` is `verified` (usually minutes, occasionally up to a few business days):
 
@@ -112,6 +115,10 @@ US carriers require 10DLC registration before a local phone number can send or r
     - **`sample_messages`:** Between 2 and 5 real-world examples (at least 20 characters each) that match your `use_case` and `has_embedded_links` / `has_embedded_phone` flags.
     - **`opt_out_message` & `help_message`:** At least 20 characters each. Standard keywords (`STOP`, `STOPALL`, `UNSUBSCRIBE`, `CANCEL`, `END`, `QUIT`, and `HELP`) are registered automatically.
     - **`auto_renewal`:** Defaults to `true` when your account has a `campaign.monthly` price. Pass `"auto_renewal": false` to register for the initial term only. You can change renewal preference later with `PATCH /campaigns/{campaign_id}`.
+
+    To confirm a quote, set `auto_renewal` to `true` and include both `quote.submission_micro_usd` and `quote.monthly_micro_usd`. Use the accepted `campaign.registration` and `campaign.monthly` amounts for the same use case from `GET /prices`. Omit `quote` for an initial term without renewal.
+
+    Save your idempotency key before sending. If the request times out, [look up the submission](#recover-a-campaign-submission) before retrying.
 
     A `201` response returns your campaign `id` (`MG…`) with `status: "pending"`. Wait for `campaign.updated` webhooks or poll `GET /campaigns/{campaign_id}` until `status` is `approved` (registry and carrier review typically takes 3–7 business days):
 
@@ -179,16 +186,40 @@ US carriers require 10DLC registration before a local phone number can send or r
   </Step>
 </Steps>
 
+## Recover a campaign submission
+
+If you lose the response to `POST /campaigns`, look up the **original** `Idempotency-Key` in the same account. URL-encode the exact value. Leave out `brand_id` and `cursor`.
+
+```bash
+SUBMISSION_ID="campaign-acme-alerts-0001"
+curl --get https://omni-api.sendblue.com/campaigns \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+  --data-urlencode "submission_id=$SUBMISSION_ID"
+```
+
+The response echoes `submission_id` even when `data` is empty. The original transaction may still be running. Check again with the same key. **Do not create a second campaign.** When a match appears, use its `id` to read `GET /campaigns/{campaign_id}`.
+
+| While the campaign is pending | What to do |
+| --- | --- |
+| `submission_unconfirmed` is absent | Wait for a receipt decision. |
+| `submission_unconfirmed: true` | The receipt is missing and the fee is on hold. Keep checking the same campaign. |
+| `submission_unconfirmed: false` | The carrier accepted the submission. Wait for `status: "approved"` before assigning a number. |
+| `submission_manual_review: true` | Contact support with the campaign ID. The fee stays on hold. |
+
 ## Correct a rejected campaign
 
-If a campaign is rejected during review, don't immediately pay to submit a new one. First check whether it's eligible for correction and manual appeal under the existing campaign ID:
+After `campaign.updated`, fetch `GET /campaigns/{campaign_id}`. The event snapshot omits live review details. Check `failure_reasons` and any `review_issues` or `review_excerpts`. The optional `correction_reasons` point to consent, sample messages or privacy disclosures.
+
+If `correction_state` is `processing`, wait. For `unavailable` or `correction_manual_review: true`, contact support before submitting anything else. For `available`, read the editable fields and deadline.
 
 ```bash
 curl https://omni-api.sendblue.com/campaigns/MG0123456789abcdef0123456789abcdef/correction \
   -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET"
 ```
 
-If eligible, submit a correction with `POST /campaigns/{campaign_id}/correction` and a fresh `Idempotency-Key`:
+Check `eligible` and `deadline`. Include `review_decision` from this read whenever present. For a follow-up, send the latest correction `version` (also shown as `correction_version` on the campaign) as `previous_id`. Use a fresh `Idempotency-Key` for each new correction.
+
+This example shows a first correction when there is no review token.
 
 ```bash
 curl https://omni-api.sendblue.com/campaigns/MG0123456789abcdef0123456789abcdef/correction \
@@ -205,7 +236,48 @@ curl https://omni-api.sendblue.com/campaigns/MG0123456789abcdef0123456789abcdef/
   }'
 ```
 
-Include `previous_id` if you are submitting a follow-up to an earlier correction request. The `202` response returns the correction `id` and `status`; continue checking both `GET /campaigns/{campaign_id}/correction` and `GET /campaigns/{campaign_id}` until the campaign is `approved`. If the campaign isn't eligible for correction, contact Sendblue support.
+A `202` response includes the correction `id` and `status`. Watch the correction and campaign until the review finishes.
+
+**Lost the response?** Repeat the correction with the original key and fields plus `"replay_only": true`. This only looks for an existing receipt. On `409` with `correction_receipt_missing`, check that `error.details.submission_id` matches your key. The first request may still be running. Recheck eligibility before deliberately retrying the same request with the same key. For a stale `review_decision`, fetch the latest details and review the changes.
+
+## Manage campaign renewal
+
+Read `GET /campaigns/{campaign_id}` to review the current term and save its `close_decision`. This opaque value is omitted from webhooks. To stop renewal, remove assigned and pending numbers first.
+
+- Use `DELETE /numbers/{phone_number}/campaign` to withdraw an assignment before the carrier request. Encode the leading `+` as `%2B`.
+- After the carrier request, detaching returns `409`. Releasing the number is a separate action that gives up the number. Contact support if you need to keep it.
+
+Set `CAMPAIGN_ID` and `CLOSE_DECISION` from the campaign you reviewed.
+
+```bash
+curl -X PATCH "https://omni-api.sendblue.com/campaigns/$CAMPAIGN_ID" \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+  -H "Sendblue-Campaign-Decision: $CLOSE_DECISION" \
+  -H "Content-Type: application/json" \
+  -d '{"auto_renewal":false}'
+```
+
+Send one field per update. To resume renewal, send `{"auto_renewal":true}` while eligible with a monthly offer. A separate `{"name":"Order updates"}` request changes the display name only.
+
+Compare `auto_renewal_requested` (your preference) with `auto_renewal` (carrier confirmation). Follow `renewal_status` until the change settles. Opting out preserves the paid term. If a renewal was already committed, check `renewal_commitment_status` and `committed_term_ends_at` for the outcome.
+
+## Permanently deactivate a campaign
+
+<Warning>
+  Deactivation is irreversible. Registration and monthly charges are nonrefundable. To stop future renewal and keep the current term, use the renewal update above.
+</Warning>
+
+Remove all number assignments, disable renewal and wait for committed charges to settle. Use the same reviewed `close_decision` as for opt-out. The header is required to reconfirm a canceled deactivation. Send no body or query parameters.
+
+```bash
+curl -X DELETE "https://omni-api.sendblue.com/campaigns/$CAMPAIGN_ID" \
+  -H "Authorization: Bearer $SENDBLUE_KEY_ID.$SENDBLUE_KEY_SECRET" \
+  -H "Sendblue-Campaign-Decision: $CLOSE_DECISION"
+```
+
+A `409` for a changed decision means you must read and review the campaign again before retrying. For `422`, check `error.details.reason` for `numbers_attached`, `renewal_unsettled` or `campaign_not_submitted`.
+
+Follow `deactivation.status` on `campaign.updated` or fetch the campaign. Wait while `pending`. Once `confirmed`, the campaign is `expired`. For `refused` or `review`, contact support. Deactivation itself preserves the account's numbers and billing history.
 
 ## Common errors
 
@@ -215,4 +287,5 @@ Include `previous_id` if you are submitting a follow-up to an earlier correction
 | `422 unprocessable` (`registration_not_enabled`) | Your account doesn't have a carrier messaging profile configured yet. Contact Sendblue support. |
 | `422 unprocessable` (`not_offered`) | Your account doesn't have a price configured for brand registration or that campaign `use_case`. |
 | `422 unprocessable` (`campaign_not_approved`) | You tried to assign a number to a campaign that isn't `approved` yet. |
-| `409 conflict` | The number is already assigned to another campaign, or the brand has reached its active campaign limit (5 non-rejected campaigns per brand). |
+| `422 unprocessable` (`campaign_limit`) | The brand already has five non-rejected campaigns. |
+| `409 idempotency_conflict` | The key was used for a different request. Check the original submission before taking a new action. |
