@@ -70,7 +70,7 @@
     "primary": {
       "type": "button",
       "label": "Dashboard",
-      "href": "https://dashboard.sendblue.com"
+      "href": "https://beta.sendblue.com"
     }
   },
   "footer": {
@@ -138,7 +138,7 @@
           },
           {
             "label": "Dashboard",
-            "href": "https://dashboard.sendblue.com"
+            "href": "https://beta.sendblue.com"
           },
           {
             "label": "GitHub",
