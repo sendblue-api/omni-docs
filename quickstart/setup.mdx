@@ -7,7 +7,7 @@ Start here if you haven't made a Sendblue API request yet. You'll need an existi
 
 ## 1. Enable your company account
 
-Sign in to the [Sendblue dashboard](https://dashboard.sendblue.com) as a company administrator. The account-creation API enables API access for an existing Sendblue company—it does not register a brand-new company. Contact Sendblue if your company hasn't been onboarded or doesn't have API access enabled yet.
+Sign in to the [Beta Dashboard](https://beta.sendblue.com) as a company administrator. The account-creation API enables API access for an existing Sendblue company—it does not register a brand-new company. Contact Sendblue if your company hasn't been onboarded or doesn't have API access enabled yet.
 
 If you're building a custom onboarding flow, a signed-in administrator can call `POST /accounts` with their session ID token, an `Idempotency-Key`, and an empty JSON body (`{}`). The company is resolved from the session. The first call returns `201`, and subsequent calls return `200`. API keys cannot create the initial account, and no account token is returned. If you receive `company_not_enabled`, contact Sendblue to enable enrollment for your company.
 
