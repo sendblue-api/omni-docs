@@ -3,6 +3,9 @@ title: Receive an SMS
 description: Get a signed webhook event at your HTTPS URL whenever someone texts your number.
 ---
 
+[International branded SMS](/a2p-sms#international-sms) is one-way.
+Recipients cannot reply to that sender, so inbound webhooks cannot collect STOP replies for it.
+
 <Note>
   A local US number receives SMS only after its 10DLC campaign is approved and carrier assignment completes. Check `GET /numbers/{phone_number}/campaign`—the number is ready when `sms.enabled` is `true`. See [Register a brand and campaign](/quickstart/register-10dlc).
 </Note>
