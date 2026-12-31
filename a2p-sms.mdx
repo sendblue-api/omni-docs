@@ -8,12 +8,26 @@ Send and receive application-to-person (A2P) SMS and MMS on US local numbers. Se
 
 ## International SMS
 
+### France two-way SMS
+
+Ask your account team for a dedicated French number with two-way SMS. Availability
+depends on carrier approval, inventory and a successful reply test. US campaign
+registration alone does not enable it.
+
+Once your number is active, send a plain text message with `POST /messages`.
+Set `from` to the assigned French number and `to` to the recipient's French
+number, both in E.164 format. Omit `campaign_id` and media. Subscribe to
+[`message.received` webhooks](/webhooks) on the sending account to receive replies.
+Confirm inbound and outbound prices before sending.
+
+### One-way branded SMS
+
 Any customer can apply through [campaign registration](/quickstart/register-10dlc).
 An approved campaign and a ready US number are the starting point. Before sending,
 ask your account team to confirm the destination, sender name, unsubscribe method
 and price for your sending profile. International delivery requires separate activation.
 
-You can request activation for France, Germany, Italy, Japan,
+You can request activation for Germany, Italy, Japan,
 the Netherlands, Poland, Portugal, Sweden, Switzerland and the United Kingdom.
 Use plain text and an E.164 recipient number including the country code.
 MMS remains limited to the US and Canada.
