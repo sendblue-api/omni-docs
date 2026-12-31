@@ -471,7 +471,13 @@ paths:
         on an iMessage line that sends iMessage only, 1,600 characters on every
         other sender. See `body`.
 
-        A2P sends accept US and Canadian numbers. A valid number in another
+        A2P SMS accepts US and Canadian numbers plus enabled European and other
+        international destinations. International availability and per-segment
+        pricing depend on the sending profile. A missing rate returns
+        `422 unprocessable` with reason `price_unavailable` before a wallet hold.
+        MMS remains limited to the US and Canada. Text-only SMS also accepts
+        a five- or six-digit US short code without a leading zero or plus sign.
+        Use a new message without `reply_to`. A valid number in an unsupported
         country is refused with `422 unprocessable` and
         `details.reason` `sms_destination_not_allowed` when the caller
         selects an SMS channel or campaign.
@@ -488,8 +494,7 @@ paths:
         carrier number or a `campaign_id` is `422 unprocessable` with
         `details.field` `to` and `details.reason` `email_requires_imessage`;
         an iMessage line whose device cannot check it is the same with
-        `email_requires_imessage_only`. Anything that is neither a US number
-        nor an email is `400 invalid_request` naming `to`.
+        `email_requires_imessage_only`. An invalid recipient is `400 invalid_request` naming `to`.
 
         With `group_id` in place of `to` the message goes to a group chat. It
         is priced, held and charged as one message of the Group's line (a
@@ -695,7 +700,7 @@ paths:
         in: query
         description: An email matches in any letter case.
         schema:
-          $ref: '#/components/schemas/ContactAddress'
+          $ref: '#/components/schemas/MessageDestination'
       - name: from
         in: query
         description: An email matches in any letter case.
@@ -7369,10 +7374,10 @@ paths:
     - name: number
       in: path
       required: true
-      description: The recipient, a US number in E.164 (`+` may be written `%2B`) or an email address
-        in any letter case (`@` may be written `%40`), which names its lower-case record.
+      description: The recipient, a supported SMS number in E.164 (`+` may be written `%2B`) or an email
+        address in any letter case (`@` may be written `%40`), which names its lower-case record.
       schema:
-        $ref: '#/components/schemas/ContactAddress'
+        $ref: '#/components/schemas/ConsentAddress'
     get:
       operationId: getOptOut
       tags:
@@ -16698,9 +16703,22 @@ components:
         an E.164 phone number of any country (`+442071838750`), a short code of 3 to 8 digits with no
         plus sign (`25392`), or an alphanumeric sender ID of up to 11 letters, digits and spaces (`MyBank`).
         On a message an iMessage line received it may also be an email address, in lower case (`ContactAddress`).
-        Compare it as a string and do not assume it is a phone number. A message cannot be sent to a short
-        code or an alphanumeric sender.'
+        Compare it as a string and do not assume it is a phone number. A carrier SMS can target a US short
+        code (see MessageDestination).'
       example: '+14155550100'
+    ConsentAddress:
+      type: string
+      maxLength: 254
+      pattern: ^(\+[1-9][0-9]{6,14}|[^@\s]+@[^@\s]+)$
+      description: An SMS number in E.164 form or an email address for iMessage.
+    MessageDestination:
+      description: A contact address, or a US short code for text-only carrier SMS from a US number or
+        campaign. Routing depends on carrier support.
+      oneOf:
+      - $ref: '#/components/schemas/ConsentAddress'
+      - type: string
+        pattern: ^[1-9][0-9]{4,5}$
+        example: '25392'
     ContactAddress:
       type: string
       maxLength: 254
@@ -17170,7 +17188,7 @@ components:
         to:
           description: The recipient. Null for a group send or an unknown historical recipient.
           oneOf:
-          - $ref: '#/components/schemas/ContactAddress'
+          - $ref: '#/components/schemas/MessageDestination'
           - type: 'null'
         group_id:
           type: string
@@ -17335,7 +17353,7 @@ components:
       additionalProperties: false
       properties:
         to:
-          $ref: '#/components/schemas/ContactAddress'
+          $ref: '#/components/schemas/MessageDestination'
         group_id:
           type: string
           description: |
@@ -23773,7 +23791,7 @@ components:
       additionalProperties: false
       properties:
         number:
-          $ref: '#/components/schemas/ContactAddress'
+          $ref: '#/components/schemas/ConsentAddress'
         opted_out:
           type: boolean
         source:

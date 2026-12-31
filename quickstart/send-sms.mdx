@@ -9,6 +9,10 @@ description: Verify a number is ready, send an SMS, and track delivery.
 - A US local number assigned to an approved 10DLC campaign with carrier confirmation. If you haven't set up a brand and campaign yet, start with [Register a brand and campaign](/quickstart/register-10dlc).
 - Available balance to cover the message hold when accepted.
 
+For destinations outside the US and Canada, check [international activation](/a2p-sms#international-sms)
+first. Use an enabled profile, omit attachments and include unsubscribe instructions
+that work without a reply.
+
 ## Send a message
 
 <Steps>
@@ -77,6 +81,8 @@ description: Verify a number is ready, send an SMS, and track delivery.
 | `422 unprocessable` (`sender_unavailable`) | The `from` number isn't ready to send SMS yet. Check step 1. |
 | `422 unprocessable` (`recipient_opted_out`) | The recipient has opted out of messages from this account. |
 | `422 unprocessable` (`price_ceiling`) | The message exceeds your `max_price_micro_usd` limit. |
+| `422 unprocessable` (`price_unavailable`) | No rate is assigned for this route. Confirm the sending profile and destination before retrying. No funds were held. |
+| `422 unprocessable` (`sms_destination_not_allowed`) | The campaign or SMS channel does not support that destination or message type. Check the country and remove media for text-only routes. |
 | `402 insufficient_funds` | Your balance can't cover the message price. |
 | `409 idempotency_conflict` | That `Idempotency-Key` was already used for a different request. |
 
