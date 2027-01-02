@@ -794,6 +794,29 @@
                 ]
               }
             ]
+          },
+          {
+            "group": "Other",
+            "pages": [
+              {
+                "group": "Uncategorized",
+                "expanded": false,
+                "pages": [
+                  "GET /email/addresses",
+                  "GET /email/domains",
+                  "GET /email/messages",
+                  "GET /email/messages/{message_id}",
+                  "GET /email/messages/{message_id}/attachments/{index}",
+                  "GET /email/pricing",
+                  "GET /email/suppressions",
+                  "POST /email/addresses",
+                  "POST /email/domains",
+                  "POST /email/domains/{domain_id}/verify",
+                  "POST /email/messages",
+                  "POST /email/suppressions"
+                ]
+              }
+            ]
           }
         ]
       }
